@@ -1,0 +1,1288 @@
+{
+  "items": [
+    {
+      "id": "kp-4540126",
+      "type": "movie",
+      "title": "Дюна: Часть вторая",
+      "subtitle": "2024",
+      "description": "Пол Атрейдес присоединяется к фрименам на Арракисе.",
+      "url": "https://www.kinopoisk.ru/film/4540126/",
+      "altTitle": "Dune: Part Two",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/10953618/20f20a76-e8d8-4b04-9041-1f044d87e55a/300x450"
+    },
+    {
+      "id": "kp-589290",
+      "type": "movie",
+      "title": "Бегущий по лезвию 2049",
+      "subtitle": "2017",
+      "description": "Расследование приводит офицера Кей к истории исчезнувшего охотника за репликантами.",
+      "url": "https://www.kinopoisk.ru/film/589290/",
+      "altTitle": "Blade Runner 2049",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/1898899/33dbf977-208f-448c-8726-d2fafdcced28/300x450"
+    },
+    {
+      "id": "kp-258687",
+      "type": "movie",
+      "title": "Интерстеллар",
+      "subtitle": "2014",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/1600647/430042eb-ee69-4818-aed0-a312400a26bf/300x450",
+      "url": "https://www.kinopoisk.ru/film/258687/",
+      "description": "Группа исследователей ищет пригодные для жизни планеты за пределами Солнечной системы.",
+      "altTitle": "Interstellar"
+    },
+    {
+      "id": "dz-387192917",
+      "type": "album",
+      "title": "Из цветов и темноты",
+      "subtitle": "Моя Мишель",
+      "url": "https://www.deezer.com/album/387192917",
+      "relatedId": "5294157",
+      "image": "https://avatars.yandex.net/get-music-content/5502420/de57ad0a.a.24284922-1/500x500"
+    },
+    {
+      "id": "dz-645570461",
+      "type": "album",
+      "title": "Перевоплотиться",
+      "subtitle": "ZOLOTO",
+      "url": "https://www.deezer.com/album/645570461",
+      "relatedId": "248738922",
+      "image": "https://avatars.yandex.net/get-music-content/14247687/d9d5d21a.a.33316999-1/500x500"
+    },
+    {
+      "id": "dz-164994822",
+      "type": "album",
+      "title": "Интергалактик",
+      "subtitle": "Cream Soda",
+      "url": "https://www.deezer.com/album/164994822",
+      "relatedId": "5535442",
+      "image": "https://avatars.yandex.net/get-music-content/2441215/ba9b8172.a.11579832-1/500x500"
+    },
+    {
+      "id": "dz-57812002",
+      "type": "artist",
+      "title": "Дора",
+      "url": "https://www.deezer.com/artist/57812002",
+      "image": "https://avatars.yandex.net/get-music-content/20113429/8eb6147d.p.6826935/500x500"
+    },
+    {
+      "id": "dz-8287582",
+      "type": "artist",
+      "title": "Антоха МС",
+      "url": "https://www.deezer.com/artist/8287582",
+      "image": "https://avatars.yandex.net/get-music-content/17649213/0d1f8253.p.3808906/500x500"
+    },
+    {
+      "id": "dz-11052788",
+      "type": "artist",
+      "title": "Монеточка",
+      "url": "https://www.deezer.com/artist/11052788",
+      "image": "https://avatars.yandex.net/get-music-content/17696724/e602fc42.p.4623000/500x500"
+    },
+    {
+      "id": "technofeudalism",
+      "type": "book",
+      "title": "Технофеодализм",
+      "subtitle": "Янис Варуфакис",
+      "description": "Экономист исследует власть технологических платформ и её влияние на экономику."
+    },
+    {
+      "id": "bullshit-jobs",
+      "type": "book",
+      "title": "Бредовая работа",
+      "subtitle": "Дэвид Гребер",
+      "description": "Антрополог рассматривает социальную роль занятости, которую работники считают бессмысленной."
+    },
+    {
+      "id": "space-fusion",
+      "type": "station",
+      "title": "Космический джаз-фьюжн",
+      "subtitle": "Музыкальная станция",
+      "description": "Подборка музыкальных ознакомительных фрагментов."
+    },
+    {
+      "id": "dacha-shoegaze",
+      "type": "station",
+      "title": "Дачный шугейз",
+      "subtitle": "Музыкальная станция",
+      "description": "Подборка музыкальных ознакомительных фрагментов."
+    },
+    {
+      "id": "tropical-dreampop",
+      "type": "station",
+      "title": "Тропический дрим-поп",
+      "subtitle": "Музыкальная станция",
+      "description": "Подборка музыкальных ознакомительных фрагментов."
+    },
+    {
+      "id": "sad-hyperpop",
+      "type": "station",
+      "title": "Гиперпоп для грустных",
+      "subtitle": "Музыкальная станция",
+      "description": "Подборка музыкальных ознакомительных фрагментов."
+    },
+    {
+      "id": "siberian-postpunk",
+      "type": "station",
+      "title": "Сибирский пост-панк",
+      "subtitle": "Музыкальная станция",
+      "description": "Подборка музыкальных ознакомительных фрагментов."
+    },
+    {
+      "id": "balkan-breakcore",
+      "type": "station",
+      "title": "Балканский брейккор",
+      "subtitle": "Музыкальная станция",
+      "description": "Подборка музыкальных ознакомительных фрагментов."
+    },
+    {
+      "id": "baroque-house",
+      "type": "station",
+      "title": "Барочный хаус",
+      "subtitle": "Музыкальная станция",
+      "description": "Подборка музыкальных ознакомительных фрагментов."
+    },
+    {
+      "id": "artist-wave-8287582",
+      "type": "station",
+      "title": "Антоха МС",
+      "subtitle": "Станция в стиле артиста",
+      "description": "Подборка музыкальных ознакомительных фрагментов.",
+      "relatedId": "8287582",
+      "image": "https://avatars.yandex.net/get-music-content/17649213/0d1f8253.p.3808906/500x500"
+    },
+    {
+      "id": "artist-wave-11052788",
+      "type": "station",
+      "title": "Монеточка",
+      "subtitle": "Станция в стиле артиста",
+      "description": "Подборка музыкальных ознакомительных фрагментов.",
+      "relatedId": "11052788",
+      "image": "https://avatars.yandex.net/get-music-content/17696724/e602fc42.p.4623000/500x500"
+    },
+    {
+      "id": "artist-wave-57812002",
+      "type": "station",
+      "title": "Дора",
+      "subtitle": "Станция в стиле артиста",
+      "description": "Подборка музыкальных ознакомительных фрагментов.",
+      "relatedId": "57812002",
+      "image": "https://avatars.yandex.net/get-music-content/20113429/8eb6147d.p.6826935/500x500"
+    },
+    {
+      "id": "kp-5283168",
+      "type": "movie",
+      "title": "Идеальные дни",
+      "subtitle": "2023",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/10809116/53656129-a885-4731-968b-bf7aa4a9c3e8/300x450",
+      "url": "https://www.kinopoisk.ru/film/5283168/",
+      "description": "Несколько будней уборщика общественных туалетов в Токио.",
+      "altTitle": "Perfect Days"
+    },
+    {
+      "id": "kp-1048873",
+      "type": "movie",
+      "title": "Зона интересов",
+      "subtitle": "2023",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/10953618/8eeb958e-43b0-41b1-a634-b138745f7ef0/300x450",
+      "url": "https://www.kinopoisk.ru/film/1048873/"
+    },
+    {
+      "id": "kp-1043758",
+      "type": "movie",
+      "title": "Паразиты",
+      "subtitle": "2019",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/4303601/aae3a928-6465-4bed-9af4-16929a44fd79/300x450",
+      "url": "https://www.kinopoisk.ru/film/1043758/"
+    },
+    {
+      "id": "kp-683999",
+      "type": "movie",
+      "title": "Отель «Гранд Будапешт»",
+      "subtitle": "2014",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/1629390/ea08a062-81a9-46e9-a475-e49388216eea/300x450",
+      "url": "https://www.kinopoisk.ru/film/683999/"
+    },
+    {
+      "id": "kp-43970",
+      "type": "movie",
+      "title": "Сталкер",
+      "subtitle": "1979",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/10893610/731b20e7-b3b5-4ec4-b503-128e31cda34b/300x450",
+      "url": "https://www.kinopoisk.ru/film/43970/"
+    },
+    {
+      "id": "gb-AMoTDgAAQBAJ",
+      "type": "book",
+      "title": "Чума",
+      "subtitle": "Альбер Камю",
+      "image": "https://books.google.com/books/content?id=AMoTDgAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=AMoTDgAAQBAJ",
+      "description": "Жители города Оран вынуждены жить в изоляции после начала эпидемии.",
+      "altTitle": "La Peste"
+    },
+    {
+      "id": "gb-5UhmEQAAQBAJ",
+      "type": "book",
+      "title": "Анна Каренина",
+      "subtitle": "Лев Толстой",
+      "image": "https://books.google.com/books/content?id=5UhmEQAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=5UhmEQAAQBAJ",
+      "description": "Роман о семейных отношениях, любви и нравах российского общества XIX века.",
+      "altTitle": "Анна Каренина",
+      "source": "https://ru.wikisource.org/wiki/%D0%90%D0%BD%D0%BD%D0%B0_%D0%9A%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%BD%D0%B0_%28%D0%A2%D0%BE%D0%BB%D1%81%D1%82%D0%BE%D0%B9%29"
+    },
+    {
+      "id": "gb-wuiaEAAAQBAJ",
+      "type": "book",
+      "title": "Мастер и Маргарита",
+      "subtitle": "Михаил Булгаков",
+      "image": "https://books.google.com/books/content?id=wuiaEAAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=wuiaEAAAQBAJ",
+      "description": "Сатирический роман о визите Воланда в Москву и судьбе Мастера и Маргариты.",
+      "altTitle": "Мастер и Маргарита"
+    },
+    {
+      "id": "gb-mAWwDQAAQBAJ",
+      "type": "book",
+      "title": "Sapiens. Краткая история человечества",
+      "subtitle": "Юваль Ной Харари",
+      "image": "https://books.google.com/books/content?id=mAWwDQAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=mAWwDQAAQBAJ"
+    },
+    {
+      "id": "gb-nj1mEQAAQBAJ",
+      "type": "book",
+      "title": "Биология добра и зла",
+      "subtitle": "Роберт Сапольски",
+      "image": "https://books.google.com/books/content?id=nj1mEQAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=nj1mEQAAQBAJ"
+    },
+    {
+      "id": "gb-8pCRDwAAQBAJ",
+      "type": "book",
+      "title": "Краткая история времени",
+      "subtitle": "Стивен Хокинг",
+      "image": "https://books.google.com/books/content?id=8pCRDwAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=8pCRDwAAQBAJ",
+      "description": "Научно-популярное введение в космологию, чёрные дыры и природу времени.",
+      "altTitle": "A Brief History of Time"
+    },
+    {
+      "id": "track-30910351",
+      "type": "track",
+      "title": "Sensitive",
+      "subtitle": "The Field Mice",
+      "image": "https://cdn-images.dzcdn.net/images/cover/1897723b4f8e8eb0c4219191e58144ed/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/30910351",
+      "relatedId": "2948621"
+    },
+    {
+      "id": "track-672271572",
+      "type": "track",
+      "title": "Eli",
+      "subtitle": "Bosnian Rainbows",
+      "image": "https://cdn-images.dzcdn.net/images/cover/718fe9a868eea0fb378c1ffe9163a176/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/672271572",
+      "relatedId": "95104172"
+    },
+    {
+      "id": "track-2302698185",
+      "type": "track",
+      "title": "Bending Hectic",
+      "subtitle": "The Smile",
+      "image": "https://cdn-images.dzcdn.net/images/cover/9b141e7d5d90de5d992601f92b00cd9c/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/2302698185",
+      "relatedId": "447073745"
+    },
+    {
+      "id": "track-1717942497",
+      "type": "track",
+      "title": "Waiting Room",
+      "subtitle": "Fugazi",
+      "image": "https://cdn-images.dzcdn.net/images/cover/581ec2884da760b9febdea49513f9e98/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/1717942497",
+      "relatedId": "310447807"
+    },
+    {
+      "id": "track-7179758",
+      "type": "track",
+      "title": "No One Knows",
+      "subtitle": "Queens of the Stone Age",
+      "image": "https://cdn-images.dzcdn.net/images/cover/ace9490e8fe0c7468b102aa5145fb766/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/7179758",
+      "relatedId": "662259"
+    },
+    {
+      "id": "track-29373661",
+      "type": "track",
+      "title": "Roygbiv",
+      "subtitle": "Boards of Canada",
+      "image": "https://cdn-images.dzcdn.net/images/cover/c3c2e2a739ed501d01791b16a3fd9ad3/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/29373661",
+      "relatedId": "2795271"
+    },
+    {
+      "id": "track-138546809",
+      "type": "track",
+      "title": "Weird Fishes / Arpeggi",
+      "subtitle": "Radiohead",
+      "image": "https://cdn-images.dzcdn.net/images/cover/a175af9b7d329bc678cb4d26fc13d6de/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/138546809",
+      "relatedId": "14880659"
+    },
+    {
+      "id": "track-131744724",
+      "type": "track",
+      "title": "Blitzkrieg Bop",
+      "subtitle": "Ramones",
+      "image": "https://cdn-images.dzcdn.net/images/cover/5e4fa09fd2de120d601098123f43e328/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/131744724",
+      "relatedId": "13995252"
+    },
+    {
+      "id": "track-5093617",
+      "type": "track",
+      "title": "There Is a Light That Never Goes Out",
+      "subtitle": "The Smiths",
+      "image": "https://cdn-images.dzcdn.net/images/cover/d1005397b8a3a743fb0c8aad35f42db3/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/5093617",
+      "relatedId": "467267"
+    },
+    {
+      "id": "dz-8706544",
+      "type": "artist",
+      "title": "Dua Lipa",
+      "image": "https://cdn-images.dzcdn.net/images/artist/877872aaf75694f11d53c318700ab2b5/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/artist/8706544"
+    },
+    {
+      "id": "dz-4050205",
+      "type": "artist",
+      "title": "The Weeknd",
+      "image": "https://cdn-images.dzcdn.net/images/artist/581693b4724a7fcfa754455101e13a44/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/artist/4050205"
+    },
+    {
+      "id": "dz-569",
+      "type": "artist",
+      "title": "The Strokes",
+      "image": "https://cdn-images.dzcdn.net/images/artist/88e8ecd06aae5cd69d414af57a67f339/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/artist/569"
+    },
+    {
+      "id": "dz-1182",
+      "type": "artist",
+      "title": "Arctic Monkeys",
+      "image": "https://cdn-images.dzcdn.net/images/artist/6c03e4c7c36800897fd468633286db24/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/artist/1182"
+    },
+    {
+      "id": "dz-399",
+      "type": "artist",
+      "title": "Radiohead",
+      "image": "https://cdn-images.dzcdn.net/images/artist/0d58cfbc90f2e776608bcdc0c45a4711/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/artist/399"
+    },
+    {
+      "id": "dz-4505880",
+      "type": "artist",
+      "title": "Кино",
+      "image": "https://cdn-images.dzcdn.net/images/artist/ec428d21f614b586a7b647f8da435913/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/artist/4505880"
+    },
+    {
+      "id": "dz-420206277",
+      "type": "album",
+      "title": "Relationship of Command",
+      "subtitle": "At the Drive-In",
+      "image": "https://cdn-images.dzcdn.net/images/cover/b0892516361122a4a153e96f78681b4c/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/album/420206277"
+    },
+    {
+      "id": "dz-230048",
+      "type": "album",
+      "title": "Frances the Mute",
+      "subtitle": "The Mars Volta",
+      "image": "https://cdn-images.dzcdn.net/images/cover/726d2777243de725313e5392fcb6f097/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/album/230048"
+    },
+    {
+      "id": "dz-597350882",
+      "type": "album",
+      "title": "BRAT",
+      "subtitle": "Charli xcx",
+      "image": "https://cdn-images.dzcdn.net/images/cover/de9e79511cda59914de9add50946e43c/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/album/597350882"
+    },
+    {
+      "id": "dz-14880659",
+      "type": "album",
+      "title": "In Rainbows",
+      "subtitle": "Radiohead",
+      "image": "https://cdn-images.dzcdn.net/images/cover/a175af9b7d329bc678cb4d26fc13d6de/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/album/14880659"
+    },
+    {
+      "id": "dz-2795271",
+      "type": "album",
+      "title": "Music Has The Right To Children",
+      "subtitle": "Boards of Canada",
+      "image": "https://cdn-images.dzcdn.net/images/cover/c3c2e2a739ed501d01791b16a3fd9ad3/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/album/2795271"
+    },
+    {
+      "id": "dz-1261474",
+      "type": "album",
+      "title": "The Queen Is Dead",
+      "subtitle": "The Smiths",
+      "image": "https://cdn-images.dzcdn.net/images/cover/7ca9c4c9988765720bf3b722e101d2c3/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/album/1261474"
+    },
+    {
+      "id": "playlist-8716319082",
+      "type": "playlist",
+      "title": "Indie Rock Essentials",
+      "subtitle": "Deezer Alternative",
+      "image": "https://cdn-images.dzcdn.net/images/playlist/f9704a71bc3a51dd8ac519f8fbd5ad63/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/playlist/8716319082"
+    },
+    {
+      "id": "playlist-1306931615",
+      "type": "playlist",
+      "title": "Rock Essentials",
+      "subtitle": "Deezer Rock",
+      "image": "https://cdn-images.dzcdn.net/images/playlist/e17f63541e66d8f110ae90207b6c6007/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/playlist/1306931615"
+    },
+    {
+      "id": "playlist-6598036324",
+      "type": "playlist",
+      "title": "Lo-Fi Beats",
+      "subtitle": "JayVeeEss",
+      "image": "https://cdn-images.dzcdn.net/images/playlist/9fa86d931c007943f0fa217954176efd/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/playlist/6598036324"
+    },
+    {
+      "id": "playlist-1615514485",
+      "type": "playlist",
+      "title": "Jazz Essentials",
+      "subtitle": "Deezer Jazz & Blues",
+      "image": "https://cdn-images.dzcdn.net/images/playlist/cc8067c8528f163ae218b3e4d22815d3/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/playlist/1615514485"
+    },
+    {
+      "id": "track-138539981",
+      "type": "track",
+      "title": "Karma Police",
+      "subtitle": "Radiohead",
+      "image": "https://cdn-images.dzcdn.net/images/cover/05a186e0a859a36f9cd51cdae2158fe1/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/138539981",
+      "relatedId": "14879699"
+    },
+    {
+      "id": "track-138546815",
+      "type": "track",
+      "title": "Reckoner",
+      "subtitle": "Radiohead",
+      "image": "https://cdn-images.dzcdn.net/images/cover/a175af9b7d329bc678cb4d26fc13d6de/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/138546815",
+      "relatedId": "14880659"
+    },
+    {
+      "id": "track-1021196862",
+      "type": "track",
+      "title": "Love Will Tear Us Apart",
+      "subtitle": "Joy Division",
+      "image": "https://cdn-images.dzcdn.net/images/cover/782d05923f29f050b1c799e2d5994526/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/1021196862",
+      "relatedId": "160648172"
+    },
+    {
+      "id": "track-910120",
+      "type": "track",
+      "title": "Just Like Heaven",
+      "subtitle": "The Cure",
+      "image": "https://cdn-images.dzcdn.net/images/cover/5225e065ccb1c1d6375b10ddfc33a7c5/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/910120",
+      "relatedId": "102619"
+    },
+    {
+      "id": "track-131744046",
+      "type": "track",
+      "title": "Blue Monday",
+      "subtitle": "New Order",
+      "image": "https://cdn-images.dzcdn.net/images/cover/197e425f52b7841c402437f34594a7bb/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/131744046",
+      "relatedId": "13995194"
+    },
+    {
+      "id": "track-68515055",
+      "type": "track",
+      "title": "Enjoy the Silence",
+      "subtitle": "Depeche Mode",
+      "image": "https://cdn-images.dzcdn.net/images/cover/e73716d037ee24f1331a8c0332526590/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/68515055",
+      "relatedId": "6709163"
+    },
+    {
+      "id": "track-70322130",
+      "type": "track",
+      "title": "Do I Wanna Know?",
+      "subtitle": "Arctic Monkeys",
+      "image": "https://cdn-images.dzcdn.net/images/cover/64e54e307bd5e2bdb27ffeb662fd910d/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/70322130",
+      "relatedId": "6899610"
+    },
+    {
+      "id": "track-958109",
+      "type": "track",
+      "title": "Last Nite",
+      "subtitle": "The Strokes",
+      "image": "https://cdn-images.dzcdn.net/images/cover/700f0375d5ac8570f16a2c7eb128303f/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/958109",
+      "relatedId": "101618"
+    },
+    {
+      "id": "track-944791",
+      "type": "track",
+      "title": "Obstacle 1",
+      "subtitle": "Interpol",
+      "image": "https://cdn-images.dzcdn.net/images/cover/6f32e755ee7d0534451309d4ea837c7f/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/944791",
+      "relatedId": "106308"
+    },
+    {
+      "id": "track-936899",
+      "type": "track",
+      "title": "Where Is My Mind?",
+      "subtitle": "Pixies",
+      "image": "https://cdn-images.dzcdn.net/images/cover/fa4a3bb8ef29a683940f740a6ef85601/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/936899",
+      "relatedId": "105352"
+    },
+    {
+      "id": "track-104234648",
+      "type": "track",
+      "title": "Teen Age Riot",
+      "subtitle": "Sonic Youth",
+      "image": "https://cdn-images.dzcdn.net/images/cover/72f81ca7d2e4d281468de1e417e3e671/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/104234648",
+      "relatedId": "10843530"
+    },
+    {
+      "id": "track-2246288",
+      "type": "track",
+      "title": "Alison",
+      "subtitle": "Slowdive",
+      "image": "https://cdn-images.dzcdn.net/images/cover/4e045f8b3ff1cfc02bbd6211b87497d8/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/2246288",
+      "relatedId": "224401"
+    },
+    {
+      "id": "track-1265932532",
+      "type": "track",
+      "title": "sometimes",
+      "subtitle": "my bloody valentine",
+      "image": "https://cdn-images.dzcdn.net/images/cover/217f6c70913d113d09a561cb17b64f6e/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/1265932532",
+      "relatedId": "212636922"
+    },
+    {
+      "id": "track-942505",
+      "type": "track",
+      "title": "Heaven or Las Vegas",
+      "subtitle": "Cocteau Twins",
+      "image": "https://cdn-images.dzcdn.net/images/cover/be62b1479e0baf17d8f9beca911ee8cd/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/942505",
+      "relatedId": "106054"
+    },
+    {
+      "id": "track-106380372",
+      "type": "track",
+      "title": "Space Song",
+      "subtitle": "Beach House",
+      "image": "https://cdn-images.dzcdn.net/images/cover/399cffa2434760d22746a10a44c80bc2/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/106380372",
+      "relatedId": "11093204"
+    },
+    {
+      "id": "track-982678",
+      "type": "track",
+      "title": "Glory Box",
+      "subtitle": "Portishead",
+      "image": "https://cdn-images.dzcdn.net/images/cover/5942b88996f33c82790023d5d99395d3/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/982678",
+      "relatedId": "109301"
+    },
+    {
+      "id": "track-3129748",
+      "type": "track",
+      "title": "Teardrop",
+      "subtitle": "Massive Attack",
+      "image": "https://cdn-images.dzcdn.net/images/cover/85abbdc3ed4a7b94ace97f868fe70f63/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/3129748",
+      "relatedId": "301773"
+    },
+    {
+      "id": "track-3614317",
+      "type": "track",
+      "title": "This Must Be the Place (Naive Melody)",
+      "subtitle": "Talking Heads",
+      "image": "https://cdn-images.dzcdn.net/images/cover/70db13b9aec041ca74d0ec2b815846e9/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/3614317",
+      "relatedId": "340889"
+    },
+    {
+      "id": "track-3110852",
+      "type": "track",
+      "title": "All My Friends",
+      "subtitle": "LCD Soundsystem",
+      "image": "https://cdn-images.dzcdn.net/images/cover/d5aec97cfc1581df6b32a267fe067827/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/3110852",
+      "relatedId": "300592"
+    },
+    {
+      "id": "track-103052662",
+      "type": "track",
+      "title": "The Less I Know The Better",
+      "subtitle": "Tame Impala",
+      "image": "https://cdn-images.dzcdn.net/images/cover/de5b9b704cd4ec36f8bf49beb3e17ba2/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/103052662",
+      "relatedId": "10709540"
+    },
+    {
+      "id": "track-63480987",
+      "type": "track",
+      "title": "Dreams",
+      "subtitle": "Fleetwood Mac",
+      "image": "https://cdn-images.dzcdn.net/images/cover/9732751ce91d786dcf30069853697078/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/63480987",
+      "relatedId": "6237061"
+    },
+    {
+      "id": "track-461043312",
+      "type": "track",
+      "title": "\"Heroes\"",
+      "subtitle": "David Bowie",
+      "image": "https://cdn-images.dzcdn.net/images/cover/5fb91018679f65199308256be3c584ab/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/461043312",
+      "relatedId": "56889262"
+    },
+    {
+      "id": "track-13791930",
+      "type": "track",
+      "title": "Smells Like Teen Spirit",
+      "subtitle": "Nirvana",
+      "image": "https://cdn-images.dzcdn.net/images/cover/f0282817b697279e56df13909962a54a/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/13791930",
+      "relatedId": "1262014"
+    },
+    {
+      "id": "track-948331",
+      "type": "track",
+      "title": "Cut Your Hair",
+      "subtitle": "Pavement",
+      "image": "https://cdn-images.dzcdn.net/images/cover/4f7553a1987ef17d30c6e7c3c78674ed/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/948331",
+      "relatedId": "106700"
+    },
+    {
+      "id": "track-3360821",
+      "type": "track",
+      "title": "Fade Into You",
+      "subtitle": "Mazzy Star",
+      "image": "https://cdn-images.dzcdn.net/images/cover/5d3703e81301662626cc06a8b2843c78/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/3360821",
+      "relatedId": "319814"
+    },
+    {
+      "id": "track-448265892",
+      "type": "track",
+      "title": "Звезда по имени Солнце",
+      "subtitle": "Кино",
+      "image": "https://cdn-images.dzcdn.net/images/cover/b4076a916063e924824664e18292fad2/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/448265892",
+      "relatedId": "54718352"
+    },
+    {
+      "id": "track-836932812",
+      "type": "track",
+      "title": "Судно (Борис Рыжий)",
+      "subtitle": "Молчат Дома",
+      "image": "https://cdn-images.dzcdn.net/images/cover/9cfa05e131119b60cf1d5cfe124d7d59/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/836932812",
+      "relatedId": "123870262"
+    },
+    {
+      "id": "track-2173954687",
+      "type": "track",
+      "title": "Running Up That Hill (A Deal With God)",
+      "subtitle": "Kate Bush",
+      "image": "https://cdn-images.dzcdn.net/images/cover/22fedaf5d2b0ac8977b93bc1db7a4a2a/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/2173954687",
+      "relatedId": "413452427"
+    },
+    {
+      "id": "track-540172652",
+      "type": "track",
+      "title": "Pale Blue Eyes",
+      "subtitle": "The Velvet Underground",
+      "image": "https://cdn-images.dzcdn.net/images/cover/b8438109e927f41cf792f84503f15983/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/540172652",
+      "relatedId": "70487632"
+    },
+    {
+      "id": "track-5093604",
+      "type": "track",
+      "title": "This Charming Man",
+      "subtitle": "The Smiths",
+      "image": "https://cdn-images.dzcdn.net/images/cover/d1005397b8a3a743fb0c8aad35f42db3/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/5093604",
+      "relatedId": "467267"
+    },
+    {
+      "id": "kp-1262160",
+      "type": "movie",
+      "title": "Отец",
+      "subtitle": "2020",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/1629390/8563b753-d7f2-4eaf-b9af-3e44522b35fd/300x450",
+      "url": "https://www.kinopoisk.ru/film/1262160/"
+    },
+    {
+      "id": "kp-1143242",
+      "type": "movie",
+      "title": "Джентльмены",
+      "subtitle": "2019",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/1599028/637271d5-61b4-4e46-ac83-6d07494c7645/300x450",
+      "url": "https://www.kinopoisk.ru/film/1143242/"
+    },
+    {
+      "id": "kp-447301",
+      "type": "movie",
+      "title": "Начало",
+      "subtitle": "2010",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/1629390/8ab9a119-dd74-44f0-baec-0629797483d7/300x450",
+      "url": "https://www.kinopoisk.ru/film/447301/"
+    },
+    {
+      "id": "kp-342",
+      "type": "movie",
+      "title": "Криминальное чтиво",
+      "subtitle": "1994",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/4716873/0a07a903-9025-4aff-bf7c-46bbb175888c/300x450",
+      "url": "https://www.kinopoisk.ru/film/342/"
+    },
+    {
+      "id": "gb-E_xrEAAAQBAJ",
+      "type": "book",
+      "title": "1984",
+      "subtitle": "Джордж Оруэлл",
+      "image": "https://books.google.com/books/content?id=E_xrEAAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=E_xrEAAAQBAJ"
+    },
+    {
+      "id": "gb-JY5EDwAAQBAJ",
+      "type": "book",
+      "title": "Преступление и наказание",
+      "subtitle": "Фёдор Достоевский",
+      "image": "https://books.google.com/books/content?id=JY5EDwAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=JY5EDwAAQBAJ",
+      "source": "https://ru.wikisource.org/wiki/%D0%9F%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%B8_%D0%BD%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D0%B5_%28%D0%94%D0%BE%D1%81%D1%82%D0%BE%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9%29",
+      "description": "Роман о преступлении студента Раскольникова и его нравственных последствиях."
+    },
+    {
+      "id": "gb-6rbPEQAAQBAJ",
+      "type": "book",
+      "title": "Маленький принц",
+      "subtitle": "Антуан де Сент-Экзюпери",
+      "image": "https://books.google.com/books/content?id=6rbPEQAAQBAJ&printsec=frontcover&img=1&zoom=3&source=gbs_api",
+      "url": "https://books.google.com/books?id=6rbPEQAAQBAJ"
+    },
+    {
+      "id": "kp-2000461",
+      "type": "series",
+      "title": "Белый лотос",
+      "subtitle": "2021",
+      "description": "Гости курорта встречаются на отдыхе. У каждого свои причины скрывать то, что произошло за неделю.",
+      "image": "https://avatars.mds.yandex.net/get-kinopoisk-image/4486454/4461f04a-5083-4fc1-9931-0ae69f365770/300x450",
+      "url": "https://www.kinopoisk.ru/series/2000461/"
+    },
+    {
+      "id": "kp-2000461-s1e1",
+      "type": "episode",
+      "title": "Заезд",
+      "subtitle": "Сезон 1, серия 1",
+      "image": "https://avatars.mds.yandex.net/get-ott/1652588/2a0000017a99c432bb358299ec9380148899/1344x756",
+      "url": "https://www.kinopoisk.ru/series/2000461/",
+      "duration": 3600
+    },
+    {
+      "id": "kp-2000461-s1e2",
+      "type": "episode",
+      "title": "Новый день",
+      "subtitle": "Сезон 1, серия 2",
+      "image": "https://avatars.mds.yandex.net/get-ott/374297/2a0000017abdee6412b84e858d2ebc691741/1344x756",
+      "url": "https://www.kinopoisk.ru/series/2000461/",
+      "duration": 3600
+    },
+    {
+      "id": "yura",
+      "type": "movie",
+      "title": "Здесь был Юра",
+      "subtitle": "2025",
+      "media": "asset:///media/ios/yura.mp4",
+      "description": "Трое музыкантов в Москве на время берут на себя заботу о дяде одного из них.",
+      "duration": 5190,
+      "position": 4230
+    },
+    {
+      "id": "fallen-angels",
+      "type": "movie",
+      "title": "Падшие ангелы",
+      "subtitle": "1995",
+      "media": "asset:///media/ios/fallen-angels.mp4",
+      "description": "Ночные истории нескольких жителей Гонконга пересекаются в фильме Вонга Карвая.",
+      "duration": 5940,
+      "position": 2495,
+      "altTitle": "Fallen Angels"
+    },
+    {
+      "id": "local-shelf-maid",
+      "type": "movie",
+      "title": "Горничная"
+    },
+    {
+      "id": "local-shelf-project",
+      "type": "movie",
+      "title": "Проект «Конец света»"
+    },
+    {
+      "id": "local-shelf-drama",
+      "type": "movie",
+      "title": "Драма!"
+    },
+    {
+      "id": "local-shelf-dragons",
+      "type": "book",
+      "title": "Не время для драконов"
+    },
+    {
+      "id": "local-shelf-ninth",
+      "type": "book",
+      "title": "Девятый"
+    },
+    {
+      "id": "local-shelf-atomic",
+      "type": "book",
+      "title": "Atomic Heart"
+    },
+    {
+      "id": "local-shelf-fortuna",
+      "type": "artist",
+      "title": "FORTUNA 812"
+    },
+    {
+      "id": "local-shelf-prince",
+      "type": "artist",
+      "title": "тёмный принц"
+    },
+    {
+      "id": "local-shelf-lutik",
+      "type": "artist",
+      "title": "ЛЮТИК"
+    },
+    {
+      "id": "demo-reader",
+      "type": "book",
+      "title": "Чтение в метро",
+      "subtitle": "Демонстрационный текст",
+      "description": "Короткий оригинальный рассказ для проверки читалки без подключения к сети.",
+      "text": "В вагоне было тихо. Марина прислонилась к стеклу и увидела в отражении незнакомую улицу. Поезд уже вышел из тоннеля. На соседней платформе человек поднимал с земли раскрытую книгу.\n\nОна вышла на следующей остановке и вернулась через переход. На скамейке лежал листок с картой. Человек в сером пальто аккуратно разглаживал страницы, придавливая уголки двумя монетами.\n\nМарина спросила, всё ли в порядке. Оказалось, книгу оставила девочка, уехавшая в предыдущем поезде. Внутри был её рисунок. На обратной стороне карты проступало название школы.\n\nОни дошли до ближайшей библиотеки. Библиотекарь узнала обложку и нашла карточку читателя. До закрытия оставалось десять минут. Книгу положили в ящик «Забытые вещи», где уже ждали перчатки и маленький компас.\n\nНа обратном пути Марина открыла свою книгу. Следующая глава начиналась с того, что герой потерял дорогу. Она посмотрела на карту линий у двери и улыбнулась: у него ещё было время выбрать путь.",
+      "altTitle": "demo reader"
+    },
+    {
+      "id": "demo-audio",
+      "type": "track",
+      "title": "Звуковой тест",
+      "subtitle": "Аудиодемонстрация",
+      "description": "Оригинальный синтетический звук для проверки плеера.",
+      "media": "asset:///media/demo-audio.m4a",
+      "altTitle": "demo audio"
+    },
+    {
+      "id": "demo-video",
+      "type": "movie",
+      "title": "Короткий абстрактный ролик",
+      "subtitle": "Видеодемонстрация",
+      "description": "Оригинальная анимация для проверки видеоплеера.",
+      "media": "asset:///media/demo-video.mp4",
+      "altTitle": "demo video"
+    },
+    {
+      "id": "track-741235352",
+      "type": "track",
+      "title": "Disorder",
+      "subtitle": "Joy Division",
+      "image": "https://cdn-images.dzcdn.net/images/cover/013c601da70bf83a0fea61bd9c526449/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/741235352"
+    },
+    {
+      "id": "track-2498167",
+      "type": "track",
+      "title": "A Forest",
+      "subtitle": "The Cure",
+      "image": "https://cdn-images.dzcdn.net/images/cover/e7bc87da0296382c7089aa7631f00058/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/2498167"
+    },
+    {
+      "id": "track-131744032",
+      "type": "track",
+      "title": "Ceremony",
+      "subtitle": "New Order",
+      "image": "https://cdn-images.dzcdn.net/images/cover/197e425f52b7841c402437f34594a7bb/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/131744032"
+    },
+    {
+      "id": "track-1148491",
+      "type": "track",
+      "title": "Spellbound",
+      "subtitle": "Siouxsie and The Banshees",
+      "image": "https://cdn-images.dzcdn.net/images/cover/218fd9b857115b772a34b4d056294ddf/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/1148491"
+    },
+    {
+      "id": "track-13786035",
+      "type": "track",
+      "title": "This Charming Man",
+      "subtitle": "The Smiths",
+      "image": "https://cdn-images.dzcdn.net/images/cover/75ba5f16ccf6284d129a7fe837220e5a/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/13786035",
+      "relatedId": "1261479"
+    },
+    {
+      "id": "track-448260732",
+      "type": "track",
+      "title": "Группа крови",
+      "subtitle": "Кино",
+      "image": "https://cdn-images.dzcdn.net/images/cover/b39e82e1e4fdaf3f08ae582e8c9565cd/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/448260732",
+      "relatedId": "54717452"
+    },
+    {
+      "id": "own-oldies",
+      "type": "playlist",
+      "title": "Старое доброе",
+      "subtitle": "5 треков",
+      "altTitle": "oldies"
+    },
+    {
+      "id": "track-2833834772",
+      "type": "track",
+      "title": "360",
+      "subtitle": "Charli xcx",
+      "image": "https://cdn-images.dzcdn.net/images/cover/de9e79511cda59914de9add50946e43c/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/2833834772",
+      "relatedId": "597350882"
+    },
+    {
+      "id": "track-2525537871",
+      "type": "track",
+      "title": "Houdini",
+      "subtitle": "Dua Lipa",
+      "image": "https://cdn-images.dzcdn.net/images/cover/12c05200e9097af48e0ad4fc259cee25/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/2525537871",
+      "relatedId": "508032681"
+    },
+    {
+      "id": "track-908604612",
+      "type": "track",
+      "title": "Blinding Lights",
+      "subtitle": "The Weeknd",
+      "image": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/908604612",
+      "relatedId": "137217782"
+    },
+    {
+      "id": "own-fresh",
+      "type": "playlist",
+      "title": "Свежее",
+      "subtitle": "5 треков"
+    },
+    {
+      "id": "track-29381041",
+      "type": "track",
+      "title": "Dayvan Cowboy",
+      "subtitle": "Boards of Canada",
+      "image": "https://cdn-images.dzcdn.net/images/cover/eddeaf610b6664d409346b06f23544b6/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/29381041",
+      "relatedId": "2795781"
+    },
+    {
+      "id": "track-29373691",
+      "type": "track",
+      "title": "Olson",
+      "subtitle": "Boards of Canada",
+      "image": "https://cdn-images.dzcdn.net/images/cover/c3c2e2a739ed501d01791b16a3fd9ad3/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/29373691",
+      "relatedId": "2795271"
+    },
+    {
+      "id": "track-29377601",
+      "type": "track",
+      "title": "Avril 14th",
+      "subtitle": "Aphex Twin",
+      "image": "https://cdn-images.dzcdn.net/images/cover/9a07ccb5692aa410f99902bc9602b376/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/29377601",
+      "relatedId": "2795561"
+    },
+    {
+      "id": "track-138547595",
+      "type": "track",
+      "title": "Treefingers",
+      "subtitle": "Radiohead",
+      "image": "https://cdn-images.dzcdn.net/images/cover/e5925065cdb1cefbc3bd75af4a1f1801/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/138547595",
+      "relatedId": "14880741"
+    },
+    {
+      "id": "own-no-words",
+      "type": "playlist",
+      "title": "Без слов",
+      "subtitle": "5 треков"
+    },
+    {
+      "id": "track-2202119247",
+      "type": "track",
+      "title": "One Armed Scissor",
+      "subtitle": "At the Drive-In",
+      "image": "https://cdn-images.dzcdn.net/images/cover/b0892516361122a4a153e96f78681b4c/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/2202119247",
+      "relatedId": "420206277"
+    },
+    {
+      "id": "track-2309096",
+      "type": "track",
+      "title": "The Widow",
+      "subtitle": "The Mars Volta",
+      "image": "https://cdn-images.dzcdn.net/images/cover/726d2777243de725313e5392fcb6f097/500x500-000000-80-0-0.jpg",
+      "url": "https://www.deezer.com/track/2309096",
+      "relatedId": "230048"
+    },
+    {
+      "id": "own-louder",
+      "type": "playlist",
+      "title": "Погромче",
+      "subtitle": "4 треков"
+    },
+    {
+      "id": "author-kafka",
+      "type": "person",
+      "title": "Франц Кафка",
+      "subtitle": "Писатель",
+      "description": "Немецкоязычный писатель из Праги.",
+      "url": "https://ru.wikipedia.org/wiki/%D0%9A%D0%B0%D1%84%D0%BA%D0%B0%2C_%D0%A4%D1%80%D0%B0%D0%BD%D1%86"
+    },
+    {
+      "id": "demo-audiobook",
+      "type": "audiobook",
+      "title": "Подготовка к прослушиванию",
+      "subtitle": "Аудиодемонстрация",
+      "description": "Короткий технический пример аудиокниги с синтетическим звуком.",
+      "media": "asset:///media/demo-audio.m4a"
+    }
+  ],
+  "collection": [
+    "series:kp-2000461",
+    "movie:kp-5283168",
+    "movie:kp-1048873",
+    "movie:kp-1043758",
+    "movie:kp-683999",
+    "movie:kp-43970",
+    "movie:kp-258687",
+    "book:gb-AMoTDgAAQBAJ",
+    "book:gb-5UhmEQAAQBAJ",
+    "book:gb-wuiaEAAAQBAJ",
+    "book:gb-mAWwDQAAQBAJ",
+    "book:gb-nj1mEQAAQBAJ",
+    "book:gb-8pCRDwAAQBAJ",
+    "track:track-30910351",
+    "track:track-672271572",
+    "track:track-2302698185",
+    "track:track-1717942497",
+    "track:track-7179758",
+    "track:track-29373661",
+    "track:track-138546809",
+    "track:track-131744724",
+    "track:track-5093617",
+    "artist:dz-8706544",
+    "artist:dz-4050205",
+    "artist:dz-569",
+    "artist:dz-1182",
+    "artist:dz-399",
+    "artist:dz-4505880",
+    "album:dz-420206277",
+    "album:dz-230048",
+    "album:dz-597350882",
+    "album:dz-14880659",
+    "album:dz-2795271",
+    "album:dz-1261474",
+    "playlist:playlist-8716319082",
+    "playlist:playlist-1306931615",
+    "playlist:playlist-6598036324",
+    "playlist:playlist-1615514485",
+    "playlist:own-oldies",
+    "playlist:own-fresh",
+    "playlist:own-no-words",
+    "playlist:own-louder"
+  ],
+  "recents": [
+    "movie:yura",
+    "track:track-138546809",
+    "book:gb-wuiaEAAAQBAJ",
+    "artist:dz-4505880",
+    "movie:fallen-angels",
+    "track:track-5093617",
+    "book:gb-8pCRDwAAQBAJ",
+    "artist:dz-4050205"
+  ],
+  "children": {
+    "series:kp-2000461": [
+      "episode:kp-2000461-s1e1",
+      "episode:kp-2000461-s1e2"
+    ],
+    "station:space-fusion": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:dacha-shoegaze": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:tropical-dreampop": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:sad-hyperpop": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:siberian-postpunk": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:balkan-breakcore": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:baroque-house": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:artist-wave-8287582": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:artist-wave-11052788": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "station:artist-wave-57812002": [
+      "track:track-741235352",
+      "track:track-2498167",
+      "track:track-131744032",
+      "track:track-1148491",
+      "track:track-942505",
+      "track:track-68515055",
+      "track:track-836932812"
+    ],
+    "playlist:own-oldies": [
+      "track:track-5093617",
+      "track:track-13786035",
+      "track:track-131744724",
+      "track:track-30910351",
+      "track:track-448260732"
+    ],
+    "playlist:own-fresh": [
+      "track:track-2833834772",
+      "track:track-2302698185",
+      "track:track-2525537871",
+      "track:track-908604612",
+      "track:track-672271572"
+    ],
+    "playlist:own-no-words": [
+      "track:track-29373661",
+      "track:track-29381041",
+      "track:track-29373691",
+      "track:track-29377601",
+      "track:track-138547595"
+    ],
+    "playlist:own-louder": [
+      "track:track-2202119247",
+      "track:track-2309096",
+      "track:track-1717942497",
+      "track:track-7179758"
+    ],
+    "album:dz-420206277": [
+      "track:track-2202119247"
+    ],
+    "album:dz-230048": [
+      "track:track-2309096"
+    ],
+    "album:dz-597350882": [
+      "track:track-2833834772"
+    ],
+    "album:dz-14880659": [
+      "track:track-138546809",
+      "track:track-138546815"
+    ],
+    "album:dz-2795271": [
+      "track:track-29373661",
+      "track:track-29373691"
+    ]
+  }
+}

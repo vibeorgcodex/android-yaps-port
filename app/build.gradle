@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+android {
+    namespace 'org.vibeorg.yaps'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'org.vibeorg.yaps'
+        minSdk 26
+        targetSdk 36
+        versionCode 3
+        versionName '1.2'
+        testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        noCompress += ['m4a', 'mp4']
+    }
+
+    buildTypes {
+        release {
+            // Local distribution uses the workspace's development signing key.
+            signingConfig signingConfigs.debug
+        }
+    }
+}

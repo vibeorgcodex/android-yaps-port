@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="main_content" type="id"/>
+    <item name="tab_home" type="id"/>
+    <item name="tab_music" type="id"/>
+    <item name="tab_cinema" type="id"/>
+    <item name="tab_books" type="id"/>
+    <item name="tab_collection" type="id"/>
+    <item name="search_button" type="id"/>
+    <item name="search_query" type="id"/>
+    <item name="search_focused_field" type="id"/>
+    <item name="save_button" type="id"/>
+    <item name="mini_player" type="id"/>
+    <item name="bottom_chrome" type="id"/>
+    <item name="action_bar" type="id"/>
+    <item name="tab_bar" type="id"/>
+</resources>

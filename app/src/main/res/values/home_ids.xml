@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="home_lumen" type="id" />
+    <item name="promo_save_reaction" type="id" />
+    <item name="recent_row" type="id" />
+    <item name="recent_first_art" type="id" />
+    <item name="promo_pager" type="id" />
+    <item name="promo_center_art" type="id" />
+    <item name="promo_reference_cream_soda" type="id" />
+</resources>

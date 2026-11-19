@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="service_top_nav" />
+    <item type="id" name="service_cinema_promo" />
+    <item type="id" name="service_movie_cover" />
+    <item type="id" name="service_books_promo" />
+    <item type="id" name="service_book_cover" />
+    <item type="id" name="service_my_vibe_play" />
+    <item type="id" name="service_vibe_drum" />
+</resources>

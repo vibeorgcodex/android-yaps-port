@@ -1,0 +1,215 @@
+package org.vibeorg.yaps;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.media.MediaExtractor;
+import android.net.Uri;
+import android.os.Bundle;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+public final class LibraryChecks extends Instrumentation {
+    private String scope;
+
+    @Override
+    public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        scope = arguments == null ? "library" : arguments.getString("scope", "library");
+        start();
+    }
+
+    @Override
+    public void onStart() {
+        if (!"library".equals(scope)) {
+            runScreenChecks();
+            return;
+        }
+        Bundle report = new Bundle();
+        Context context = getTargetContext();
+        String namespace = "test-library-" + UUID.randomUUID();
+        int resultCode = Activity.RESULT_OK;
+        try {
+            Catalog catalog = new Catalog(context);
+            Library library = new Library(context, catalog, namespace);
+            check(library.recent().size() <= Library.RECENT_LIMIT, "initial recent cap");
+            check(library.saved().size() == catalog.initialCollection().size(), "initial collection");
+            checkHistory(library, context, catalog, namespace);
+            checkCollection(library, context, catalog, namespace);
+            checkDownloads(library, context, catalog, namespace);
+            checkConcurrentUpdates(library, context, catalog, namespace);
+            report.putString("stream", "\nPASS LibraryChecks: history, collection, and downloads\n");
+        } catch (Throwable error) {
+            resultCode = Activity.RESULT_CANCELED;
+            report.putString("stream", "\nFAIL LibraryChecks\n" + android.util.Log.getStackTraceString(error));
+        } finally {
+            context.deleteSharedPreferences(namespace);
+            File root = new File(context.getFilesDir(), namespace + "-downloads");
+            File[] files = root.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    file.delete();
+                }
+            }
+            root.delete();
+        }
+        finish(resultCode, report);
+    }
+
+    private void runScreenChecks() {
+        Bundle report = new Bundle();
+        int resultCode = Activity.RESULT_OK;
+        try {
+            if ("media-frames".equals(scope)) {
+                report.putString("stream", "\nPASS media-frames " + new MediaFrameChecks(this).run() + "\n");
+            } else if ("playback".equals(scope)) {
+                report.putString("stream", "\nPASS PlaybackChecks: " + new PlaybackChecks(this).run() + "\n");
+            } else {
+                String result = new UiRegressionChecks(this, "regression").run(scope);
+                report.putString("stream", "\nPASS " + scope + " " + result + "\n");
+            }
+        } catch (Throwable error) {
+            resultCode = Activity.RESULT_CANCELED;
+            report.putString("stream", "\nFAIL " + scope + "\n" + android.util.Log.getStackTraceString(error));
+        }
+        finish(resultCode, report);
+    }
+
+    private static void checkHistory(Library library, Context context, Catalog catalog, String namespace) {
+        library.clearRecent();
+        check(new Library(context, catalog, namespace).recent().isEmpty(), "cleared history must not re-seed");
+        Catalog.Item album = item("dz-123", "album");
+        Catalog.Item first = item("dz-123-t1", "track");
+        Catalog.Item second = item("dz-123-t2", "track");
+        Catalog.Item other = item("dz-456-t3", "track");
+        library.record(first);
+        library.record(other);
+        library.record(second, album);
+        check(ids(library.recent()).equals(Arrays.asList("dz-123-t2", "dz-456-t3")), "album deduplication and move to front");
+        library.record(album);
+        check(ids(library.recent()).equals(Arrays.asList("dz-123", "dz-456-t3")), "album entity deduplicates against playback");
+        library.record(item("track-12", "track"));
+        library.record(item("track-34", "track"));
+        check(library.recent().size() == 4, "independent search tracks must have distinct history");
+        for (int i = 0; i < 24; i++) {
+            library.record(item("history-" + i, "movie"));
+        }
+        List<String> full = ids(library.recent());
+        check(full.size() == 20, "recent limit matches iOS");
+        check(full.get(0).equals("history-23") && full.get(19).equals("history-4"), "cap evicts least recent");
+        check(ids(new Library(context, catalog, namespace).recent()).equals(full), "history survives a reopened store");
+    }
+
+    private static void checkCollection(Library library, Context context, Catalog catalog, String namespace) {
+        Catalog.Item searchTrack = item("track-99872231", "track");
+        Catalog.Item albumTrack = item("dz-123-t99872231", "track");
+        Catalog.Item movie = item("track-99872231", "movie");
+        check(library.toggleSaved(searchTrack), "track favorite enabled");
+        check(library.isSaved(albumTrack), "collection identity matches search and album track IDs");
+        check(!library.isSaved(movie), "independent namespaces across content types");
+        check(library.toggleSaved(movie), "movie can share track ID");
+        List<Catalog.Item> favorites = library.saved();
+        check(favorites.get(0).type.equals("movie") && favorites.get(1).type.equals("track"), "newest favorite first");
+        library.moveSaved(albumTrack, -1);
+        check(library.saved().get(0).type.equals("track"), "reordered by canonical identity");
+        Library reopened = new Library(context, catalog, namespace);
+        check(reopened.saved().get(0).type.equals("track"), "new order persists");
+        check(!reopened.toggleSaved(albumTrack) && !library.isSaved(searchTrack) && library.isSaved(movie),
+            "unfavoriting from album updates only the shared track record");
+    }
+
+    private static void checkDownloads(Library library, Context context, Catalog catalog, String namespace) throws IOException {
+        Catalog.Item demo = item("test-offline", "track").withMedia("asset:///media/demo-audio.m4a");
+        check(library.canDownload(demo), "bundled demo is downloadable");
+        library.download(demo);
+        library.download(demo);
+        check(library.downloaded().size() == 1 && library.isDownloaded(demo), "repeated download stays unique");
+        File file = new File(Uri.parse(library.playable(demo).media).getPath());
+        check(file.exists() && file.length() > 0, "playback resolves to a nonempty local file");
+        MediaExtractor extractor = new MediaExtractor();
+        try {
+            extractor.setDataSource(file.getAbsolutePath());
+            check(extractor.getTrackCount() == 1 && extractor.getTrackFormat(0).getString("mime").startsWith("audio/"),
+                "Android can decode the downloaded audio container");
+        } finally {
+            extractor.release();
+        }
+        Catalog.Item resolved = library.playable(demo);
+        check(library.toggleSaved(resolved), "download can independently be favorited");
+        library.record(resolved);
+        check(library.recent().get(0).media.equals(demo.media), "recents persist the original source");
+        Library reopened = new Library(context, catalog, namespace);
+        check(reopened.isDownloaded(demo) && reopened.isSaved(demo), "download and favorite survive reopening");
+        reopened.removeDownload(demo);
+        check(!file.exists() && library.downloaded().isEmpty() && library.isSaved(demo), "removal deletes media and preserves favorite");
+        check(library.saved().get(0).media.equals(demo.media), "favorite keeps its original source after removal");
+        check(library.playable(demo).media.equals(demo.media), "removed download restores original playback source");
+        Catalog.Item missing = demo.withMedia("asset:///media/test-file-does-not-exist.m4a");
+        expectRejected(library, missing);
+        check(!library.isDownloaded(missing), "failed copy must not produce downloaded state");
+        Catalog.Item untrusted = demo.withMedia("https://evil.example/file.m4a");
+        check(!library.canDownload(untrusted), "untrusted host is rejected");
+        expectRejected(library, untrusted);
+    }
+
+    private static void expectRejected(Library library, Catalog.Item item) {
+        try {
+            library.download(item);
+            throw new AssertionError("unavailable media downloaded unexpectedly");
+        } catch (IOException expected) {
+            // Storage must remain unchanged on failure.
+        }
+    }
+
+    private static void checkConcurrentUpdates(Library library, Context context, Catalog catalog, String namespace)
+            throws Exception {
+        int before = library.saved().size();
+        ExecutorService workers = Executors.newFixedThreadPool(4);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> results = new ArrayList<>();
+        try {
+            for (int i = 0; i < 12; i++) {
+                Catalog.Item item = item("concurrent-" + i, "book");
+                results.add(workers.submit(() -> {
+                    start.await();
+                    return new Library(context, catalog, namespace).toggleSaved(item);
+                }));
+            }
+            start.countDown();
+            for (Future<Boolean> result : results) {
+                check(result.get(8, TimeUnit.SECONDS), "concurrent favorite saved");
+            }
+            check(library.saved().size() == before + results.size(), "parallel store instances do not lose updates");
+        } finally {
+            workers.shutdownNow();
+        }
+    }
+
+    private static Catalog.Item item(String id, String type) {
+        return new Catalog.Item(id, type, "Test item", "", "", "", "", "");
+    }
+
+    private static List<String> ids(List<Catalog.Item> items) {
+        List<String> ids = new ArrayList<>();
+        for (Catalog.Item item : items) {
+            ids.add(item.id);
+        }
+        return ids;
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}

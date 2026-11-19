@@ -1,0 +1,78 @@
+name: Android QA
+on: [pull_request, push, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Geometry, catalog and persistence policies
+        run: |
+          ./qa/check-home.sh
+          ./qa/check-catalog.sh
+          python3 -m unittest discover -s qa -p test_frame_metrics.py
+      - name: Build and lint
+        run: ./gradlew --no-daemon --max-workers=2 :app:assembleRelease :app:assembleDebugAndroidTest :app:lintDebug
+      - name: Save the exact pair that will run on both devices
+        run: |
+          mkdir apks
+          cp app/build/outputs/apk/release/app-release.apk apks/ProtoPlus.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apks/checks.apk
+          cd apks
+          sha256sum ProtoPlus.apk checks.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-APKs
+          path: apks/
+
+  device:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-APKs
+          path: apks
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow numpy
+      - name: Enable KVM on the hosted runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            (cd apks && sha256sum -c SHA256SUMS)
+            adb install -r apks/ProtoPlus.apk
+            adb install -r apks/checks.apk
+            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details library playback media-frames load --repeat-demo --settings-backdrop --load-profile reference --rounds 2
+            python qa/capture-android.py --profile reference --tabs home --output evidence/screens
+            python qa/check-home-reactions.py evidence/screens/home.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-QA-API-${{ matrix.api }}
+          path: evidence/
