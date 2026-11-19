@@ -73,14 +73,16 @@ jobs:
             (cd apks && sha256sum -c SHA256SUMS)
             adb install -r apks/ProtoPlus.apk
             adb install -r apks/checks.apk
+            adb shell svc wifi disable
+            adb shell svc data disable
+            python qa/capture-android.py --profile reference --ordinary-navigation --tabs collection --require-fresh --require-offline --output evidence/ordinary-offline
+            python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --allow-type-icons --apk apks/ProtoPlus.apk
+            adb shell svc wifi enable
+            adb shell svc data enable
             python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details library playback media-frames load --repeat-demo --settings-backdrop --load-profile reference --rounds 2
             python qa/capture-android.py --profile reference --tabs home collection --output evidence/screens
             python qa/check-home-reactions.py evidence/screens/home.png
             python qa/check-collection-covers.py evidence/screens/collection.png --apk apks/ProtoPlus.apk
-            adb shell svc wifi disable
-            adb shell svc data disable
-            python qa/capture-android.py --profile reference --ordinary-navigation --tabs collection --require-offline --output evidence/ordinary-offline
-            python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --allow-type-icons --apk apks/ProtoPlus.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
