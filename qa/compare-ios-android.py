@@ -59,14 +59,15 @@ def validate_crop(crop, width, height, name):
         raise ValueError(f"{name} crop {crop} is outside the {width}×{height} frame")
 
 
-def compositor_crop(image, viewport, crop):
+def compositor_crop(image, viewport, crop, framebuffer=None):
     """Map a logical Android viewport into a centered, aspect-fit screencap."""
     width, height = viewport
     logical = crop or (0, 0, width, height)
     validate_crop(logical, width, height, "Android viewport")
-    scale = min(image.width / width, image.height / height)
-    x_origin = (image.width - width * scale) / 2
-    y_origin = (image.height - height * scale) / 2
+    frame_width, frame_height = framebuffer or image.size
+    scale = min(frame_width / width, frame_height / height)
+    x_origin = (frame_width - width * scale) / 2
+    y_origin = (frame_height - height * scale) / 2
     left, top, right, bottom = logical
     return (round(x_origin + left * scale), round(y_origin + top * scale),
             round(x_origin + right * scale), round(y_origin + bottom * scale))

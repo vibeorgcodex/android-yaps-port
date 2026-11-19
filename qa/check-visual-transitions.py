@@ -36,14 +36,27 @@ CASES = {
 }
 
 
-def normalized(path, viewport=None):
+def normalized(path, viewport=None, framebuffer=None, registration=None):
     frame = images.read_frame(path)[0].convert("RGB")
+    bitmap_size = frame.size
+    physical_size = framebuffer or bitmap_size
+    physical_crop = (0, 0, *physical_size)
+    crop = (0, 0, frame.width, frame.height)
     if viewport:
         if abs(viewport[0] / viewport[1] - VIEWPORT[0] / VIEWPORT[1]) * VIEWPORT[1] >= 1:
             raise ValueError("Android logical viewport must match the aspect of 402×874 pt")
-        frame = frame.crop(images.compositor_crop(frame, viewport, None))
+        physical_crop = images.compositor_crop(frame, viewport, None, physical_size)
+        # UiAutomation can scale the whole display into a bitmap with a different aspect ratio.
+        sx, sy = frame.width / physical_size[0], frame.height / physical_size[1]
+        crop = tuple(round(v * s) for v, s in zip(physical_crop, (sx, sy, sx, sy)))
+        images.validate_crop(crop, frame.width, frame.height, "Android bitmap")
+        frame = frame.crop(crop)
     elif abs(frame.width / frame.height - VIEWPORT[0] / VIEWPORT[1]) * VIEWPORT[1] >= 1:
         raise ValueError(f"{path} needs --android-viewport for letterbox registration")
+    if registration is not None:
+        registration[path.name] = {"bitmap_size_px": bitmap_size, "framebuffer_size_px": physical_size,
+                                   "bitmap_crop_px": crop, "framebuffer_crop_px": physical_crop,
+                                   "logical_viewport_px": viewport}
     return frame.resize(VIEWPORT, Image.Resampling.LANCZOS)
 
 
@@ -167,10 +180,14 @@ def main():
     parser.add_argument("--apk", type=Path, help="identify the tested Android build by its SHA-256")
     parser.add_argument("--cases", nargs="+", choices=CASES, default=tuple(CASES))
     parser.add_argument("--android-viewport", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"))
+    parser.add_argument("--android-framebuffer", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
+                        help="physical display size before UiAutomation resized the composed frame")
     args = parser.parse_args()
     viewport = args.android_viewport
     if viewport and (args.calibrate or min(viewport) <= 0):
         parser.error("a positive logical viewport can only be supplied with --android")
+    if args.android_framebuffer and (not viewport or min(args.android_framebuffer) <= 0):
+        parser.error("a positive --android-framebuffer requires --android-viewport")
     result = {"mode": "ios-calibration" if args.calibrate else "android", "viewport_pt": VIEWPORT,
               "geometry_tolerance_pt": 4, "drift_tolerance_pt": 2, "minimum_correlation": .55, "cases": {}}
     if args.apk:
@@ -186,8 +203,13 @@ def main():
             sources = [args.archive / "screenshots" / (stem + ".jpg") for stem in CASES[case][0]]
             refs = [normalized(path) for path in sources]
             captures = [] if args.calibrate else [args.android / f"{case}-{suffix}.png" for suffix in ("before", "after")]
-            observed = refs if args.calibrate else [normalized(path, viewport) for path in captures]
+            registration = {}
+            observed = refs if args.calibrate else [
+                normalized(path, viewport, args.android_framebuffer, registration) for path in captures
+            ]
             row = check(refs, observed, case)
+            if registration:
+                row["android_registration"] = registration
             row["frame_sha256"] = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                    for path in (*sources, *captures)}
             if args.calibrate:

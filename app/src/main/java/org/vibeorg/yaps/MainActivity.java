@@ -411,8 +411,18 @@ public final class MainActivity extends Activity {
     }
 
     public View art(Catalog.Item item, float radiusDp) {
+        String icon = "";
+        if (item != null) {
+            switch (item.type) {
+                case "movie": case "series": case "episode": icon = "iconTrailerOutline"; break;
+                case "book": icon = "iconBook"; break;
+                case "person": case "artist": icon = "iconArtist"; break;
+                case "playlist": icon = "iconList"; break;
+                case "album": case "track": icon = "iconAlbum"; break;
+            }
+        }
         return makeArtwork(item == null ? "" : IosAssets.artworkKey(item),
-                item == null ? "" : item.image, radiusDp);
+                item == null ? "" : item.image, radiusDp, icon);
     }
 
     View profileAvatar(float radius) {
@@ -429,16 +439,16 @@ public final class MainActivity extends Activity {
     }
 
     View exactArtwork(String key, float radiusDp) {
-        return makeArtwork(key, "", radiusDp);
+        return makeArtwork(key, "", radiusDp, "");
     }
 
-    private View makeArtwork(String key, String url, float radiusDp) {
+    private View makeArtwork(String key, String url, float radiusDp, String placeholderIcon) {
         ImageView view = new ImageView(this);
         view.setScaleType(ImageView.ScaleType.CENTER_CROP);
         view.setBackground(shape(PANEL, radiusDp));
         view.setClipToOutline(true);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        if (key.isEmpty() && url.isEmpty()) return view;
+        if (key.isEmpty() && url.isEmpty() && placeholderIcon.isEmpty()) return view;
         view.addOnLayoutChangeListener((child, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             int width = r - l;
             int height = b - t;
@@ -446,8 +456,28 @@ public final class MainActivity extends Activity {
                     && width == oldR - oldL && height == oldB - oldT)) return;
             android.graphics.drawable.Drawable bundled =
                     IosAssets.image(this, key, Math.max(width, height));
-            if (bundled != null) view.setImageDrawable(bundled);
-            else artwork.load(url, view);
+            if (bundled != null) {
+                view.setImageDrawable(bundled);
+                // Small archived covers and same-title film stills give immediate offline artwork.
+                // The catalog can replace them with a full-resolution poster when connected.
+                if (key.startsWith("collection") || "mockChipMovieStill".equals(key) || "recentStill2000461".equals(key)) {
+                    artwork.load(url, view);
+                }
+            }
+            else {
+                android.graphics.drawable.Drawable symbol = IosAssets.image(this, placeholderIcon);
+                if (symbol != null) {
+                    symbol.mutate().setTint(0xff8b8992);
+                    int side = Math.min(dp(32), Math.min(width, height) / 2);
+                    android.graphics.drawable.LayerDrawable placeholder = new android.graphics.drawable.LayerDrawable(
+                            new android.graphics.drawable.Drawable[]{new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT), symbol});
+                    placeholder.setLayerSize(0, width, height);
+                    placeholder.setLayerSize(1, side, side);
+                    placeholder.setLayerGravity(1, Gravity.CENTER);
+                    view.setImageDrawable(placeholder);
+                }
+                artwork.load(url, view);
+            }
         });
         return view;
     }

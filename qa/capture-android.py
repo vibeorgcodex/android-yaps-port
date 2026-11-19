@@ -12,7 +12,7 @@ import time
 
 from PIL import Image, ImageChops, ImageStat
 
-from android_smoke import ACTIVITY, PACKAGE, PROFILES, Device
+from android_smoke import ACTIVITY, PACKAGE, PROFILES, Device, installed_apk_sha256
 
 
 from android_views import parse_views
@@ -374,6 +374,49 @@ def capture_reader(device, output, timeout):
     return {"checked_accessible_control": "Закладки", "scrolled_document": True}
 
 
+def offline_state(device):
+    connectivity = device.shell("dumpsys", "connectivity")
+    match = re.search(r"^\s*Active default network:\s*(\S+)\s*$", connectivity, re.M | re.I)
+    if not match or match[1].lower() not in ("none", "null", "-1"):
+        raise ValueError("Android does not report an absent default network")
+    return match[0].strip()
+
+
+def check_fresh_namespace(device):
+    user = device.shell("am", "get-current-user")
+    if not user.isdecimal():
+        raise ValueError("Cannot identify current Android user")
+    package = device.shell("dumpsys", "package", PACKAGE)
+    if re.search(rf"^\s*User {user}:.*\bnotLaunched=true\b", package, re.M):
+        return {"user": user, "verified_by": "package notLaunched=true"}
+    # A read-only preflight for an AOSP test rig. Never clear a package or profile.
+    data = f"/data/user/{user}/{PACKAGE}"
+    prefix = [] if device.shell("id", "-u") == "0" else ["run-as", PACKAGE]
+    children = device.shell(*prefix, "ls", "-1a", data).splitlines()
+    for directory in ("shared_prefs", "files"):
+        if directory in children:
+            names = device.shell(*prefix, "ls", "-1a", f"{data}/{directory}").splitlines()
+            if any(name.startswith("regression_") for name in names):
+                raise ValueError("Previously used regression profile. Use an unused test user or a fresh AVD.")
+    return {"user": user, "verified_by": "no regression preferences or files before launch"}
+
+
+def open_ordinary_collection(device, options, screen):
+    launch = device.shell("am", "start", "-S", "-n", ACTIVITY, "--es", "qa_session", "regression")
+    if "Error:" in launch:
+        raise RuntimeError(launch)
+    time.sleep(options.delay)
+    home = wait_for_views(device, "home", options.wait_seconds)
+    if "recent_first_art" not in home:
+        raise ValueError("Ordinary seeded account with recent media did not open on Home")
+    device.capture_tile = home["tab_home_tile"]["bounds"]
+    screen["starting_home_px"] = screenshot(device, options.output / "ordinary-home.png")
+    left, top, right, bottom = home["tab_collection"]["bounds"]
+    x, y = (left + right) // 2, (top + bottom) // 2
+    device.shell("input", "tap", x, y)
+    screen["navigation"] = {"from": "tab_home", "tap_id": "tab_collection", "tap_px": [x, y]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default=os.environ.get("ADB", "adb"))
@@ -390,6 +433,12 @@ def main():
                         help="capture promo, wave drum and mini-player gestures on selected service tabs")
     parser.add_argument("--home-fixture", choices=("archive", "mock-poster"), default="archive",
                         help="expected initial Home hero and first Recently item")
+    parser.add_argument("--ordinary-navigation", action="store_true",
+                        help="cold-start the isolated ordinary profile and tap the Collection tab")
+    parser.add_argument("--require-offline", action="store_true",
+                        help="require Android to report no active default network before and after the route")
+    parser.add_argument("--require-fresh", action="store_true",
+                        help="verify no saved isolated profile data exists before launch")
     options = parser.parse_args()
     if options.wait_seconds <= 0 or options.delay < 0 or len(options.tabs) != len(set(options.tabs)):
         parser.error("Wait time must be positive, delay must be nonnegative and tabs must be unique.")
@@ -397,13 +446,18 @@ def main():
         parser.error("--search-keyboard requires the home tab.")
     if options.reader and "books" not in options.tabs:
         parser.error("--reader requires the books tab.")
+    if options.ordinary_navigation and options.tabs != ["collection"]:
+        parser.error("--ordinary-navigation requires --tabs collection")
+    if (options.require_offline or options.require_fresh) and not options.ordinary_navigation:
+        parser.error("--require-offline and --require-fresh apply to --ordinary-navigation")
     if options.part2_swipes and not set(options.tabs).intersection(("books", "cinema", "music")):
         parser.error("--part2-swipes requires the books, cinema or music tab.")
     if options.output.exists() or options.output.is_symlink():
         parser.error(f"Output path already exists: {options.output}")
     device = Device(options.adb, options.serial)
     options.output.mkdir(parents=True)
-    result = {"profile": options.profile, "home_fixture": options.home_fixture,
+    fixture = "ordinary" if options.ordinary_navigation else options.home_fixture
+    result = {"profile": options.profile, "home_fixture": fixture,
               "minimum_launch_delay_seconds": options.delay, "screens": {}}
     report = options.output / "android-geometry.json"
     success = True
@@ -417,20 +471,29 @@ def main():
             expected = PROFILES.get(options.profile)
             if expected and (width, height, density) != expected:
                 raise ValueError(f"Display reports {(width, height, density)}, expected {expected}")
+            if options.ordinary_navigation:
+                result.update(launch_extras={"qa_session": "regression"}, apk_sha256=installed_apk_sha256(device))
+                if options.require_fresh:
+                    result["fresh_namespace"] = check_fresh_namespace(device)
+                if options.require_offline:
+                    result["network_before"] = offline_state(device)
             for state in options.tabs:
                 print(f"Capturing Android {state}", flush=True)
                 screen = {}
                 result["screens"][state] = screen
                 try:
-                    launch = device.shell("am", "start", "-S", "-n", ACTIVITY,
-                                          "--ei", "qa_tab", STATES.index(state))
-                    if "Error:" in launch:
-                        raise RuntimeError(launch)
-                    time.sleep(options.delay)
+                    if options.ordinary_navigation:
+                        open_ordinary_collection(device, options, screen)
+                    else:
+                        launch = device.shell("am", "start", "-S", "-n", ACTIVITY,
+                                              "--ei", "qa_tab", STATES.index(state))
+                        if "Error:" in launch:
+                            raise RuntimeError(launch)
+                        time.sleep(options.delay)
                     views = wait_for_views(device, state, options.wait_seconds)
                     device.capture_tile = views[f"tab_{state}_tile"]["bounds"]
                     screen["views_px"] = views
-                    screen["geometry"] = geometry(views, state, density, options.home_fixture)
+                    screen["geometry"] = geometry(views, state, density, fixture)
                     if state == "home" and options.home_fixture == "archive":
                         screen["geometry"]["archive_cream_soda_selected"] = measurement(
                             int("promo_reference_cream_soda" in views), 1, 0
@@ -438,6 +501,8 @@ def main():
                     success &= all(check["pass"] for check in screen["geometry"].values())
                     report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
                     screen["screenshot_px"] = screenshot(device, options.output / f"{state}.png")
+                    if options.require_offline:
+                        result["network_after"] = offline_state(device)
                     if options.part2_swipes and state in ("books", "cinema", "music"):
                         screen["transition"] = capture_transitions(
                             device, state, views, options.output, options.wait_seconds)
@@ -458,7 +523,7 @@ def main():
                     screen["error"] = str(error)
                     success = False
                 report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, AssertionError, subprocess.SubprocessError) as error:
         result["error"] = str(error)
         success = False
     result["pass"] = success

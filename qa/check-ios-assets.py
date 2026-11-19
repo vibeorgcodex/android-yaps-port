@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Verify bundled artwork and, with a reference checkout, preservation of source files."""
 import argparse
+import csv
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 
 def digest(path):
@@ -29,7 +31,44 @@ def reference_images(root):
     return expected_images
 
 
-def check(reference):
+def check_collection_assets(directory, archive):
+    provenance = Path(__file__).with_name("collection-cover-sources.tsv")
+    with provenance.open(encoding="utf-8") as stream:
+        sources = {row["key"]: row for row in csv.DictReader(stream, delimiter="\t")}
+    index = (directory / "collection.tsv").read_text(encoding="utf-8").splitlines()
+    seen = set()
+    for row in index:
+        key, filename, density = row.split("\t")
+        assert key not in seen and density == "0" and filename.startswith("collection/"), key
+        seen.add(key)
+        source = sources[key]
+        bounds = tuple(int(source[field]) for field in ("left", "top", "right", "bottom"))
+        with Image.open(directory / filename) as image:
+            width, height = image.size
+            assert (width, height) == (bounds[2] - bounds[0], bounds[3] - bounds[1]), key
+            assert image.mode == "RGBA" and image.getpixel((0, 0))[3] == 0, key
+            assert image.getpixel((width // 2, height // 2))[3] == 255, key
+            alpha = image.getchannel("A")
+            assert alpha.histogram()[255] >= width * height * .90, key
+            if archive:
+                with Image.open(archive / "screenshots" / source["screenshot"]) as capture:
+                    assert capture.size == (1206, 2622), source["screenshot"]
+                    expected = capture.convert("RGB").crop(bounds)
+                # Compare identically encoded color. An uncompressed JPEG crop retains more
+                # chroma detail than 4:2:0 WebP on saturated album covers such as In Rainbows.
+                expected.putalpha(alpha)
+                encoded = io.BytesIO()
+                expected.save(encoded, format="WEBP", quality=96, method=6)
+                encoded.seek(0)
+                with Image.open(encoded) as reproduced:
+                    difference = ImageChops.difference(reproduced.convert("RGB"), image.convert("RGB"))
+                mean = ImageStat.Stat(difference, alpha.point(lambda a: 255 if a == 255 else 0)).mean
+                assert max(mean) < 2, f"{key} does not match its encoded iOS artwork: {mean}"
+    assert seen == set(sources), "collection crop index and provenance differ"
+    print(f"Verified {len(seen)} collection artwork crops" + (" against the supplied iOS archive." if archive else "."))
+
+
+def check(reference, archive):
     app = Path(__file__).resolve().parents[1] / "app/src/main"
     directory = app / "assets/ios_visual"
     source = reference / "PlusProtoApp" if reference else None
@@ -90,9 +129,12 @@ def check(reference):
                 assert density == "0", key
             crops += 1
         print(f"Decoded and verified {crops} isolated reference cover crops.")
+    check_collection_assets(directory, archive)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path, nargs="?")
-    check(parser.parse_args().reference)
+    parser.add_argument("--archive", type=Path, help="extracted first iOS design-reference archive")
+    args = parser.parse_args()
+    check(args.reference, args.archive)

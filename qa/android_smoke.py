@@ -315,17 +315,7 @@ def verify_media(device):
     return {'instrumentation': summary}
 
 
-def load_context(device, warm):
-    """Identify comparable measurements before resetting the frame counters."""
-    model, sdk, abi, build = (device.shell('getprop', prop) for prop in (
-        'ro.product.model', 'ro.build.version.sdk', 'ro.product.cpu.abi', 'ro.build.fingerprint'))
-    serial = device.run('get-serialno')
-    identity = serial
-    if device.shell('getprop', 'ro.kernel.qemu') == '1':
-        # The same emulator port can be reused on different hosts and for different AVDs.
-        avd = device.shell('getprop', 'ro.boot.qemu.avd_name') or device.shell('getprop', 'ro.hardware')
-        identity = '|'.join([serial, avd, platform.node(), platform.machine(), str(os.cpu_count())])
-    hardware = hashlib.sha256(identity.encode()).hexdigest()
+def installed_apk_sha256(device):
     location = next((line[8:] for line in device.shell('pm', 'path', PACKAGE).splitlines()
                      if line.startswith('package:') and line.endswith('/base.apk')), None)
     if not location:
@@ -339,6 +329,20 @@ def load_context(device, warm):
             copy = Path(scratch) / 'base.apk'
             device.run('pull', location, copy, timeout=90)
             apk_hash = hashlib.sha256(copy.read_bytes()).hexdigest()
+    return apk_hash
+
+
+def load_context(device, warm):
+    """Identify comparable measurements before resetting the frame counters."""
+    model, sdk, abi, build = (device.shell('getprop', prop) for prop in (
+        'ro.product.model', 'ro.build.version.sdk', 'ro.product.cpu.abi', 'ro.build.fingerprint'))
+    serial = device.run('get-serialno')
+    identity = serial
+    if device.shell('getprop', 'ro.kernel.qemu') == '1':
+        # The same emulator port can be reused on different hosts and for different AVDs.
+        avd = device.shell('getprop', 'ro.boot.qemu.avd_name') or device.shell('getprop', 'ro.hardware')
+        identity = '|'.join([serial, avd, platform.node(), platform.machine(), str(os.cpu_count())])
+    hardware = hashlib.sha256(identity.encode()).hexdigest()
     workload = ''.join(inspect.getsource(fn) for fn in
                        (measure, frames_report, percentile, Device.pss, parse_views)) + repr(TAB_NAMES)
     width, height, dpi = device.framebuffer()
@@ -348,7 +352,7 @@ def load_context(device, warm):
             'width_dp': round(width * 160 / dpi, 1), 'height_dp': round(height * 160 / dpi, 1),
             'start_mode': 'warm' if warm else 'force-stop',
             'workload_sha256': hashlib.sha256(workload.encode()).hexdigest(),
-            'apk_sha256': apk_hash}
+            'apk_sha256': installed_apk_sha256(device)}
 
 
 def measure(device, rounds, warm=False):

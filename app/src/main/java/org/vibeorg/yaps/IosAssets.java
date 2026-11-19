@@ -122,6 +122,7 @@ public final class IosAssets {
             Map<String, Entry> loaded = new HashMap<>();
             readIndex(context, "index.tsv", loaded);
             readIndex(context, "reference.tsv", loaded);
+            readIndex(context, "collection.tsv", loaded);
             index = Collections.unmodifiableMap(loaded);
             return index;
         }
@@ -145,6 +146,25 @@ public final class IosAssets {
     public static String artworkKey(Catalog.Item item) {
         if (item == null) return "";
         switch (item.id) {
+            case "kp-447301": return "collectionInception";
+            case "kp-5283168": return "mockChipMovieStill";
+            case "kp-2000461": return "recentStill2000461";
+            case "gb-E_xrEAAAQBAJ": return "collectionOrwell1984";
+            case "gb-wuiaEAAAQBAJ": return "collectionMasterMargarita";
+            case "gb-mAWwDQAAQBAJ": return "collectionSapiens";
+            case "track-741235352": return "collectionDisorder";
+            case "track-30910351":
+            case "dz-2948621": return "collectionCoastal";
+            case "track-672271572":
+            case "dz-95104172": return "collectionEli";
+            case "track-2302698185":
+            case "dz-447073745": return "collectionBendingHectic";
+            case "track-1021196862":
+            case "dz-160648172": return "collectionLoveWillTearUsApart";
+            case "track-138539981": return "collectionKarmaPolice";
+            case "track-138546809":
+            case "track-138546815":
+            case "dz-14880659": return "collectionInRainbows";
             case "kp-4540126": return "promoHQMovie4540126";
             case "kp-589290": return "promoHQMovie589290";
             case "kp-258687": return "promoHQMovie258687";

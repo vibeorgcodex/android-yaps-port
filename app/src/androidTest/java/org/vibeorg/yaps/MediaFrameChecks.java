@@ -158,31 +158,48 @@ final class MediaFrameChecks {
     }
 
     private void frame(String name) throws Exception {
-        Bitmap image = runner.getUiAutomation().takeScreenshot();
-        require(image != null && image.getWidth() > 100 && image.getHeight() > 100,
-                "compositor screenshot " + name);
-        if (image.getConfig() == Bitmap.Config.HARDWARE) {
-            Bitmap readable = image.copy(Bitmap.Config.ARGB_8888, false);
-            image.recycle();
-            image = readable;
-            require(image != null, "read back the captured hardware buffer");
-        }
-        try (FileOutputStream file = new FileOutputStream(new File(directory, name + ".png"))) {
-            int dark = 0, lit = 0;
-            for (int y = 0; y < image.getHeight(); y += 8) {
-                for (int x = 0; x < image.getWidth(); x += 8) {
-                    int pixel = image.getPixel(x, y);
-                    int high = Math.max(Color.red(pixel), Math.max(Color.green(pixel), Color.blue(pixel)));
-                    if (high < 60) dark++;
-                    if (high > 110) lit++;
+        long deadline = SystemClock.elapsedRealtime() + 12_000;
+        int attempts = 0;
+        do {
+            attempts++;
+            Bitmap image = runner.getUiAutomation().takeScreenshot();
+            try {
+                if (image != null && image.getConfig() == Bitmap.Config.HARDWARE) {
+                    Bitmap readable = image.copy(Bitmap.Config.ARGB_8888, false);
+                    image.recycle();
+                    image = readable;
                 }
+                if (image != null && hasInteriorContent(image)) {
+                    try (FileOutputStream file = new FileOutputStream(new File(directory, name + ".png"))) {
+                        require(image.compress(Bitmap.CompressFormat.PNG, 100, file), "encode " + name);
+                    }
+                    evidence.append(name).append("_px=").append(image.getWidth()).append('x').append(image.getHeight())
+                            .append(" capture_attempts=").append(attempts).append("\n");
+                    return;
+                }
+            } finally {
+                if (image != null) image.recycle();
             }
-            require(dark > 10 && lit > 10, "actual shaded and illuminated pixels in " + name);
-            require(image.compress(Bitmap.CompressFormat.PNG, 100, file), "encode " + name);
-            evidence.append(name).append("_px=").append(image.getWidth()).append('x').append(image.getHeight()).append("\n");
-        } finally {
-            image.recycle();
+            SystemClock.sleep(250);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        throw new AssertionError("no shaded and illuminated app content in " + name + " after " + attempts + " captures");
+    }
+
+    private static boolean hasInteriorContent(Bitmap image) {
+        int width = image.getWidth(), height = image.getHeight();
+        if (width <= 100 || height <= 100) return false;
+        int dark = 0, lit = 0;
+        // The inset keeps system bars and letterboxing out of the visibility measurement.
+        for (int y = height / 8; y < height - height / 8; y += 8) {
+            for (int x = width / 8; x < width - width / 8; x += 8) {
+                int pixel = image.getPixel(x, y);
+                int high = Math.max(Color.red(pixel), Math.max(Color.green(pixel), Color.blue(pixel)));
+                if (high < 60) dark++;
+                if (high > 110) lit++;
+                if (dark > 10 && lit > 10) return true;
+            }
         }
+        return false;
     }
 
     private static void gesture(Dialog dialog, float x0, float y0, float x1, float y1) {
