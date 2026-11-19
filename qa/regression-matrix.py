@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Run isolated demo, storage, playback, responsive detail and load checks against installed APKs."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from android_smoke import Device, PACKAGE, PROFILES, measure
+
+RUNNER = PACKAGE + '.test/' + PACKAGE + '.LibraryChecks'
+SCOPES = ('demo', 'details', 'library', 'playback', 'load')
+
+
+def digest(path):
+    with path.open('rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+
+def installed_artifact(device, package, expected):
+    location = device.shell('pm', 'path', package)
+    base = next((line.removeprefix('package:') for line in location.splitlines()
+                 if line.startswith('package:') and line.endswith('/base.apk')), None)
+    if not base:
+        raise RuntimeError(f'{package} has no installed base APK')
+    with tempfile.TemporaryDirectory(prefix='yaps-installed-') as tmp:
+        copy = Path(tmp) / 'base.apk'
+        device.run('pull', base, copy, timeout=90)
+        actual = digest(copy)
+    if expected and actual != digest(expected):
+        raise RuntimeError(f'{package} installed SHA-256 {actual} differs from {expected}')
+    return {'package': package, 'installed_sha256': actual, 'compared_with': str(expected) if expected else None}
+
+
+def run_scope(device, scope, output, dimensions):
+    args = ['shell', 'am', 'instrument', '-w', '-r', '-e', 'scope', scope, RUNNER]
+    with output.open('w', encoding='utf-8') as transcript_file:
+        run = subprocess.run(device.prefix + args, stdout=transcript_file, stderr=subprocess.STDOUT, timeout=210)
+    transcript = output.read_text(encoding='utf-8')
+    marker = {'library': 'LibraryChecks', 'playback': 'PlaybackChecks'}.get(scope, scope)
+    if run.returncode or not re.search(r'(?m)^PASS ' + re.escape(marker) + r'\b', transcript) \
+            or not re.search(r'(?m)^INSTRUMENTATION_CODE: -1\s*$', transcript):
+        raise RuntimeError(f'{scope} failed, see {output.name}')
+    row = {'transcript': output.name}
+    viewport = re.search(r'viewport_dp=(\d+)x(\d+)', transcript)
+    if scope in ('details', 'demo-enable', 'demo-return'):
+        if not viewport:
+            raise RuntimeError(f'{scope} measurement is missing')
+        w, h = map(int, viewport.groups())
+        # A system navigation bar can reserve space on either edge when rotating.
+        delta = (dimensions[0] - w, dimensions[1] - h)
+        if not all(-2 <= difference <= 100 for difference in delta) or min(delta) > 2:
+            raise RuntimeError(f'app measured {w}x{h} dp, display requested {dimensions}')
+        row.update(viewport_dp=[w, h], checks=int(re.search(r'(\d+) checks;', transcript)[1]))
+        observed = re.search(r'workload_cpu_ms=(\d+) elapsed_ms=(\d+) initial_pss_kib=(\d+) final_pss_kib=(\d+)', transcript)
+        if observed:
+            cpu, elapsed, initial, final = map(int, observed.groups())
+            row['instrumented_process'] = {'cpu_ms': cpu, 'elapsed_ms': elapsed,
+                    'cpu_percent_of_one_core': round(cpu * 100 / elapsed, 1) if elapsed else None,
+                    'pss_start_kib': initial, 'pss_end_kib': final}
+    return row
+
+
+def media_frames(args):
+    target = args.output / 'media-frames'
+    command = [sys.executable, str(Path(__file__).with_name('capture-media-frames.py')),
+               '--adb', args.adb, '--output', str(target)]
+    if args.serial:
+        command += ['--serial', args.serial]
+    subprocess.run(command, check=True, timeout=360)
+    return {'transcript': 'media-frames/media-frames.txt',
+            'screenshots': sorted(str(path.relative_to(args.output)) for path in target.glob('*.png'))}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--adb', default=os.environ.get('ADB', 'adb'))
+    parser.add_argument('--serial', default=os.environ.get('ANDROID_SERIAL'))
+    parser.add_argument('--apk', type=Path, required=True, help='expected installed application APK')
+    parser.add_argument('--test-apk', type=Path, required=True, help='expected installed instrumentation APK')
+    parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
+    parser.add_argument('--profiles', nargs='+', choices=('current', *PROFILES), default=list(PROFILES))
+    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, 'media-frames'), default=list(SCOPES))
+    parser.add_argument('--rounds', type=int, default=3)
+    parser.add_argument('--repeat-demo', action='store_true',
+                        help='repeat the complete menu, profile and cold-restart route at each screen size')
+    parser.add_argument('--settings-backdrop', action='store_true',
+                        help='put Android Settings beneath the test before resizing to landscape')
+    parser.add_argument('--load-profile', choices=('current', *PROFILES),
+                        help='limit the timed load suite to one of the requested profiles')
+    args = parser.parse_args()
+    if 'media-frames' in args.suites and 'reference' not in args.profiles:
+        parser.error('media-frames requires the reference profile')
+    if args.load_profile and args.load_profile not in args.profiles:
+        parser.error('--load-profile must be in --profiles')
+    if args.rounds < 1:
+        parser.error('--rounds must be positive')
+    args.output.mkdir(parents=True, exist_ok=False)
+    device = Device(args.adb, args.serial)
+    report = {'suites': args.suites, 'profiles': args.profiles, 'settings_backdrop': args.settings_backdrop,
+              'repeat_demo': args.repeat_demo,
+              'tests': [], 'status': 'running'}
+    failed = False
+
+    def save():
+        draft = args.output / 'matrix.tmp'
+        draft.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        draft.replace(args.output / 'matrix.json')
+
+    def step(name, action):
+        nonlocal failed
+        start = time.monotonic()
+        row = {'name': name}
+        report['tests'].append(row)
+        save()
+        print(name, flush=True)
+        try:
+            row.update(action())
+            row['pass'] = True
+        except (RuntimeError, ValueError, OSError, AssertionError, subprocess.SubprocessError) as error:
+            row.update({'pass': False, 'error': str(error)})
+            failed = True
+            print(f'FAIL {name}: {error}', file=sys.stderr, flush=True)
+            try:
+                windows = device.run('shell', 'dumpsys', 'window', 'windows', timeout=15)
+                focus = re.search(r'(?m)^\s*mCurrentFocus=(.*)$', windows)
+                if focus:
+                    row['focused_window_after_failure'] = focus[1].strip()
+            except (OSError, subprocess.SubprocessError):
+                pass
+            try:
+                device.shell('am', 'force-stop', PACKAGE)
+            except (OSError, subprocess.SubprocessError):
+                pass
+        finally:
+            row['elapsed_s'] = round(time.monotonic() - start, 2)
+            save()
+        return row['pass']
+
+    save()
+    try:
+        report['device'] = {name: device.shell('getprop', key) for name, key in (
+            ('model', 'ro.product.model'), ('sdk', 'ro.build.version.sdk'), ('abi', 'ro.product.cpu.abi'))}
+        report['artifacts'] = [installed_artifact(device, PACKAGE, args.apk),
+                               installed_artifact(device, PACKAGE + '.test', args.test_apk)]
+        save()
+        with device.displays() as select:
+            for profile_index, profile in enumerate(args.profiles):
+                if args.settings_backdrop and profile == 'landscape':
+                    response = device.run('shell', 'am', 'start', '-W', '-a', 'android.settings.SETTINGS', timeout=70)
+                    if 'Status: ok' not in response:
+                        raise RuntimeError('Android Settings could not start before rotating: ' + response)
+                w, h, density = select(profile)
+                dim = (round(w * 160 / density), round(h * 160 / density))
+                for suite in args.suites:
+                    if profile_index and (suite in ('library', 'playback') or suite == 'demo' and not args.repeat_demo):
+                        continue
+                    name = profile + '-' + suite
+                    if suite == 'media-frames':
+                        if profile == 'reference':
+                            step(name, lambda: media_frames(args))
+                        continue
+                    if suite == 'load':
+                        if args.load_profile and profile != args.load_profile:
+                            continue
+                        step(name, lambda: measure(device, args.rounds))
+                        continue
+                    phases = ('demo-enable', 'demo-return') if suite == 'demo' else (suite,)
+                    for phase in phases:
+                        if phase == 'demo-return':
+                            device.shell('am', 'force-stop', PACKAGE)
+                        name = profile + '-' + phase
+                        if not step(name, lambda: run_scope(device, phase, args.output / (name + '.txt'), dim)):
+                            break
+    except (ValueError, OSError, RuntimeError, AssertionError, subprocess.SubprocessError) as error:
+        failed = True
+        report['error'] = str(error)
+    finally:
+        report['status'] = 'failed' if failed else 'passed'
+        save()
+    return int(failed)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
