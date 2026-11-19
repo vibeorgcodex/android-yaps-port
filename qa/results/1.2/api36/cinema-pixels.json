@@ -1,0 +1,99 @@
+{
+  "android_apk_sha256": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3",
+  "color_space": "sRGB",
+  "crop_px": null,
+  "android_viewport": [
+    402,
+    874
+  ],
+  "exact_match": false,
+  "screens": {
+    "cinema": {
+      "regions": {
+        "header": {
+          "ios_box_px": [
+            0,
+            186,
+            1206,
+            354
+          ],
+          "pixels": 202608,
+          "mean_absolute_rgb_delta": 25.76537122588118,
+          "percent_with_max_channel_delta_at_most_16": 67.70808655137013
+        },
+        "content": {
+          "ios_box_px": [
+            0,
+            354,
+            1206,
+            2142
+          ],
+          "pixels": 2156328,
+          "mean_absolute_rgb_delta": 7.605872112220403,
+          "percent_with_max_channel_delta_at_most_16": 92.6608104147421
+        },
+        "tab_bar": {
+          "ios_box_px": [
+            0,
+            2346,
+            1206,
+            2532
+          ],
+          "pixels": 224316,
+          "mean_absolute_rgb_delta": 18.320669650552492,
+          "percent_with_max_channel_delta_at_most_16": 48.71832593305872
+        }
+      },
+      "ios_source": {
+        "file_sha256": "3f1a9a18d385ae5cc51a54ed72b73b113969523ffbf9acc74c32144ed1537fd2",
+        "size_px": [
+          1206,
+          2622
+        ],
+        "format": "JPEG",
+        "source_color": "sRGB assumed"
+      },
+      "ios_rotation_counterclockwise_degrees": 0,
+      "android_source": {
+        "file_sha256": "8e5168eaf13ced32305738997ea61a6e9b2bedac72304207537156677377b09e",
+        "size_px": [
+          402,
+          874
+        ],
+        "format": "PNG",
+        "source_color": "sRGB assumed"
+      },
+      "ios_crop_px": [
+        0,
+        186,
+        1206,
+        2532
+      ],
+      "android_crop_px": [
+        0,
+        62,
+        402,
+        844
+      ],
+      "android_resampled": true,
+      "width_px": 1206,
+      "height_px": 2346,
+      "pixels_compared": 2829276,
+      "pixels_different": 2260999,
+      "exact_match_percent": 20.085597870267872,
+      "pixels_with_max_channel_delta_at_most_percent": {
+        "2": 55.756525697740344,
+        "8": 70.44607878481986,
+        "16": 80.10356713166195
+      },
+      "mean_absolute_rgb_delta": 12.1046495051502,
+      "max_channel_delta": 255,
+      "difference_bounds_original_px": [
+        0,
+        186,
+        1206,
+        2532
+      ]
+    }
+  }
+}

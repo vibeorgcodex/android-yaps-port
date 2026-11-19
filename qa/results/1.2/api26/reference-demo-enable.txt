@@ -1,0 +1,48 @@
+INSTRUMENTATION_RESULT: stream=
+PASS demo-enable 43 checks; viewport_dp=402x874
+workload_cpu_ms=17742 elapsed_ms=41188 initial_pss_kib=32512 final_pss_kib=46767
+Home is attached and accepts input
+normal account on first start
+normal recent content is visible
+normal sentinel initially absent
+measured tap target home_lumen
+Lumen opens developer menu
+measured tap target Макет
+measured tap target Без ПП
+measured tap target Закрыть
+hidden layout removes normal recent row
+measured tap target home_lumen
+measured tap target Стандарт ПП
+measured tap target Закрыть
+standard layout brings back regular recent row
+measured tap target home_lumen
+measured tap target Общее
+demo switch available
+measured tap target Демо-режим
+entered demo at Home
+fresh demo has no recent cards
+promo carousel remains available
+fresh demo has no stale mini-player
+measured tap target home_lumen
+Lumen leaves focus and route on demo Home
+Lumen cannot present developer menu in demo
+normal favorite is isolated
+measured tap target Профиль
+profile has opened
+demo profile uses generic name
+profile contains no direct developer shortcut
+measured tap target Настройки
+profile settings route opens
+measured tap target Девменю
+settings opens developer menu
+settings regains focus
+returned to Home
+reading action is laid out
+measured tap target Читать
+reader opens above detail
+reader dismisses to detail
+measured tap target Назад
+first read creates a demo recent card
+demo favorite exists before restart
+
+INSTRUMENTATION_CODE: -1

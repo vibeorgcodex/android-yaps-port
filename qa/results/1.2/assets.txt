@@ -1,0 +1,2 @@
+Decoded 258 bundled images. Preserved 172 source rasters and verified 86 SVG exports.
+Decoded and verified 3 isolated reference cover crops.

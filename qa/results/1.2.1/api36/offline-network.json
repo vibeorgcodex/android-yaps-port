@@ -1,0 +1,11 @@
+{
+  "before": {
+    "wifi_on": "1",
+    "mobile_data": "1"
+  },
+  "offline": "Active default network: none",
+  "restored": {
+    "wifi_on": "1",
+    "mobile_data": "1"
+  }
+}

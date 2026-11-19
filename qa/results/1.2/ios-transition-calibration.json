@@ -1,0 +1,543 @@
+{
+  "mode": "ios-calibration",
+  "viewport_pt": [
+    402,
+    874
+  ],
+  "geometry_tolerance_pt": 4,
+  "drift_tolerance_pt": 2,
+  "minimum_correlation": 0.55,
+  "cases": {
+    "books": {
+      "motion_roi_pt": [
+        105,
+        150,
+        295,
+        425
+      ],
+      "minimum_fraction_changed": 0.12,
+      "ios_motion": {
+        "fraction_changed": 0.98582,
+        "mean_absolute_rgb_delta": 85.844
+      },
+      "observed_motion": {
+        "fraction_changed": 0.98582,
+        "mean_absolute_rgb_delta": 85.844
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9821
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9821
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            260,
+            788,
+            290,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "negative_controls": {
+        "rejects_frozen_content": true,
+        "rejects_8pt_displacement": true,
+        "rejects_occluded_control": true
+      },
+      "ios_recording": {
+        "recording": "07-books-promo-carousel.mp4",
+        "sampling_fps": 5,
+        "samples": 32,
+        "matching_states": [
+          {
+            "time_s": 3.2,
+            "roi_rgb_mae": 2.237
+          },
+          {
+            "time_s": 5.2,
+            "roi_rgb_mae": 1.421
+          }
+        ],
+        "maximum_rgb_mae": 8,
+        "pass": true
+      }
+    },
+    "cinema": {
+      "motion_roi_pt": [
+        60,
+        513,
+        342,
+        564
+      ],
+      "minimum_fraction_changed": 0.045,
+      "ios_motion": {
+        "fraction_changed": 0.22431,
+        "mean_absolute_rgb_delta": 29.169
+      },
+      "observed_motion": {
+        "fraction_changed": 0.22431,
+        "mean_absolute_rgb_delta": 29.169
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9999
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9999
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            186,
+            788,
+            216,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "negative_controls": {
+        "rejects_frozen_content": true,
+        "rejects_8pt_displacement": true,
+        "rejects_occluded_control": true
+      },
+      "ios_recording": {
+        "recording": "06-kinopoisk-promo-carousel.mp4",
+        "sampling_fps": 5,
+        "samples": 38,
+        "matching_states": [
+          {
+            "time_s": 7.0,
+            "roi_rgb_mae": 1.888
+          },
+          {
+            "time_s": 1.2,
+            "roi_rgb_mae": 2.158
+          }
+        ],
+        "maximum_rgb_mae": 8,
+        "pass": true
+      }
+    },
+    "drum": {
+      "motion_roi_pt": [
+        10,
+        558,
+        390,
+        698
+      ],
+      "minimum_fraction_changed": 0.12,
+      "ios_motion": {
+        "fraction_changed": 0.56479,
+        "mean_absolute_rgb_delta": 35.472
+      },
+      "observed_motion": {
+        "fraction_changed": 0.56479,
+        "mean_absolute_rgb_delta": 35.472
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9994
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9994
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            113,
+            788,
+            143,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "negative_controls": {
+        "rejects_frozen_content": true,
+        "rejects_8pt_displacement": true,
+        "rejects_occluded_control": true
+      },
+      "ios_recording": {
+        "recording": "03-wave-drum-browse-and-play.mp4",
+        "sampling_fps": 5,
+        "samples": 38,
+        "matching_states": [
+          {
+            "time_s": 6.2,
+            "roi_rgb_mae": 1.254
+          },
+          {
+            "time_s": 3.2,
+            "roi_rgb_mae": 1.311
+          }
+        ],
+        "maximum_rgb_mae": 8,
+        "pass": true
+      }
+    },
+    "mini": {
+      "motion_roi_pt": [
+        99,
+        717,
+        239,
+        769
+      ],
+      "minimum_fraction_changed": 0.025,
+      "ios_motion": {
+        "fraction_changed": 0.35412,
+        "mean_absolute_rgb_delta": 37.629
+      },
+      "observed_motion": {
+        "fraction_changed": 0.35412,
+        "mean_absolute_rgb_delta": 37.629
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9979
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9979
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            113,
+            788,
+            143,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "negative_controls": {
+        "rejects_frozen_content": true,
+        "rejects_8pt_displacement": true,
+        "rejects_occluded_control": true
+      },
+      "ios_recording": {
+        "recording": "05-mini-player-swipe-both-directions.mp4",
+        "sampling_fps": 5,
+        "samples": 22,
+        "matching_states": [
+          {
+            "time_s": 2.2,
+            "roi_rgb_mae": 1.575
+          },
+          {
+            "time_s": 4.2,
+            "roi_rgb_mae": 2.366
+          }
+        ],
+        "maximum_rgb_mae": 8,
+        "pass": true
+      }
+    },
+    "reader": {
+      "motion_roi_pt": [
+        20,
+        140,
+        382,
+        704
+      ],
+      "minimum_fraction_changed": 0.045,
+      "ios_motion": {
+        "fraction_changed": 0.2792,
+        "mean_absolute_rgb_delta": 36.209
+      },
+      "observed_motion": {
+        "fraction_changed": 0.2792,
+        "mean_absolute_rgb_delta": 36.209
+      },
+      "anchors": {
+        "close": {
+          "reference_box_pt": [
+            25,
+            63,
+            47,
+            85
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": -4,
+            "correlation": 0.8969
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": -4,
+            "correlation": 0.8969
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "bookmark": {
+          "reference_box_pt": [
+            145,
+            809,
+            174,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9942
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9942
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "negative_controls": {
+        "rejects_frozen_content": true,
+        "rejects_8pt_displacement": true,
+        "rejects_occluded_control": true
+      },
+      "ios_recording": {
+        "recording": "08-book-reader-open-scroll-controls.mp4",
+        "sampling_fps": 5,
+        "samples": 29,
+        "matching_states": [
+          {
+            "time_s": 2.2,
+            "roi_rgb_mae": 2.135
+          },
+          {
+            "time_s": 5.0,
+            "roi_rgb_mae": 1.976
+          }
+        ],
+        "maximum_rgb_mae": 8,
+        "pass": true
+      }
+    }
+  },
+  "pass": true
+}

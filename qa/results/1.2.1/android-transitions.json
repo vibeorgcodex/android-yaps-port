@@ -1,0 +1,590 @@
+{
+  "mode": "android",
+  "viewport_pt": [
+    402,
+    874
+  ],
+  "geometry_tolerance_pt": 4,
+  "drift_tolerance_pt": 2,
+  "minimum_correlation": 0.55,
+  "cases": {
+    "books": {
+      "motion_roi_pt": [
+        105,
+        150,
+        295,
+        425
+      ],
+      "minimum_fraction_changed": 0.12,
+      "ios_motion": {
+        "fraction_changed": 0.98582,
+        "mean_absolute_rgb_delta": 85.844
+      },
+      "observed_motion": {
+        "fraction_changed": 0.99944,
+        "mean_absolute_rgb_delta": 84.025
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6581
+            },
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6052
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9821
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9961
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            260,
+            788,
+            290,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.8971
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.8971
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "android_registration": {
+        "books-before.png": {
+          "bitmap_size_px": [
+            800,
+            1600
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        },
+        "books-after.png": {
+          "bitmap_size_px": [
+            800,
+            1600
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        }
+      },
+      "frame_sha256": {
+        "14-books-promo-0.jpg": "5ff917548dd8819ad4bb6ecd726e95bce06283a5549095c654aeaf379f84cc18",
+        "14-books-promo-1.jpg": "af62333acb64c3bef2506e983d1b551fbdb1416ebac6c0ef0efb59b7d51fab66",
+        "books-before.png": "6042100597b306c2f21f856ea4ccfc548b3c9e00d6084df5ca558a3ed18b605f",
+        "books-after.png": "42bc387da031e07ae24d03e0f8298b6fe9d15fe5fa8f61b2f8c747d8041e5b8f"
+      }
+    },
+    "cinema": {
+      "motion_roi_pt": [
+        60,
+        513,
+        342,
+        564
+      ],
+      "minimum_fraction_changed": 0.045,
+      "ios_motion": {
+        "fraction_changed": 0.22431,
+        "mean_absolute_rgb_delta": 29.169
+      },
+      "observed_motion": {
+        "fraction_changed": 0.2435,
+        "mean_absolute_rgb_delta": 26.195
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6228
+            },
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6231
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9999
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9999
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            186,
+            788,
+            216,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.9155
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.9155
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "android_registration": {
+        "cinema-before.png": {
+          "bitmap_size_px": [
+            800,
+            1600
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        },
+        "cinema-after.png": {
+          "bitmap_size_px": [
+            800,
+            1600
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        }
+      },
+      "frame_sha256": {
+        "13-cinema-promo-0.jpg": "1257ddeeb084914cc71f6a3ac85bf3305039ed339eb92b023e3d472fe95c452e",
+        "13-cinema-promo-1.jpg": "3d6deb2eada2f4123dd867156bf6dcbc323b3ffaa94587788d10dae19e66c432",
+        "cinema-before.png": "b6b2faa27a650002db94d5e44c7665902a39aecc9d5e8b43764932ef50330f99",
+        "cinema-after.png": "b69b8813abfdad574a453c2409ab24a81bd07a094f1a1c99106f9b2e4f729458"
+      }
+    },
+    "drum": {
+      "motion_roi_pt": [
+        10,
+        558,
+        390,
+        698
+      ],
+      "minimum_fraction_changed": 0.12,
+      "ios_motion": {
+        "fraction_changed": 0.56479,
+        "mean_absolute_rgb_delta": 35.472
+      },
+      "observed_motion": {
+        "fraction_changed": 0.56389,
+        "mean_absolute_rgb_delta": 34.438
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6232
+            },
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6236
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9994
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            113,
+            788,
+            143,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.965
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.965
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "android_registration": {
+        "drum-before.png": {
+          "bitmap_size_px": [
+            800,
+            1600
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        },
+        "drum-after.png": {
+          "bitmap_size_px": [
+            800,
+            1600
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        }
+      },
+      "frame_sha256": {
+        "06-main-wave-playing.jpg": "fa07527e1236d58de5c2d7abef1fffb88559c2a4faaa0053157bab0f2ca42d68",
+        "07-wave-drum-left.jpg": "3246a63f173c34608588631ba9027d95f5caf71b3b4fdb6670fa0ddc49d4d370",
+        "drum-before.png": "f2d479c56fa342f05911909918138a435b7c6b7b4d2e6ca6e7bf0a2cdf770ded",
+        "drum-after.png": "07acada13456c8f11db4df3f5ed67ae344643ec03dcdced1c1846bc075a16982"
+      }
+    },
+    "mini": {
+      "motion_roi_pt": [
+        99,
+        717,
+        239,
+        769
+      ],
+      "minimum_fraction_changed": 0.025,
+      "ios_motion": {
+        "fraction_changed": 0.35412,
+        "mean_absolute_rgb_delta": 37.629
+      },
+      "observed_motion": {
+        "fraction_changed": 0.41992,
+        "mean_absolute_rgb_delta": 31.247
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6114
+            },
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6221
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9979
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            113,
+            788,
+            143,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.965
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.965
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "android_registration": {
+        "mini-before.png": {
+          "bitmap_size_px": [
+            800,
+            1600
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        },
+        "mini-after.png": {
+          "bitmap_size_px": [
+            800,
+            1600
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        }
+      },
+      "frame_sha256": {
+        "11-mini-player-next.jpg": "fd7d11157b0956cc1b43b72a4afdf15d39dd8af89286eca766206a98eeb390af",
+        "12-mini-player-previous.jpg": "8b3926c6b78618c9eb46b8a85b36fa6f98ab9b6b7be0f183eb29f5b6a7905028",
+        "mini-before.png": "9b4fa4526ca6bcbfacc0965b061e34dace53c0591b2efb7173255e4a791f1963",
+        "mini-after.png": "a826e68996d9838db483f2f4d7da9f899bdf23d594d33d457134d74680411f03"
+      }
+    }
+  },
+  "android_apk_sha256": "91486257766281cf22c790610ec04f69652819298675bc2d0d17932dac7cde1c",
+  "pass": true
+}

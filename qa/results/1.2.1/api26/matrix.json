@@ -1,0 +1,352 @@
+{
+  "suites": [
+    "media-frames",
+    "demo",
+    "details",
+    "library",
+    "playback",
+    "load"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": true,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-media-frames",
+      "transcript": "media-frames/media-frames.txt",
+      "screenshots": [
+        "media-frames/player-paused.png",
+        "media-frames/player-playing.png",
+        "media-frames/reader-after.png",
+        "media-frames/reader-before.png",
+        "media-frames/video-playing.png",
+        "media-frames/video-seek.png"
+      ],
+      "pass": true,
+      "elapsed_s": 120.18
+    },
+    {
+      "name": "reference-demo-enable",
+      "transcript": "reference-demo-enable.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 43,
+      "instrumented_process": {
+        "cpu_ms": 16617,
+        "elapsed_ms": 37454,
+        "cpu_percent_of_one_core": 44.4,
+        "pss_start_kib": 32549,
+        "pss_end_kib": 46659
+      },
+      "pass": true,
+      "elapsed_s": 67.59
+    },
+    {
+      "name": "reference-demo-return",
+      "transcript": "reference-demo-return.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 12663,
+        "elapsed_ms": 28378,
+        "cpu_percent_of_one_core": 44.6,
+        "pss_start_kib": 29207,
+        "pss_end_kib": 44029
+      },
+      "pass": true,
+      "elapsed_s": 47.44
+    },
+    {
+      "name": "reference-details",
+      "transcript": "reference-details.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 43,
+      "instrumented_process": {
+        "cpu_ms": 8800,
+        "elapsed_ms": 17898,
+        "cpu_percent_of_one_core": 49.2,
+        "pss_start_kib": 32511,
+        "pss_end_kib": 39702
+      },
+      "pass": true,
+      "elapsed_s": 39.51
+    },
+    {
+      "name": "reference-library",
+      "transcript": "reference-library.txt",
+      "pass": true,
+      "elapsed_s": 8.26
+    },
+    {
+      "name": "reference-playback",
+      "transcript": "reference-playback.txt",
+      "pass": true,
+      "elapsed_s": 44.45
+    },
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "ed93f35e-8804-4b6b-be4f-5629cbe578fb",
+        "hardware_sha256": "14c10a1c97ef6cc6233e9b3a269aa0a8fafaaadd7ec02443ade1504cd959b04b",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "1eef735a630ab60841252a613fa23f31251cfa712dafba58c43e7df1d5805cef",
+        "apk_sha256": "91486257766281cf22c790610ec04f69652819298675bc2d0d17932dac7cde1c"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        29179,
+        59087,
+        57427
+      ],
+      "pss_end_growth_kib": 28248,
+      "pss_peak_kib": 59087,
+      "cpuinfo_observed_percent": [
+        37.0,
+        37.0
+      ],
+      "frames": {
+        "rendered_total": 115,
+        "janky_platform_count": 115,
+        "sample_n": 112,
+        "median_ms": 259.75,
+        "p95_ms": 2684.47,
+        "max_ms": 6997.34,
+        "frames_over_100_ms": 98
+      },
+      "pass": true,
+      "elapsed_s": 127.22
+    },
+    {
+      "name": "compact-details",
+      "transcript": "compact-details.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 11129,
+        "elapsed_ms": 24714,
+        "cpu_percent_of_one_core": 45.0,
+        "pss_start_kib": 29975,
+        "pss_end_kib": 37028
+      },
+      "pass": true,
+      "elapsed_s": 56.99
+    },
+    {
+      "name": "compact-load",
+      "context": {
+        "schema": 1,
+        "run_id": "37847cc1-6ee2-4fde-9e79-246e49de7f41",
+        "hardware_sha256": "14c10a1c97ef6cc6233e9b3a269aa0a8fafaaadd7ec02443ade1504cd959b04b",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 320,
+        "height_px": 640,
+        "density_dpi": 160,
+        "width_dp": 320.0,
+        "height_dp": 640.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "1eef735a630ab60841252a613fa23f31251cfa712dafba58c43e7df1d5805cef",
+        "apk_sha256": "91486257766281cf22c790610ec04f69652819298675bc2d0d17932dac7cde1c"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        27500,
+        53845,
+        52381
+      ],
+      "pss_end_growth_kib": 24881,
+      "pss_peak_kib": 53845,
+      "cpuinfo_observed_percent": [
+        0.0,
+        0.0
+      ],
+      "frames": {
+        "rendered_total": 88,
+        "janky_platform_count": 88,
+        "sample_n": 87,
+        "median_ms": 350.49,
+        "p95_ms": 3838.48,
+        "max_ms": 8291.69,
+        "frames_over_100_ms": 84
+      },
+      "pass": true,
+      "elapsed_s": 168.54
+    },
+    {
+      "name": "tablet-details",
+      "transcript": "tablet-details.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 13723,
+        "elapsed_ms": 26278,
+        "cpu_percent_of_one_core": 52.2,
+        "pss_start_kib": 34017,
+        "pss_end_kib": 47036
+      },
+      "pass": true,
+      "elapsed_s": 51.3
+    },
+    {
+      "name": "tablet-load",
+      "context": {
+        "schema": 1,
+        "run_id": "36bfe645-eae2-49eb-a56e-54cf16507cf0",
+        "hardware_sha256": "14c10a1c97ef6cc6233e9b3a269aa0a8fafaaadd7ec02443ade1504cd959b04b",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 800,
+        "height_px": 1100,
+        "density_dpi": 160,
+        "width_dp": 800.0,
+        "height_dp": 1100.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "1eef735a630ab60841252a613fa23f31251cfa712dafba58c43e7df1d5805cef",
+        "apk_sha256": "91486257766281cf22c790610ec04f69652819298675bc2d0d17932dac7cde1c"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        29748,
+        71567,
+        70320
+      ],
+      "pss_end_growth_kib": 40572,
+      "pss_peak_kib": 71567,
+      "cpuinfo_observed_percent": [
+        0.0,
+        0.0
+      ],
+      "frames": {
+        "rendered_total": 91,
+        "janky_platform_count": 91,
+        "sample_n": 87,
+        "median_ms": 410.93,
+        "p95_ms": 3643.88,
+        "max_ms": 15263.2,
+        "frames_over_100_ms": 85
+      },
+      "pass": true,
+      "elapsed_s": 244.62
+    },
+    {
+      "name": "landscape-details",
+      "transcript": "landscape-details.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 25701,
+        "elapsed_ms": 51668,
+        "cpu_percent_of_one_core": 49.7,
+        "pss_start_kib": 33545,
+        "pss_end_kib": 45880
+      },
+      "pass": true,
+      "elapsed_s": 86.88
+    },
+    {
+      "name": "landscape-load",
+      "context": {
+        "schema": 1,
+        "run_id": "1772a99c-29e6-44aa-8d05-8f1b9e3b2ec9",
+        "hardware_sha256": "14c10a1c97ef6cc6233e9b3a269aa0a8fafaaadd7ec02443ade1504cd959b04b",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 1024,
+        "height_px": 640,
+        "density_dpi": 160,
+        "width_dp": 1024.0,
+        "height_dp": 640.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "1eef735a630ab60841252a613fa23f31251cfa712dafba58c43e7df1d5805cef",
+        "apk_sha256": "91486257766281cf22c790610ec04f69652819298675bc2d0d17932dac7cde1c"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        31285,
+        73005,
+        70965
+      ],
+      "pss_end_growth_kib": 39680,
+      "pss_peak_kib": 73005,
+      "cpuinfo_observed_percent": [
+        26.0,
+        9.6
+      ],
+      "frames": {
+        "rendered_total": 133,
+        "janky_platform_count": 133,
+        "sample_n": 118,
+        "median_ms": 184.57,
+        "p95_ms": 2785.56,
+        "max_ms": 5296.45,
+        "frames_over_100_ms": 111
+      },
+      "pass": true,
+      "elapsed_s": 155.22
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "91486257766281cf22c790610ec04f69652819298675bc2d0d17932dac7cde1c",
+      "compared_with": "distribution/ProtoPlus-Android-1.2.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "af1e964a1446c78d19ab5d9516aba983d0f5cdbf7ddee9da4d3cfc16303719df",
+      "compared_with": "build/reports/test-artifacts/af1e964a-media-settle.apk"
+    }
+  ]
+}

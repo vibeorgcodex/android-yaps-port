@@ -1,0 +1,330 @@
+{
+  "apk_sha256": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3",
+  "frame_sha256": "8e5168eaf13ced32305738997ea61a6e9b2bedac72304207537156677377b09e",
+  "hierarchy_sha256": "d6dde2850904a7eb7a0f15816cde0466c44b74bec9e9db1570a653719e158a3a",
+  "method": "Android screencap; current package activity hierarchy; visible body and selected tab patch",
+  "sdk": 36,
+  "viewport_dp": [
+    402,
+    874
+  ],
+  "density_dpi": 160,
+  "activity_resumed": true,
+  "selected_tab": "cinema",
+  "geometry_passed": 51,
+  "geometry": {
+    "action_height": {
+      "android_dp": 60.0,
+      "ios_reference_pt": 60,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_row_height": {
+      "android_dp": 66.0,
+      "ios_reference_pt": 66,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "action_tab_gap": {
+      "android_dp": 4.0,
+      "ios_reference_pt": 4,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "action_horizontal_extent": {
+      "android_dp": 402.0,
+      "ios_reference_pt": 402.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_row_left": {
+      "android_dp": 0.0,
+      "ios_reference_pt": 0.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_row_right": {
+      "android_dp": 402.0,
+      "ios_reference_pt": 402.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "search_left_margin": {
+      "android_dp": 24.0,
+      "ios_reference_pt": 24,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "search_height": {
+      "android_dp": 60.0,
+      "ios_reference_pt": 60,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "archive_search_circle": {
+      "android_dp": 60.0,
+      "ios_reference_pt": 60,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "mini_player_width": {
+      "android_dp": 286.0,
+      "ios_reference_pt": 286.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "mini_player_height": {
+      "android_dp": 60.0,
+      "ios_reference_pt": 60,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "action_slot_gap": {
+      "android_dp": 8.0,
+      "ios_reference_pt": 8,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "action_right_margin": {
+      "android_dp": 24.0,
+      "ios_reference_pt": 24,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_hit_safety": {
+      "minimum_dp": 48,
+      "pass": true
+    },
+    "tab_home_hit_left": {
+      "android_dp": 0.0,
+      "ios_reference_pt": 0.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_home_hit_right": {
+      "android_dp": 91.0,
+      "ios_reference_pt": 90.75,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_home_tile_center": {
+      "android_dp": 54.0,
+      "ios_reference_pt": 54.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_home_tile_width": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_home_tile_height": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_home_tile_top": {
+      "android_dp": 7.0,
+      "ios_reference_pt": 7,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_music_hit_left": {
+      "android_dp": 91.0,
+      "ios_reference_pt": 90.75,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_music_hit_right": {
+      "android_dp": 164.0,
+      "ios_reference_pt": 164.25,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_music_tile_center": {
+      "android_dp": 128.0,
+      "ios_reference_pt": 127.5,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_music_tile_width": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_music_tile_height": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_music_tile_top": {
+      "android_dp": 7.0,
+      "ios_reference_pt": 7,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_cinema_hit_left": {
+      "android_dp": 164.0,
+      "ios_reference_pt": 164.25,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_cinema_hit_right": {
+      "android_dp": 238.0,
+      "ios_reference_pt": 237.75,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_cinema_tile_center": {
+      "android_dp": 201.0,
+      "ios_reference_pt": 201.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_cinema_tile_width": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_cinema_tile_height": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_cinema_tile_top": {
+      "android_dp": 7.0,
+      "ios_reference_pt": 7,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_books_hit_left": {
+      "android_dp": 238.0,
+      "ios_reference_pt": 237.75,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_books_hit_right": {
+      "android_dp": 311.0,
+      "ios_reference_pt": 311.25,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_books_tile_center": {
+      "android_dp": 275.0,
+      "ios_reference_pt": 274.5,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_books_tile_width": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_books_tile_height": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_books_tile_top": {
+      "android_dp": 7.0,
+      "ios_reference_pt": 7,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_collection_hit_left": {
+      "android_dp": 311.0,
+      "ios_reference_pt": 311.25,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_collection_hit_right": {
+      "android_dp": 402.0,
+      "ios_reference_pt": 402.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_collection_tile_center": {
+      "android_dp": 348.0,
+      "ios_reference_pt": 348.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_collection_tile_width": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_collection_tile_height": {
+      "android_dp": 40.0,
+      "ios_reference_pt": 40,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "tab_collection_tile_top": {
+      "android_dp": 7.0,
+      "ios_reference_pt": 7,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "service_top_nav_width": {
+      "android_dp": 402.0,
+      "ios_reference_pt": 402.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "service_top_nav_height": {
+      "android_dp": 56.0,
+      "ios_reference_pt": 56,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "service_cinema_promo_width": {
+      "android_dp": 402.0,
+      "ios_reference_pt": 402.0,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "service_cinema_promo_height": {
+      "android_dp": 520.0,
+      "ios_reference_pt": 520,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "service_movie_cover_width": {
+      "android_dp": 360.0,
+      "ios_reference_pt": 360,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "service_movie_cover_height": {
+      "android_dp": 446.0,
+      "ios_reference_pt": 445.952,
+      "tolerance_dp": 1,
+      "pass": true
+    },
+    "service_promo_top": {
+      "android_dp": 60.0,
+      "ios_reference_pt": 60,
+      "tolerance_dp": 1,
+      "pass": true
+    }
+  },
+  "selected_tile": [
+    181,
+    785,
+    221,
+    825
+  ],
+  "pass": true,
+  "view_hierarchy_file": "cinema-view-hierarchy.txt",
+  "view_hierarchy_sha256": "fda23c72a8fa4afd9d271c026b55e9b0a8721f18cc3c13487276fb6918f75d3c"
+}

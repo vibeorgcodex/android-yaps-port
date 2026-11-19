@@ -1,0 +1,4 @@
+INSTRUMENTATION_RESULT: stream=
+PASS PlaybackChecks: audio 30023 ms, paused at 688 ms, resumed at 7000 ms, video 24000 ms, seek 2433 → 12433 ms, offline reader rendered, cyclic queue preserves pause and resets position, 5866 s film clock accepts ±10 s, reader hides and restores its controls, mini-player toggles playback, left/right mini-player swipes preserve pause
+
+INSTRUMENTATION_CODE: -1

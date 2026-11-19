@@ -1,0 +1,18 @@
+{
+  "task": ":app:lintDebug",
+  "xml_sha256": "f770a1549e7ea0eeb55e2ee5d15418b396d173b444386b60bf7f70177e0c2331",
+  "errors": 0,
+  "warnings": 51,
+  "warnings_by_rule": {
+    "ClickableViewAccessibility": 15,
+    "DrawAllocation": 4,
+    "IconLauncherShape": 1,
+    "RtlHardcoded": 16,
+    "SetJavaScriptEnabled": 1,
+    "SetTextI18n": 2,
+    "UnusedAttribute": 1,
+    "UnusedResources": 1,
+    "UseRequiresApi": 2,
+    "ViewConstructor": 8
+  }
+}

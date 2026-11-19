@@ -1,0 +1,188 @@
+{
+  "frame": "collection.png",
+  "frame_sha256": "a9ae29a5515c5c1975b4cd235c8daffc304430246ede2229f792142947dd3f66",
+  "compositor_crop_px": [
+    32,
+    0,
+    768,
+    1600
+  ],
+  "viewport_pt": [
+    402,
+    874
+  ],
+  "samples": {
+    "film-1": {
+      "box_pt": [
+        23,
+        187,
+        88,
+        294
+      ],
+      "different_fraction": 0.9746,
+      "p95_deviation": 125.0,
+      "rgb_bins": 201,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "film-2": {
+      "box_pt": [
+        113,
+        187,
+        178,
+        294
+      ],
+      "different_fraction": 0.6173,
+      "p95_deviation": 120.0,
+      "rgb_bins": 208,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "film-3": {
+      "box_pt": [
+        204,
+        187,
+        269,
+        294
+      ],
+      "different_fraction": 0.9168,
+      "p95_deviation": 171.0,
+      "rgb_bins": 312,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "film-4": {
+      "box_pt": [
+        294,
+        187,
+        359,
+        294
+      ],
+      "different_fraction": 0.9771,
+      "p95_deviation": 121.0,
+      "rgb_bins": 212,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "book-1": {
+      "box_pt": [
+        23,
+        386,
+        88,
+        493
+      ],
+      "different_fraction": 0.9592,
+      "p95_deviation": 107.0,
+      "rgb_bins": 158,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "book-2": {
+      "box_pt": [
+        113,
+        386,
+        178,
+        493
+      ],
+      "different_fraction": 0.8876,
+      "p95_deviation": 71.0,
+      "rgb_bins": 87,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "book-3": {
+      "box_pt": [
+        204,
+        386,
+        269,
+        493
+      ],
+      "different_fraction": 0.9963,
+      "p95_deviation": 231.0,
+      "rgb_bins": 244,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "book-4": {
+      "box_pt": [
+        294,
+        386,
+        359,
+        493
+      ],
+      "different_fraction": 0.4167,
+      "p95_deviation": 172.0,
+      "rgb_bins": 47,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "track-1": {
+      "box_pt": [
+        21,
+        603,
+        59,
+        639
+      ],
+      "different_fraction": 0.3377,
+      "p95_deviation": 110.65,
+      "rgb_bins": 31,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true,
+      "coastal_template": {
+        "pass": false,
+        "origin_pt": [
+          17,
+          592
+        ],
+        "lettering_correlation": 0.1338,
+        "lettering_strength_ratio": 2.896,
+        "mean_rgb_error": 156.3229
+      }
+    },
+    "track-2": {
+      "box_pt": [
+        21,
+        667,
+        59,
+        703
+      ],
+      "different_fraction": 0.2054,
+      "p95_deviation": 19.0,
+      "rgb_bins": 14,
+      "type_symbol_iou": 0.0,
+      "kind": "known_cover",
+      "pass": true,
+      "coastal_template": {
+        "pass": true,
+        "origin_pt": [
+          16,
+          664
+        ],
+        "lettering_correlation": 0.9074,
+        "lettering_strength_ratio": 0.7101,
+        "mean_rgb_error": 0.53
+      }
+    }
+  },
+  "counts": {
+    "texture_art": 9,
+    "known_cover": 1,
+    "type_symbol": 0,
+    "blank": 0
+  },
+  "artwork": 10,
+  "allow_type_icons": false,
+  "passed": 10,
+  "total": 10,
+  "pass": true,
+  "apk_sha256": "91486257766281cf22c790610ec04f69652819298675bc2d0d17932dac7cde1c"
+}

@@ -1,0 +1,121 @@
+{
+  "source_sha256": {
+    "08-book-reader-open-scroll-controls.mp4": "0417aa9b736a0a879262015828bf8991748934fa5ec3d3a8516c6faf0b5765ad",
+    "15-reader-open.jpg": "8247f5b4e72c9f227ace45f46eb631f46369622a91278d0c5528b26e1ddc334a",
+    "16-reader-chrome-toggle.jpg": "3aa9f10efee6ca0fd7b93ae394c25a97f18c937f88ed7e5162126e57b922f9a1",
+    "reader-before.png": "2cd0a96bf8f930ce76d8372b7476ac638a1727fb171449a36ba4ae6de1daba5c",
+    "reader-after.png": "f12afd6d292b20ed72ee92248613723105b86817ebb0c2f21e7993f88967925f",
+    "ProtoPlus-Android-1.2.apk": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3"
+  },
+  "android_registration": {
+    "reader-before.png": {
+      "bitmap_size_px": [
+        402,
+        874
+      ],
+      "framebuffer_size_px": [
+        800,
+        1600
+      ],
+      "bitmap_crop_px": [
+        16,
+        0,
+        386,
+        874
+      ],
+      "framebuffer_crop_px": [
+        32,
+        0,
+        768,
+        1600
+      ],
+      "logical_viewport_px": [
+        402,
+        874
+      ]
+    },
+    "reader-after.png": {
+      "bitmap_size_px": [
+        402,
+        874
+      ],
+      "framebuffer_size_px": [
+        800,
+        1600
+      ],
+      "bitmap_crop_px": [
+        16,
+        0,
+        386,
+        874
+      ],
+      "framebuffer_crop_px": [
+        32,
+        0,
+        768,
+        1600
+      ],
+      "logical_viewport_px": [
+        402,
+        874
+      ]
+    }
+  },
+  "sampling_fps": 30,
+  "decoded_frames": 174,
+  "stationary_rule": {
+    "max_text_mae": 8,
+    "max_displacement_pt": 0,
+    "min_anchor_correlation": 0.9,
+    "min_consecutive_frames": 4
+  },
+  "phases": {
+    "before_scroll": {
+      "stationary_intervals_inclusive": [
+        [
+          69,
+          106
+        ]
+      ],
+      "pass": true,
+      "ios_frame_index": 106,
+      "ios_time_s": 3.5333,
+      "ios_to_android": {
+        "close": {
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.9854
+        },
+        "bookmark": {
+          "dx_pt": -3,
+          "dy_pt": 0,
+          "correlation": 0.9531
+        }
+      }
+    },
+    "after_scroll": {
+      "stationary_intervals_inclusive": [
+        [
+          169,
+          173
+        ]
+      ],
+      "pass": true,
+      "ios_frame_index": 173,
+      "ios_time_s": 5.7667,
+      "ios_to_android": {
+        "close": {
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.9854
+        },
+        "bookmark": {
+          "dx_pt": -3,
+          "dy_pt": 1,
+          "correlation": 0.9498
+        }
+      }
+    }
+  },
+  "pass": true
+}

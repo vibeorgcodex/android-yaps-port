@@ -1,0 +1,374 @@
+{
+  "mode": "android",
+  "viewport_pt": [
+    402,
+    874
+  ],
+  "geometry_tolerance_pt": 4,
+  "drift_tolerance_pt": 2,
+  "minimum_correlation": 0.55,
+  "cases": {
+    "books": {
+      "motion_roi_pt": [
+        105,
+        150,
+        295,
+        425
+      ],
+      "minimum_fraction_changed": 0.12,
+      "ios_motion": {
+        "fraction_changed": 0.98582,
+        "mean_absolute_rgb_delta": 85.844
+      },
+      "observed_motion": {
+        "fraction_changed": 0.99943,
+        "mean_absolute_rgb_delta": 84.025
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.661
+            },
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6102
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9821
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9979
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            260,
+            788,
+            290,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.8971
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.8971
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "frame_sha256": {
+        "14-books-promo-0.jpg": "5ff917548dd8819ad4bb6ecd726e95bce06283a5549095c654aeaf379f84cc18",
+        "14-books-promo-1.jpg": "af62333acb64c3bef2506e983d1b551fbdb1416ebac6c0ef0efb59b7d51fab66",
+        "books-before.png": "29c5d1536a46e18f20b1b584d6a06c5ec82e79d9cc33cc3a13e43813ab447cc2",
+        "books-after.png": "1a74dfd296ffaf19fca0f8b3310aa8abd0a5dd003282d85d95104fa7cb5c6212"
+      }
+    },
+    "cinema": {
+      "motion_roi_pt": [
+        60,
+        513,
+        342,
+        564
+      ],
+      "minimum_fraction_changed": 0.045,
+      "ios_motion": {
+        "fraction_changed": 0.22431,
+        "mean_absolute_rgb_delta": 29.169
+      },
+      "observed_motion": {
+        "fraction_changed": 0.2435,
+        "mean_absolute_rgb_delta": 26.195
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6282
+            },
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6271
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9999
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9999
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            186,
+            788,
+            216,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.9155
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.9155
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "frame_sha256": {
+        "13-cinema-promo-0.jpg": "1257ddeeb084914cc71f6a3ac85bf3305039ed339eb92b023e3d472fe95c452e",
+        "13-cinema-promo-1.jpg": "3d6deb2eada2f4123dd867156bf6dcbc323b3ffaa94587788d10dae19e66c432",
+        "cinema-before.png": "fba60e87a0c3a1abc5fb4d1756481a001cdc0ce1246d75858810b1a89e987717",
+        "cinema-after.png": "6425c1257bb2e530dc5badd867bf55c68111c468c567201031f2c12bffbcda3a"
+      }
+    },
+    "drum": {
+      "motion_roi_pt": [
+        10,
+        558,
+        390,
+        698
+      ],
+      "minimum_fraction_changed": 0.12,
+      "ios_motion": {
+        "fraction_changed": 0.56479,
+        "mean_absolute_rgb_delta": 35.472
+      },
+      "observed_motion": {
+        "fraction_changed": 0.56389,
+        "mean_absolute_rgb_delta": 34.438
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6232
+            },
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6236
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9994
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            113,
+            788,
+            143,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.965
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.965
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "frame_sha256": {
+        "06-main-wave-playing.jpg": "fa07527e1236d58de5c2d7abef1fffb88559c2a4faaa0053157bab0f2ca42d68",
+        "07-wave-drum-left.jpg": "3246a63f173c34608588631ba9027d95f5caf71b3b4fdb6670fa0ddc49d4d370",
+        "drum-before.png": "3ddc4aac5e648989a428ef08c3550f8f6f7d0fd8778a229b316d7d93dd5ed5fe",
+        "drum-after.png": "f9adbd2880c1a86518ed2599e1efc7c7f8c1fc25fca98e4bef7036ddc4a90350"
+      }
+    },
+    "mini": {
+      "motion_roi_pt": [
+        99,
+        717,
+        239,
+        769
+      ],
+      "minimum_fraction_changed": 0.025,
+      "ios_motion": {
+        "fraction_changed": 0.35412,
+        "mean_absolute_rgb_delta": 37.629
+      },
+      "observed_motion": {
+        "fraction_changed": 0.41786,
+        "mean_absolute_rgb_delta": 30.829
+      },
+      "anchors": {
+        "profile": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6114
+            },
+            {
+              "dx_pt": -1,
+              "dy_pt": 0,
+              "correlation": 0.6221
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 0.9979
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "active_tab": {
+          "reference_box_pt": [
+            113,
+            788,
+            143,
+            818
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.965
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.965
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 0,
+            "correlation": 1.0
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "frame_sha256": {
+        "11-mini-player-next.jpg": "fd7d11157b0956cc1b43b72a4afdf15d39dd8af89286eca766206a98eeb390af",
+        "12-mini-player-previous.jpg": "8b3926c6b78618c9eb46b8a85b36fa6f98ab9b6b7be0f183eb29f5b6a7905028",
+        "mini-before.png": "53bd67e912b1b461053925de89b8d3eb0d33ffd28bbfd89894ca01222adee5e0",
+        "mini-after.png": "515f0e9f40595256eb2165d7b1c7aaeb3722926633df6512268e959125c93337"
+      }
+    }
+  },
+  "android_apk_sha256": "556ef997be496a76eb2732466d3d2c6aeddf020e150f6913c87b4164e42ae73c",
+  "pass": true
+}

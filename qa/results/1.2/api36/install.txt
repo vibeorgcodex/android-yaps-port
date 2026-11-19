@@ -1,0 +1,10 @@
+> install --no-streaming -r distribution/ProtoPlus-Android-1.2.apk
+Performing Push Install
+Success
+distribution/ProtoPlus-Android-1.2.apk: 1 file pushed, 0 skipped. 5.0 MB/s (46377066 bytes in 8.851s)
+> shell pm path org.vibeorg.yaps
+package:/data/app/~~zdkUhIHBm3OphKTWIYHVeA==/org.vibeorg.yaps-3UiWPvCQM-YiaiLSArDHmg==/base.apk
+> shell sha256sum /data/app/~~zdkUhIHBm3OphKTWIYHVeA==/org.vibeorg.yaps-3UiWPvCQM-YiaiLSArDHmg==/base.apk
+0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3  /data/app/~~zdkUhIHBm3OphKTWIYHVeA==/org.vibeorg.yaps-3UiWPvCQM-YiaiLSArDHmg==/base.apk
+> shell pm list packages --show-versioncode org.vibeorg.yaps
+package:org.vibeorg.yaps versionCode:3

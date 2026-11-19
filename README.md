@@ -40,4 +40,4 @@ Android-порт [plus-proto-app](https://github.com/dimazhuravlev/plus-proto-ap
 
 Подписанный APK появляется в `app/build/outputs/apk/release/app-release.apk`. Для локальной установки применяется отладочный сертификат. Для установки обновления требуется тот же сертификат. Проверяемый APK версии 1.2.1 и его SHA-256 лежат в `distribution/`.
 
-[Результаты проверки APK](qa/RESULTS.md) · [Как повторить проверки интерфейса, экранов и нагрузки](qa/README.md)
+[Результаты проверки APK 1.2.1](qa/RESULTS-1.2.1.md) · [Как повторить проверки интерфейса, экранов и нагрузки](qa/README.md)

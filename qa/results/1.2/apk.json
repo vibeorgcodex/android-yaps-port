@@ -1,0 +1,26 @@
+{
+  "app_id": "org.vibeorg.yaps",
+  "activity": "org.vibeorg.yaps.MainActivity",
+  "version_name": "1.2",
+  "version_code": 3,
+  "min_sdk": 26,
+  "target_sdk": 36,
+  "compile_sdk": 36,
+  "bytes": 46377066,
+  "sha256": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3",
+  "zip_crc_passed": true,
+  "zipalign_16k_passed": true,
+  "apk_signature_scheme_v2_verified": true,
+  "signer_certificate_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+  "apk_contents": {
+    "dex_files": 1,
+    "local_media_files": 8,
+    "native_abi_libraries": 0
+  },
+  "remote_readback": {
+    "repository": "vibeorgcodex/android-yaps-port",
+    "git_commit": "d0296538f41fce8ade66905db02549f44b12ea7d",
+    "path": "distribution/ProtoPlus-Android-1.2.apk",
+    "sha256": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3"
+  }
+}

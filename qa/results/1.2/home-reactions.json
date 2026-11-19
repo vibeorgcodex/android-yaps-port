@@ -1,0 +1,14 @@
+{
+  "build/reports/qa-1.2-release-frames/home.png": {
+    "promoDislike": {
+      "detected": "promoDislike",
+      "IoU": 0.9066,
+      "passed": true
+    },
+    "promoSaveMusic": {
+      "detected": "promoSaveMusic",
+      "IoU": 0.8959,
+      "passed": true
+    }
+  }
+}

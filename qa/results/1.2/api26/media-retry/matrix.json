@@ -1,0 +1,44 @@
+{
+  "suites": [
+    "media-frames"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-media-frames",
+      "transcript": "media-frames/media-frames.txt",
+      "screenshots": [
+        "media-frames/player-paused.png",
+        "media-frames/player-playing.png",
+        "media-frames/reader-after.png",
+        "media-frames/reader-before.png",
+        "media-frames/video-playing.png",
+        "media-frames/video-seek.png"
+      ],
+      "pass": true,
+      "elapsed_s": 97.43
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3",
+      "compared_with": "distribution/ProtoPlus-Android-1.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "af1e964a1446c78d19ab5d9516aba983d0f5cdbf7ddee9da4d3cfc16303719df",
+      "compared_with": "build/reports/test-artifacts/af1e964a-media-settle.apk"
+    }
+  ]
+}

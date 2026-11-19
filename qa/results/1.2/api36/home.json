@@ -1,0 +1,23 @@
+{
+  "apk_sha256": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3",
+  "frame_sha256": "ae1f8ed6ccdee6d5b334a93143ab2c2787adb504311b87fbda7adef445ca0a85",
+  "activity_focus": "mCurrentFocus=Window{763f61b u0 org.vibeorg.yaps/org.vibeorg.yaps.MainActivity}",
+  "sdk": 36,
+  "viewport_dp": [
+    402,
+    874
+  ],
+  "checks": {
+    "promoDislike": {
+      "detected": "promoDislike",
+      "IoU": 0.9166,
+      "passed": true
+    },
+    "promoSaveMusic": {
+      "detected": "promoSaveMusic",
+      "IoU": 0.9059,
+      "passed": true
+    }
+  },
+  "pass": true
+}

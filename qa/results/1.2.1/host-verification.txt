@@ -1,0 +1,20 @@
+$ ./qa/check-home.sh
+PASS: 31635 assertions; max geometry error 5.68e-14 dp; max anchor error 4.55e-13 dp; 100-cycle drift 0.00 dp
+
+$ ./qa/check-catalog.sh
+Catalog JVM assertions passed: 11
+Search history JVM assertions passed: 5
+Search and collection geometry JVM assertions passed: 18
+Catalog seed integrity passed: 132 items, 42 collection entries, 8 recents, 20 child lists
+
+$ python3 -m unittest discover -s qa -p test_*.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.608s
+
+OK
+
+$ python3 qa/check-ios-assets.py /tmp/plus-proto-reference --archive /tmp/yaps-ios-user-reference/ios-design-reference-2026-11-19
+Decoded 258 bundled images. Preserved 172 source rasters and verified 86 SVG exports.
+Decoded and verified 3 isolated reference cover crops.
+Verified 11 collection artwork crops against the supplied iOS archive.

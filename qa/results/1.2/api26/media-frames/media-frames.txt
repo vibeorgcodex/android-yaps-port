@@ -1,0 +1,12 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL media-frames
+java.lang.AssertionError: actual shaded and illuminated pixels in video-playing
+	at org.vibeorg.yaps.MediaFrameChecks.require(MediaFrameChecks.java:240)
+	at org.vibeorg.yaps.MediaFrameChecks.frame(MediaFrameChecks.java:180)
+	at org.vibeorg.yaps.MediaFrameChecks.video(MediaFrameChecks.java:102)
+	at org.vibeorg.yaps.MediaFrameChecks.run(MediaFrameChecks.java:49)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:74)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+
+INSTRUMENTATION_CODE: 0

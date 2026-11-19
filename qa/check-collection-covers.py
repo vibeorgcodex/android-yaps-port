@@ -3,10 +3,12 @@
 import argparse
 import hashlib
 import json
+from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 
 def registered(frame):
@@ -47,6 +49,57 @@ def type_symbol_iou(pixels, name, box):
     return float(best)
 
 
+def lettering_signal(tile):
+    gray = Image.fromarray(tile).convert("L")
+    high_pass = np.asarray(gray, dtype=float) - np.asarray(gray.filter(ImageFilter.GaussianBlur(1.5)))
+    return high_pass[15:33, 6:42].ravel()
+
+
+@lru_cache(maxsize=1)
+def coastal_reference():
+    assets = Path(__file__).resolve().parents[1] / "app/src/main/assets/ios_visual/collection"
+    with Image.open(assets / "Coastal.webp") as source:
+        tile = np.asarray(source.convert("RGB").resize((48, 48), Image.Resampling.LANCZOS))
+    return tile.astype(float), lettering_signal(tile)
+
+
+def match_coastal(pixels, nominal_y):
+    reference, letters = coastal_reference()
+    template_norm = np.linalg.norm(letters)
+    best = None
+    for y in range(nominal_y - 6, nominal_y + 7):
+        for x in range(14, 19):
+            tile = pixels[y:y+48, x:x+48]
+            signal = lettering_signal(tile)
+            strength = np.linalg.norm(signal) / template_norm
+            correlation = float(letters @ signal / (template_norm ** 2 * strength)) if strength else 0.0
+            color_error = float(np.mean(np.abs(reference[5:43, 5:43] - tile[5:43, 5:43])))
+            passed = correlation >= .78 and .5 <= strength <= 2 and color_error <= 6
+            result = {"pass": bool(passed), "origin_pt": [x, y], "lettering_correlation": round(correlation, 4),
+                      "lettering_strength_ratio": round(float(strength), 4), "mean_rgb_error": round(color_error, 4)}
+            if best is None or (passed, correlation) > best[0]:
+                best = ((passed, correlation), result)
+    return best[1]
+
+
+def calibrate():
+    reference, _ = coastal_reference()
+    reference = reference.astype("uint8")
+    plain = np.full_like(reference, np.median(reference[5:43, 5:43], axis=(0, 1)))
+    with Image.open(Path(__file__).resolve().parents[1] / "app/src/main/assets/ios_visual/collection/Eli.webp") as source:
+        other = np.asarray(source.convert("RGB").resize((48, 48), Image.Resampling.LANCZOS))
+    wrong_color = np.clip(reference.astype(int) + [-35, -30, -60], 0, 255).astype("uint8")
+    cases = {}
+    for name, tile, x, intended in (("original", reference, 16, True), ("flat_beige", plain, 16, False),
+                                    ("different_album", other, 16, False), ("same_letters_wrong_color", wrong_color, 16, False),
+                                    ("original_shifted_12pt", reference, 28, False)):
+        canvas = np.full((874, 402, 3), 31, dtype="uint8")
+        canvas[596:644, x:x+48] = tile
+        measured = match_coastal(canvas, 596)
+        cases[name] = {"expected_match": intended, "measured": measured, "pass": measured["pass"] == intended}
+    return {"cases": cases, "pass": all(v["pass"] for v in cases.values())}
+
+
 def inspect(frame, allow_type_icons=False):
     pixels, crop = registered(frame)
     boxes = {}
@@ -63,26 +116,40 @@ def inspect(frame, allow_type_icons=False):
         contrast = float(np.percentile(delta, 95))
         buckets = len(np.unique(rgb // 16, axis=0))
         texture = fraction >= .05 and contrast >= 10 and buckets >= 8
-        symbol = type_symbol_iou(pixels, name, boxes[name]) if allow_type_icons else 0.0
+        symbol = type_symbol_iou(pixels, name, boxes[name])
+        coastal = match_coastal(pixels, 596 if name == "track-1" else 660) if name.startswith("track-") else None
+        if symbol >= .65:
+            kind = "type_symbol"
+        elif coastal and coastal["pass"]:
+            kind = "known_cover"
+        else:
+            kind = "texture_art" if texture else "blank"
         samples[name] = {"box_pt": boxes[name], "different_fraction": round(fraction, 4),
                          "p95_deviation": round(contrast, 2), "rgb_bins": buckets,
                          "type_symbol_iou": round(symbol, 4),
-                         "kind": "type_symbol" if symbol >= .65 else "artwork" if texture else "empty",
-                         "pass": texture or symbol >= .65}
+                         "kind": kind, "pass": kind in ("texture_art", "known_cover") or kind == "type_symbol" and allow_type_icons}
+        if coastal:
+            samples[name]["coastal_template"] = coastal
+    counts = Counter(value["kind"] for value in samples.values())
     return {"frame": frame.name, "frame_sha256": hashlib.sha256(frame.read_bytes()).hexdigest(),
             "compositor_crop_px": crop, "viewport_pt": [402, 874], "samples": samples,
+            "counts": {kind: counts[kind] for kind in ("texture_art", "known_cover", "type_symbol", "blank")},
+            "artwork": counts["texture_art"] + counts["known_cover"], "allow_type_icons": allow_type_icons,
             "passed": sum(value["pass"] for value in samples.values()), "total": len(samples),
             "pass": all(value["pass"] for value in samples.values())}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("frame", type=Path)
+    parser.add_argument("frame", type=Path, nargs="?")
+    parser.add_argument("--calibrate-known-cover", action="store_true")
     parser.add_argument("--apk", type=Path, help="record the SHA-256 of the captured APK")
     parser.add_argument("--allow-type-icons", action="store_true",
                         help="regular offline session: accept the original media-type icon inside its gray tile")
     args = parser.parse_args()
-    result = inspect(args.frame, args.allow_type_icons)
+    if args.calibrate_known_cover == bool(args.frame):
+        parser.error("provide a frame or --calibrate-known-cover")
+    result = calibrate() if args.calibrate_known_cover else inspect(args.frame, args.allow_type_icons)
     if args.apk:
         result["apk_sha256"] = hashlib.sha256(args.apk.read_bytes()).hexdigest()
     print(json.dumps(result, indent=2))

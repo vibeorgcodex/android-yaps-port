@@ -1,0 +1,432 @@
+{
+  "profile": "reference",
+  "home_fixture": "ordinary",
+  "minimum_launch_delay_seconds": 2.0,
+  "screens": {
+    "collection": {
+      "starting_home_px": [
+        402,
+        874
+      ],
+      "navigation": {
+        "from": "tab_home",
+        "tap_id": "tab_collection",
+        "tap_px": [
+          356,
+          797
+        ]
+      },
+      "views_px": {
+        "main_content": {
+          "bounds": [
+            0,
+            62,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "bottom_chrome": {
+          "bounds": [
+            0,
+            700,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "action_bar": {
+          "bounds": [
+            0,
+            700,
+            402,
+            760
+          ],
+          "selected": false
+        },
+        "search_button": {
+          "bounds": [
+            24,
+            700,
+            84,
+            760
+          ],
+          "selected": false
+        },
+        "mini_player": {
+          "bounds": [
+            92,
+            700,
+            378,
+            760
+          ],
+          "selected": false
+        },
+        "tab_bar": {
+          "bounds": [
+            0,
+            764,
+            402,
+            830
+          ],
+          "selected": false
+        },
+        "tab_home": {
+          "bounds": [
+            0,
+            764,
+            91,
+            830
+          ],
+          "selected": false
+        },
+        "tab_home_tile": {
+          "bounds": [
+            34,
+            771,
+            74,
+            811
+          ],
+          "selected": false
+        },
+        "tab_music": {
+          "bounds": [
+            91,
+            764,
+            164,
+            830
+          ],
+          "selected": false
+        },
+        "tab_music_tile": {
+          "bounds": [
+            108,
+            771,
+            148,
+            811
+          ],
+          "selected": false
+        },
+        "tab_cinema": {
+          "bounds": [
+            164,
+            764,
+            238,
+            830
+          ],
+          "selected": false
+        },
+        "tab_cinema_tile": {
+          "bounds": [
+            181,
+            771,
+            221,
+            811
+          ],
+          "selected": false
+        },
+        "tab_books": {
+          "bounds": [
+            238,
+            764,
+            311,
+            830
+          ],
+          "selected": false
+        },
+        "tab_books_tile": {
+          "bounds": [
+            255,
+            771,
+            295,
+            811
+          ],
+          "selected": false
+        },
+        "tab_collection": {
+          "bounds": [
+            311,
+            764,
+            402,
+            830
+          ],
+          "selected": true
+        },
+        "tab_collection_tile": {
+          "bounds": [
+            328,
+            771,
+            368,
+            811
+          ],
+          "selected": true
+        }
+      },
+      "geometry": {
+        "action_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_height": {
+          "android_dp": 66.0,
+          "ios_reference_pt": 66,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_tab_gap": {
+          "android_dp": 4.0,
+          "ios_reference_pt": 4,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_horizontal_extent": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_left_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_slot_gap": {
+          "android_dp": 8.0,
+          "ios_reference_pt": 8,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_right_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_hit_safety": {
+          "minimum_dp": 48,
+          "pass": true
+        },
+        "tab_home_hit_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_hit_right": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_center": {
+          "android_dp": 54.0,
+          "ios_reference_pt": 54.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_left": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_right": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_center": {
+          "android_dp": 128.0,
+          "ios_reference_pt": 127.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_left": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_right": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_center": {
+          "android_dp": 201.0,
+          "ios_reference_pt": 201.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_left": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_right": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_center": {
+          "android_dp": 275.0,
+          "ios_reference_pt": 274.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_left": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_center": {
+          "android_dp": 348.0,
+          "ios_reference_pt": 348.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        }
+      },
+      "screenshot_px": [
+        402,
+        874
+      ]
+    }
+  },
+  "width_px": 402,
+  "height_px": 874,
+  "density_dpi": 160,
+  "sdk": "36",
+  "launch_extras": {
+    "qa_session": "regression"
+  },
+  "apk_sha256": "91486257766281cf22c790610ec04f69652819298675bc2d0d17932dac7cde1c",
+  "fresh_namespace": {
+    "user": "0",
+    "verified_by": "no regression preferences or files before launch"
+  },
+  "network_before": "Active default network: none",
+  "network_after": "Active default network: none",
+  "pass": true
+}

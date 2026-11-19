@@ -1,0 +1,315 @@
+{
+  "suites": [
+    "demo",
+    "details",
+    "library",
+    "playback",
+    "media-frames",
+    "load"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": true,
+  "repeat_demo": true,
+  "tests": [
+    {
+      "name": "reference-demo-enable",
+      "transcript": "reference-demo-enable.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 43,
+      "instrumented_process": {
+        "cpu_ms": 17742,
+        "elapsed_ms": 41188,
+        "cpu_percent_of_one_core": 43.1,
+        "pss_start_kib": 32512,
+        "pss_end_kib": 46767
+      },
+      "pass": true,
+      "elapsed_s": 66.01
+    },
+    {
+      "name": "reference-demo-return",
+      "transcript": "reference-demo-return.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 16607,
+        "elapsed_ms": 36933,
+        "cpu_percent_of_one_core": 45.0,
+        "pss_start_kib": 29158,
+        "pss_end_kib": 43289
+      },
+      "pass": true,
+      "elapsed_s": 65.9
+    },
+    {
+      "name": "reference-details",
+      "transcript": "reference-details.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 43,
+      "instrumented_process": {
+        "cpu_ms": 11049,
+        "elapsed_ms": 24950,
+        "cpu_percent_of_one_core": 44.3,
+        "pss_start_kib": 32466,
+        "pss_end_kib": 40434
+      },
+      "pass": true,
+      "elapsed_s": 43.62
+    },
+    {
+      "name": "reference-library",
+      "transcript": "reference-library.txt",
+      "pass": true,
+      "elapsed_s": 5.17
+    },
+    {
+      "name": "reference-playback",
+      "transcript": "reference-playback.txt",
+      "pass": true,
+      "elapsed_s": 36.28
+    },
+    {
+      "name": "reference-media-frames",
+      "pass": false,
+      "error": "Command '['/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3', '/workspace/android-yaps-port/qa/capture-media-frames.py', '--adb', '/workspace/.android-yaps-toolchain/sdk/platform-tools/adb', '--output', 'build/reports/qa-1.2-shipping/media-frames', '--serial', 'emulator-5556']' returned non-zero exit status 1.",
+      "focused_window_after_failure": "Window{293738f u0 com.android.settings/com.android.settings.Settings}",
+      "elapsed_s": 49.12
+    },
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "7b7b4d04-410b-48e7-b64a-c40223c90e29",
+        "hardware_sha256": "14c10a1c97ef6cc6233e9b3a269aa0a8fafaaadd7ec02443ade1504cd959b04b",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "1eef735a630ab60841252a613fa23f31251cfa712dafba58c43e7df1d5805cef",
+        "apk_sha256": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        28635,
+        58360,
+        55936
+      ],
+      "pss_end_growth_kib": 27301,
+      "pss_peak_kib": 58360,
+      "cpuinfo_observed_percent": [],
+      "frames": {
+        "rendered_total": 118,
+        "janky_platform_count": 118,
+        "sample_n": 117,
+        "median_ms": 306.34,
+        "p95_ms": 2427.67,
+        "max_ms": 6659.72,
+        "frames_over_100_ms": 102
+      },
+      "pass": true,
+      "elapsed_s": 120.16
+    },
+    {
+      "name": "compact-demo-enable",
+      "transcript": "compact-demo-enable.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 43,
+      "instrumented_process": {
+        "cpu_ms": 22776,
+        "elapsed_ms": 46003,
+        "cpu_percent_of_one_core": 49.5,
+        "pss_start_kib": 30141,
+        "pss_end_kib": 44459
+      },
+      "pass": true,
+      "elapsed_s": 68.41
+    },
+    {
+      "name": "compact-demo-return",
+      "transcript": "compact-demo-return.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 14141,
+        "elapsed_ms": 27028,
+        "cpu_percent_of_one_core": 52.3,
+        "pss_start_kib": 26597,
+        "pss_end_kib": 40653
+      },
+      "pass": true,
+      "elapsed_s": 46.46
+    },
+    {
+      "name": "compact-details",
+      "transcript": "compact-details.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 7175,
+        "elapsed_ms": 13814,
+        "cpu_percent_of_one_core": 51.9,
+        "pss_start_kib": 30049,
+        "pss_end_kib": 36738
+      },
+      "pass": true,
+      "elapsed_s": 27.89
+    },
+    {
+      "name": "tablet-demo-enable",
+      "transcript": "tablet-demo-enable.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 43,
+      "instrumented_process": {
+        "cpu_ms": 13906,
+        "elapsed_ms": 29314,
+        "cpu_percent_of_one_core": 47.4,
+        "pss_start_kib": 33265,
+        "pss_end_kib": 48031
+      },
+      "pass": true,
+      "elapsed_s": 53.18
+    },
+    {
+      "name": "tablet-demo-return",
+      "transcript": "tablet-demo-return.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 16314,
+        "elapsed_ms": 35701,
+        "cpu_percent_of_one_core": 45.7,
+        "pss_start_kib": 30055,
+        "pss_end_kib": 45427
+      },
+      "pass": true,
+      "elapsed_s": 68.68
+    },
+    {
+      "name": "tablet-details",
+      "transcript": "tablet-details.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 12911,
+        "elapsed_ms": 26150,
+        "cpu_percent_of_one_core": 49.4,
+        "pss_start_kib": 33424,
+        "pss_end_kib": 46665
+      },
+      "pass": true,
+      "elapsed_s": 45.67
+    },
+    {
+      "name": "landscape-demo-enable",
+      "transcript": "landscape-demo-enable.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 43,
+      "instrumented_process": {
+        "cpu_ms": 26107,
+        "elapsed_ms": 51995,
+        "cpu_percent_of_one_core": 50.2,
+        "pss_start_kib": 32801,
+        "pss_end_kib": 44717
+      },
+      "pass": true,
+      "elapsed_s": 95.99
+    },
+    {
+      "name": "landscape-demo-return",
+      "transcript": "landscape-demo-return.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 20444,
+        "elapsed_ms": 43695,
+        "cpu_percent_of_one_core": 46.8,
+        "pss_start_kib": 29564,
+        "pss_end_kib": 44418
+      },
+      "pass": true,
+      "elapsed_s": 73.42
+    },
+    {
+      "name": "landscape-details",
+      "transcript": "landscape-details.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 44,
+      "instrumented_process": {
+        "cpu_ms": 13233,
+        "elapsed_ms": 24479,
+        "cpu_percent_of_one_core": 54.1,
+        "pss_start_kib": 32921,
+        "pss_end_kib": 45477
+      },
+      "pass": true,
+      "elapsed_s": 49.99
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "0257bbc352f5a54ba758676cdd18a12aaccb7b69a46fa3aba4da08b9ede190b3",
+      "compared_with": "distribution/ProtoPlus-Android-1.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "08d7dec78d0574677547ca290a85e9041c1f991efab82aeae31e0eb864c4d688",
+      "compared_with": "build/reports/test-artifacts/08d7dec7-media-frames.apk"
+    }
+  ]
+}

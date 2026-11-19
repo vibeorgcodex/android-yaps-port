@@ -32,11 +32,14 @@ def wait_for_views(device, state, timeout):
     deadline = time.monotonic() + timeout
     last = {}
     focus = ""
+    scoped = getattr(device, "capture_sdk", 0) >= 36
+    window_args = ("-t", "30", "window", "displays") if scoped else ("window",)
+    tree_args = ("-t", "40", "activity", PACKAGE) if scoped else ("activity", "top")
     while time.monotonic() < deadline:
         try:
-            focus = device.run("shell", "dumpsys", "window", timeout=15)
+            focus = device.run("shell", "dumpsys", *window_args, timeout=40 if scoped else 15)
             if any(f"{PACKAGE}/" in line for line in focus.splitlines() if "mCurrentFocus=" in line):
-                last = parse_views(device.run("shell", "dumpsys", "activity", "top", timeout=25))
+                last = parse_views(device.run("shell", "dumpsys", *tree_args, timeout=50 if scoped else 25))
                 if all(key in last for key in ROOT_IDS):
                     selected = [tab for tab in TAB_IDS if last[tab]["selected"]]
                     if selected == [f"tab_{state}"]:
@@ -231,8 +234,12 @@ def screenshot(device, output, previous=None, change_box=None, check_tab=True):
     deadline = time.monotonic() + device.capture_timeout
     accepted = 0
     while time.monotonic() < deadline:
-        png = subprocess.run([*device.prefix, "exec-out", "screencap", "-p"], check=True,
-                             capture_output=True, timeout=max(1, min(45, deadline - time.monotonic()))).stdout
+        try:
+            png = subprocess.run([*device.prefix, "exec-out", "screencap", "-p"], check=True,
+                                 capture_output=True, timeout=max(1, min(45, deadline - time.monotonic()))).stdout
+        except subprocess.TimeoutExpired:
+            accepted = 0
+            continue
         if len(png) < 24 or png[:16] != PNG_HEADER:
             raise ValueError("adb screencap did not return a PNG")
         with Image.open(io.BytesIO(png)) as source:
@@ -392,7 +399,14 @@ def check_fresh_namespace(device):
     # A read-only preflight for an AOSP test rig. Never clear a package or profile.
     data = f"/data/user/{user}/{PACKAGE}"
     prefix = [] if device.shell("id", "-u") == "0" else ["run-as", PACKAGE]
-    children = device.shell(*prefix, "ls", "-1a", data).splitlines()
+    try:
+        children = device.shell(*prefix, "ls", "-1a", data).splitlines()
+    except subprocess.CalledProcessError:
+        # A release package rejects run-as. Userdebug AOSP emulators expose read-only checks via su.
+        if device.shell("getprop", "ro.kernel.qemu") != "1" or device.shell("getprop", "ro.debuggable") != "1":
+            raise
+        prefix = ["su", "0"]
+        children = device.shell(*prefix, "ls", "-1a", data).splitlines()
     for directory in ("shared_prefs", "files"):
         if directory in children:
             names = device.shell(*prefix, "ls", "-1a", f"{data}/{directory}").splitlines()
@@ -468,6 +482,7 @@ def main():
             device.capture_timeout = options.wait_seconds
             result.update({"width_px": width, "height_px": height, "density_dpi": density,
                            "sdk": device.shell("getprop", "ro.build.version.sdk")})
+            device.capture_sdk = int(result["sdk"])
             expected = PROFILES.get(options.profile)
             if expected and (width, height, density) != expected:
                 raise ValueError(f"Display reports {(width, height, density)}, expected {expected}")

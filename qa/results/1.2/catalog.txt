@@ -1,0 +1,4 @@
+Catalog JVM assertions passed: 11
+Search history JVM assertions passed: 5
+Search and collection geometry JVM assertions passed: 18
+Catalog seed integrity passed: 132 items, 42 collection entries, 8 recents, 20 child lists

@@ -1,0 +1,5 @@
+/sdcard/Android/data/org.vibeorg.yaps/files/qa/media-frames-15d98bd3-ca8e-4384-bad6-b07fcc325416
+total 344
+-rw-rw---- 1 u0_a65 sdcard_rw 180685 2026-11-19 19:50 reader-after.png
+-rw-rw---- 1 u0_a65 sdcard_rw 165953 2026-11-19 19:50 reader-before.png
+-rw-rw---- 1 u0_a65 sdcard_rw      0 2026-11-19 19:50 video-playing.png
