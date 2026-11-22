@@ -1,0 +1,151 @@
+{
+  "source_sha256": {
+    "08-book-reader-open-scroll-controls.mp4": "0417aa9b736a0a879262015828bf8991748934fa5ec3d3a8516c6faf0b5765ad",
+    "15-reader-open.jpg": "8247f5b4e72c9f227ace45f46eb631f46369622a91278d0c5528b26e1ddc334a",
+    "16-reader-chrome-toggle.jpg": "3aa9f10efee6ca0fd7b93ae394c25a97f18c937f88ed7e5162126e57b922f9a1",
+    "reader-before.png": "60c00e0d8f4dba7a50bc930813858fa043f2a6a767589f85456fac58b1d89a64",
+    "reader-after.png": "bf80e4d5eac972292ee340066d7b42bacb2377b1c7d29bd74a2a1d31497fc652",
+    "ProtoPlus.apk": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e"
+  },
+  "android_registration": {
+    "reader-before.png": {
+      "bitmap_size_px": [
+        402,
+        874
+      ],
+      "framebuffer_size_px": [
+        800,
+        1600
+      ],
+      "bitmap_crop_px": [
+        16,
+        0,
+        386,
+        874
+      ],
+      "framebuffer_crop_px": [
+        32,
+        0,
+        768,
+        1600
+      ],
+      "logical_viewport_px": [
+        402,
+        874
+      ]
+    },
+    "reader-after.png": {
+      "bitmap_size_px": [
+        402,
+        874
+      ],
+      "framebuffer_size_px": [
+        800,
+        1600
+      ],
+      "bitmap_crop_px": [
+        16,
+        0,
+        386,
+        874
+      ],
+      "framebuffer_crop_px": [
+        32,
+        0,
+        768,
+        1600
+      ],
+      "logical_viewport_px": [
+        402,
+        874
+      ]
+    }
+  },
+  "sampling_fps": 30,
+  "decoded_frames": 174,
+  "stationary_rule": {
+    "max_text_mae": 8,
+    "max_displacement_pt": 0,
+    "min_anchor_correlation": 0.9,
+    "min_consecutive_frames": 4
+  },
+  "phases": {
+    "before_scroll": {
+      "stationary_intervals_inclusive": [
+        [
+          69,
+          106
+        ]
+      ],
+      "pass": true,
+      "ios_frame_index": 106,
+      "ios_time_s": 3.5333,
+      "ios_to_android": {
+        "close": {
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.9854
+        },
+        "notes": {
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.9763
+        },
+        "bookmark": {
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.9551
+        },
+        "font": {
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.8907
+        },
+        "search": {
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.9183
+        }
+      }
+    },
+    "after_scroll": {
+      "stationary_intervals_inclusive": [
+        [
+          170,
+          173
+        ]
+      ],
+      "pass": true,
+      "ios_frame_index": 173,
+      "ios_time_s": 5.7667,
+      "ios_to_android": {
+        "close": {
+          "dx_pt": 0,
+          "dy_pt": -2,
+          "correlation": 0.9855
+        },
+        "notes": {
+          "dx_pt": 0,
+          "dy_pt": 3,
+          "correlation": 0.9742
+        },
+        "bookmark": {
+          "dx_pt": -1,
+          "dy_pt": 3,
+          "correlation": 0.9531
+        },
+        "font": {
+          "dx_pt": -1,
+          "dy_pt": 3,
+          "correlation": 0.8918
+        },
+        "search": {
+          "dx_pt": 0,
+          "dy_pt": 3,
+          "correlation": 0.9161
+        }
+      }
+    }
+  },
+  "pass": true
+}

@@ -1,0 +1,271 @@
+{
+  "mode": "android",
+  "viewport_pt": [
+    402,
+    874
+  ],
+  "geometry_tolerance_pt": 4,
+  "drift_tolerance_pt": 2,
+  "minimum_correlation": 0.55,
+  "cases": {
+    "reader": {
+      "motion_roi_pt": [
+        20,
+        140,
+        382,
+        704
+      ],
+      "minimum_fraction_changed": 0.045,
+      "ios_motion": {
+        "fraction_changed": 0.2792,
+        "mean_absolute_rgb_delta": 36.209
+      },
+      "observed_motion": {
+        "fraction_changed": 0.38134,
+        "mean_absolute_rgb_delta": 52.501
+      },
+      "anchors": {
+        "close": {
+          "reference_box_pt": [
+            25,
+            63,
+            47,
+            85
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.986
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": -2,
+              "correlation": 0.8881
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": -4,
+            "correlation": 0.8969
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": -6,
+            "correlation": 0.9995
+          },
+          "max_drift_error_pt": 2,
+          "pass": true
+        },
+        "notes": {
+          "reference_box_pt": [
+            66,
+            807,
+            94,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -6,
+              "dy_pt": 0,
+              "correlation": 0.9781
+            },
+            {
+              "dx_pt": -6,
+              "dy_pt": 3,
+              "correlation": 0.9606
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.992
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 12,
+            "correlation": 0.9991
+          },
+          "max_drift_error_pt": 3,
+          "pass": false
+        },
+        "bookmark": {
+          "reference_box_pt": [
+            145,
+            809,
+            174,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": -3,
+              "dy_pt": 0,
+              "correlation": 0.9525
+            },
+            {
+              "dx_pt": -3,
+              "dy_pt": 3,
+              "correlation": 0.9371
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9942
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 12,
+            "correlation": 0.9997
+          },
+          "max_drift_error_pt": 3,
+          "pass": false
+        },
+        "font": {
+          "reference_box_pt": [
+            227,
+            807,
+            255,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 0.8923
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 3,
+              "correlation": 0.8832
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9948
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 12,
+            "correlation": 0.9989
+          },
+          "max_drift_error_pt": 3,
+          "pass": false
+        },
+        "search": {
+          "reference_box_pt": [
+            306,
+            807,
+            335,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 4,
+              "dy_pt": 0,
+              "correlation": 0.9123
+            },
+            {
+              "dx_pt": 4,
+              "dy_pt": 3,
+              "correlation": 0.9099
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9937
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 12,
+            "correlation": 0.9993
+          },
+          "max_drift_error_pt": 3,
+          "pass": false
+        }
+      },
+      "pass": false,
+      "android_registration": {
+        "reader-before.png": {
+          "bitmap_size_px": [
+            402,
+            874
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            16,
+            0,
+            386,
+            874
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        },
+        "reader-after.png": {
+          "bitmap_size_px": [
+            402,
+            874
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            16,
+            0,
+            386,
+            874
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        }
+      },
+      "frame_sha256": {
+        "15-reader-open.jpg": "8247f5b4e72c9f227ace45f46eb631f46369622a91278d0c5528b26e1ddc334a",
+        "16-reader-chrome-toggle.jpg": "3aa9f10efee6ca0fd7b93ae394c25a97f18c937f88ed7e5162126e57b922f9a1",
+        "reader-before.png": "49d973952f414c301bb7b5bfc66210d65b5079b78194278896f37601711ec380",
+        "reader-after.png": "36423eff0d748491db9327aaf4fc700aa8e3d1ab6a90df37597fee73f7caa3c0"
+      },
+      "ios_recording": {
+        "recording": "08-book-reader-open-scroll-controls.mp4",
+        "sampling_fps": 5,
+        "samples": 29,
+        "matching_states": [
+          {
+            "time_s": 2.2,
+            "roi_rgb_mae": 2.135
+          },
+          {
+            "time_s": 5.0,
+            "roi_rgb_mae": 1.976
+          }
+        ],
+        "maximum_rgb_mae": 8,
+        "pass": true
+      }
+    }
+  },
+  "android_apk_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+  "pass": false
+}

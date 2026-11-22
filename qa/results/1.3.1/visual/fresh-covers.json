@@ -1,0 +1,232 @@
+{
+  "frame": "collection.png",
+  "frame_sha256": "3d56cd57d195f315a07d13e437247857a325e5d8db6cdd2be0203b896e231444",
+  "compositor_crop_px": [
+    32,
+    0,
+    768,
+    1600
+  ],
+  "viewport_pt": [
+    402,
+    874
+  ],
+  "samples": {
+    "film-1": {
+      "box_pt": [
+        23,
+        187,
+        88,
+        294
+      ],
+      "different_fraction": 0.9763,
+      "p95_deviation": 154.3,
+      "rgb_bins": 371,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "film-2": {
+      "box_pt": [
+        113,
+        187,
+        178,
+        294
+      ],
+      "different_fraction": 0.6173,
+      "p95_deviation": 120.0,
+      "rgb_bins": 208,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "film-3": {
+      "box_pt": [
+        204,
+        187,
+        269,
+        294
+      ],
+      "different_fraction": 0.9168,
+      "p95_deviation": 171.0,
+      "rgb_bins": 312,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "film-4": {
+      "box_pt": [
+        294,
+        187,
+        359,
+        294
+      ],
+      "different_fraction": 0.8229,
+      "p95_deviation": 174.0,
+      "rgb_bins": 266,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "book-1": {
+      "box_pt": [
+        23,
+        386,
+        88,
+        493
+      ],
+      "different_fraction": 0.9376,
+      "p95_deviation": 93.0,
+      "rgb_bins": 117,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "book-2": {
+      "box_pt": [
+        113,
+        386,
+        178,
+        493
+      ],
+      "different_fraction": 0.8786,
+      "p95_deviation": 58.0,
+      "rgb_bins": 64,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "book-3": {
+      "box_pt": [
+        204,
+        386,
+        269,
+        493
+      ],
+      "different_fraction": 0.993,
+      "p95_deviation": 194.0,
+      "rgb_bins": 192,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "book-4": {
+      "box_pt": [
+        294,
+        386,
+        359,
+        493
+      ],
+      "different_fraction": 0.4213,
+      "p95_deviation": 143.0,
+      "rgb_bins": 38,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true
+    },
+    "track-1": {
+      "box_pt": [
+        21,
+        603,
+        59,
+        639
+      ],
+      "different_fraction": 0.3363,
+      "p95_deviation": 111.0,
+      "rgb_bins": 31,
+      "type_symbol_iou": 0.0,
+      "kind": "texture_art",
+      "pass": true,
+      "coastal_template": {
+        "pass": false,
+        "origin_pt": [
+          16,
+          598
+        ],
+        "lettering_correlation": 0.1144,
+        "lettering_strength_ratio": 2.7599,
+        "mean_rgb_error": 155.9044
+      }
+    },
+    "track-2": {
+      "box_pt": [
+        21,
+        667,
+        59,
+        703
+      ],
+      "different_fraction": 0.0336,
+      "p95_deviation": 9.0,
+      "rgb_bins": 12,
+      "type_symbol_iou": 0.0,
+      "kind": "known_cover",
+      "pass": true,
+      "coastal_template": {
+        "pass": true,
+        "origin_pt": [
+          16,
+          657
+        ],
+        "lettering_correlation": 0.9089,
+        "lettering_strength_ratio": 0.7118,
+        "mean_rgb_error": 0.5259
+      }
+    }
+  },
+  "counts": {
+    "texture_art": 9,
+    "known_cover": 1,
+    "type_symbol": 0,
+    "blank": 0
+  },
+  "artwork": 10,
+  "allow_type_icons": false,
+  "passed": 10,
+  "total": 10,
+  "pass": true,
+  "bound_artwork": {
+    "movie:yura": {
+      "source": "collection/Yura.webp",
+      "rgb_mae": 8.12,
+      "max_rgb_mae": 22,
+      "pass": true
+    },
+    "movie:kp-447301": {
+      "source": "collection/Inception.webp",
+      "rgb_mae": 8.52,
+      "max_rgb_mae": 22,
+      "pass": true
+    },
+    "movie:kp-5283168": {
+      "source": "collection/PerfectDays.webp",
+      "rgb_mae": 6.0,
+      "max_rgb_mae": 22,
+      "pass": true
+    },
+    "book:gb-E_xrEAAAQBAJ": {
+      "source": "collection/Orwell1984.webp",
+      "rgb_mae": 17.43,
+      "max_rgb_mae": 22,
+      "pass": true
+    },
+    "book:zamirovskaya-things": {
+      "source": "images/mockBookZamirovskaya.jpg",
+      "rgb_mae": 15.05,
+      "max_rgb_mae": 22,
+      "pass": true
+    },
+    "book:fedorova-35-july": {
+      "source": "images/mockBookFedorova.jpg",
+      "rgb_mae": 17.52,
+      "max_rgb_mae": 22,
+      "pass": true
+    },
+    "book:gb-wuiaEAAAQBAJ": {
+      "source": "collection/MasterMargarita.webp",
+      "rgb_mae": 15.67,
+      "max_rgb_mae": 22,
+      "pass": true
+    }
+  },
+  "apk_sha256": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e"
+}

@@ -1,0 +1,202 @@
+{
+  "mode": "ios-calibration",
+  "viewport_pt": [
+    402,
+    874
+  ],
+  "geometry_tolerance_pt": 4,
+  "drift_tolerance_pt": 2,
+  "minimum_correlation": 0.55,
+  "cases": {
+    "reader": {
+      "motion_roi_pt": [
+        20,
+        140,
+        382,
+        704
+      ],
+      "minimum_fraction_changed": 0.045,
+      "ios_motion": {
+        "fraction_changed": 0.2792,
+        "mean_absolute_rgb_delta": 36.209
+      },
+      "observed_motion": {
+        "fraction_changed": 0.2792,
+        "mean_absolute_rgb_delta": 36.209
+      },
+      "anchors": {
+        "close": {
+          "reference_box_pt": [
+            25,
+            63,
+            47,
+            85
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": -4,
+            "correlation": 0.8969
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": -4,
+            "correlation": 0.8969
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "notes": {
+          "reference_box_pt": [
+            66,
+            807,
+            94,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.992
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.992
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "bookmark": {
+          "reference_box_pt": [
+            145,
+            809,
+            174,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9942
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9942
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "font": {
+          "reference_box_pt": [
+            227,
+            807,
+            255,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9948
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9948
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        },
+        "search": {
+          "reference_box_pt": [
+            306,
+            807,
+            335,
+            836
+          ],
+          "ios_to_candidate": [
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            },
+            {
+              "dx_pt": 0,
+              "dy_pt": 0,
+              "correlation": 1.0
+            }
+          ],
+          "ios_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9937
+          },
+          "candidate_transition": {
+            "dx_pt": 0,
+            "dy_pt": 9,
+            "correlation": 0.9937
+          },
+          "max_drift_error_pt": 0,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "frame_sha256": {
+        "15-reader-open.jpg": "8247f5b4e72c9f227ace45f46eb631f46369622a91278d0c5528b26e1ddc334a",
+        "16-reader-chrome-toggle.jpg": "3aa9f10efee6ca0fd7b93ae394c25a97f18c937f88ed7e5162126e57b922f9a1"
+      },
+      "negative_controls": {
+        "rejects_frozen_content": true,
+        "rejects_8pt_displacement": true,
+        "rejects_occluded_control": true
+      }
+    }
+  },
+  "pass": true
+}
