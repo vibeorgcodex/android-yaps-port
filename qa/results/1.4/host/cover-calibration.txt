@@ -1,0 +1,75 @@
+{
+  "cases": {
+    "original": {
+      "expected_match": true,
+      "measured": {
+        "pass": true,
+        "origin_pt": [
+          16,
+          596
+        ],
+        "lettering_correlation": 1.0,
+        "lettering_strength_ratio": 1.0,
+        "mean_rgb_error": 0.0
+      },
+      "pass": true
+    },
+    "flat_beige": {
+      "expected_match": false,
+      "measured": {
+        "pass": false,
+        "origin_pt": [
+          14,
+          590
+        ],
+        "lettering_correlation": 0.0,
+        "lettering_strength_ratio": 0.0,
+        "mean_rgb_error": 7.9822
+      },
+      "pass": true
+    },
+    "different_album": {
+      "expected_match": false,
+      "measured": {
+        "pass": false,
+        "origin_pt": [
+          16,
+          597
+        ],
+        "lettering_correlation": 0.1465,
+        "lettering_strength_ratio": 6.5614,
+        "mean_rgb_error": 98.2622
+      },
+      "pass": true
+    },
+    "same_letters_wrong_color": {
+      "expected_match": false,
+      "measured": {
+        "pass": false,
+        "origin_pt": [
+          16,
+          596
+        ],
+        "lettering_correlation": 0.9976,
+        "lettering_strength_ratio": 0.9975,
+        "mean_rgb_error": 41.6667
+      },
+      "pass": true
+    },
+    "original_shifted_12pt": {
+      "expected_match": false,
+      "measured": {
+        "pass": false,
+        "origin_pt": [
+          17,
+          596
+        ],
+        "lettering_correlation": 0.0414,
+        "lettering_strength_ratio": 3.5276,
+        "mean_rgb_error": 29.2385
+      },
+      "pass": true
+    }
+  },
+  "pass": true
+}

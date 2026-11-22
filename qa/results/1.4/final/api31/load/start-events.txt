@@ -1,0 +1,7 @@
+11-22 20:12:55.490   557   627 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=org.vibeorg.yaps/.MainActivity (has extras)} from uid 2000
+11-22 20:12:55.669   557   627 I wm_create_activity: [0,117305890,36,org.vibeorg.yaps/.MainActivity,NULL,NULL,NULL,268435456]
+11-22 20:12:56.881   557   599 I am_proc_start: [0,5806,10105,org.vibeorg.yaps,pre-top-activity,{org.vibeorg.yaps/org.vibeorg.yaps.MainActivity}]
+11-22 20:12:58.566   557  2235 I wm_restart_activity: [0,117305890,36,org.vibeorg.yaps/.MainActivity]
+11-22 20:12:58.640   557  2235 I wm_set_resumed_activity: [0,org.vibeorg.yaps/.MainActivity,minimalResumeActivityLocked]
+11-22 20:13:54.885   557   587 I ActivityTaskManager: Displayed org.vibeorg.yaps/.MainActivity: +52s381ms
+11-22 20:13:54.885   557   587 I wm_activity_launch_time: [0,117305890,org.vibeorg.yaps/.MainActivity,52381]

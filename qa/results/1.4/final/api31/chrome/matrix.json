@@ -1,0 +1,57 @@
+{
+  "suites": [
+    "material",
+    "design"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-material",
+      "transcript": "reference-material.txt",
+      "before_frame": "reference-material-before.png",
+      "after_frame": "reference-material-after.png",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 1519,
+        "elapsed_ms": 2396,
+        "cpu_percent_of_one_core": 63.4,
+        "pss_start_kib": 62513,
+        "pss_end_kib": 63029
+      },
+      "pass": true,
+      "elapsed_s": 98.94
+    },
+    {
+      "name": "reference-design",
+      "pass": false,
+      "error": "design failed, see reference-design.txt",
+      "elapsed_s": 100.64
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "31",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+      "compared_with": "build/qa14/dist/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+      "compared_with": "build/qa14/dist/checks.apk"
+    }
+  ]
+}

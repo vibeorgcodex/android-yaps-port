@@ -1,0 +1,9 @@
+INSTRUMENTATION_RESULT: stream=
+PASS material 2 checks; viewport_dp=402x874
+workload_cpu_ms=1344 elapsed_ms=7058 initial_pss_kib=52245 final_pss_kib=53185
+Home is attached and accepts input
+source before/after red-minus-blue 147.8/-147.8, maximum neighbouring stripe contrast 3.0/3.0 RGB; palette and 25-stop scrim, 202 alpha levels, max step 2.00 and reversal 0.50; source update visible in the first pre-draw and composed in the window
+QA_MATERIAL_BEFORE=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-material-before.png
+QA_MATERIAL_AFTER=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-material-after.png
+
+INSTRUMENTATION_CODE: -1

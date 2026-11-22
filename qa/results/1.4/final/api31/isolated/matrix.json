@@ -1,0 +1,98 @@
+{
+  "suites": [
+    "design",
+    "load"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-design",
+      "transcript": "reference-design.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 3,
+      "instrumented_process": {
+        "cpu_ms": 43457,
+        "elapsed_ms": 47019,
+        "cpu_percent_of_one_core": 92.4,
+        "pss_start_kib": 62382,
+        "pss_end_kib": 149356
+      },
+      "pass": true,
+      "elapsed_s": 76.69
+    },
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "eb45d8e9-b943-4d16-9338-8eeb162a26b3",
+        "hardware_sha256": "bc133b31de0c3abcfa5763d2b647f555594dcfc2c17c48cb91598addc55389c9",
+        "model": "Android SDK built for x86_64",
+        "sdk": "31",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone64_x86_64/emulator64_x86_64:12/SE1A.220826.006.A1/10064458:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "03a03cdfafb28264462c26ae635dc05d52c6b4b466a315e7891f1e0ab47603ae",
+        "apk_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0"
+      },
+      "cold_launch": {
+        "status": "timeout",
+        "am_start": "Starting: Intent { cmp=org.vibeorg.yaps/.MainActivity (has extras) }\nStatus: timeout\nLaunchState: UNKNOWN (-1)\nActivity: org.vibeorg.yaps/.MainActivity\nWaitTime: 12367\nComplete"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        57773,
+        108967,
+        103067
+      ],
+      "pss_end_growth_kib": 45294,
+      "pss_peak_kib": 108967,
+      "cpuinfo_observed_percent": [
+        0.0,
+        49.0
+      ],
+      "frames": {
+        "rendered_total": 119,
+        "janky_platform_count": 119,
+        "sample_n": 111,
+        "median_ms": 100.68,
+        "p95_ms": 1008.25,
+        "max_ms": 3047.56,
+        "frames_over_100_ms": 56
+      },
+      "pass": true,
+      "elapsed_s": 107.87
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "31",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+      "compared_with": "build/qa14/dist/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+      "compared_with": "build/qa14/dist/final-checks.apk"
+    }
+  ]
+}

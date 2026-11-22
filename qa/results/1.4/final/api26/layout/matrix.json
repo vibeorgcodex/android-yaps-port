@@ -1,0 +1,123 @@
+{
+  "suites": [
+    "demo",
+    "components",
+    "details"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": true,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-demo-enable",
+      "transcript": "reference-demo-enable.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 71,
+      "instrumented_process": {
+        "cpu_ms": 33966,
+        "elapsed_ms": 58501,
+        "cpu_percent_of_one_core": 58.1,
+        "pss_start_kib": 47616,
+        "pss_end_kib": 75080
+      },
+      "pass": true,
+      "elapsed_s": 82.87
+    },
+    {
+      "name": "reference-demo-return",
+      "transcript": "reference-demo-return.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 49,
+      "instrumented_process": {
+        "cpu_ms": 37445,
+        "elapsed_ms": 55381,
+        "cpu_percent_of_one_core": 67.6,
+        "pss_start_kib": 35133,
+        "pss_end_kib": 87834
+      },
+      "pass": true,
+      "elapsed_s": 77.54
+    },
+    {
+      "name": "reference-components",
+      "transcript": "reference-components.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 58,
+      "instrumented_process": {
+        "cpu_ms": 28285,
+        "elapsed_ms": 54775,
+        "cpu_percent_of_one_core": 51.6,
+        "pss_start_kib": 47295,
+        "pss_end_kib": 97091
+      },
+      "pass": true,
+      "elapsed_s": 104.15
+    },
+    {
+      "name": "reference-details",
+      "transcript": "reference-details.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 83,
+      "instrumented_process": {
+        "cpu_ms": 52276,
+        "elapsed_ms": 77165,
+        "cpu_percent_of_one_core": 67.7,
+        "pss_start_kib": 47452,
+        "pss_end_kib": 80074
+      },
+      "pass": true,
+      "elapsed_s": 106.25
+    },
+    {
+      "name": "compact-components",
+      "pass": false,
+      "error": "Command '['/workspace/.android-yaps-toolchain/sdk/platform-tools/adb', '-s', 'emulator-5556', 'shell', 'am', 'instrument', '-w', '-r', '-e', 'scope', 'components', 'org.vibeorg.yaps.test/org.vibeorg.yaps.LibraryChecks']' timed out after 209.99993626700052 seconds",
+      "focused_window_after_failure": "Window{2b39850 u0 org.vibeorg.yaps/org.vibeorg.yaps.MainActivity}",
+      "elapsed_s": 212.67
+    },
+    {
+      "name": "compact-details",
+      "pass": false,
+      "error": "details failed, see compact-details.txt",
+      "focused_window_after_failure": "Window{c9f6fd8 u0 com.android.settings/com.android.settings.Settings}",
+      "elapsed_s": 88.07
+    }
+  ],
+  "status": "partial",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+      "compared_with": "build/qa14/dist/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+      "compared_with": "build/qa14/dist/checks.apk"
+    }
+  ],
+  "error": "KeyboardInterrupt",
+  "reason": "Changed instrumentation after a timeout waiting for global UI idleness on compact components. Completed tests and the timeout are retained. Subsequent screen sizes and retry use the same APK in the responsive matrix."
+}

@@ -1,0 +1,82 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL details
+java.lang.AssertionError: Completed 64 checks
+Home is attached and accepts input
+Movie provider normalization, offline credits, episode sorting and release-date filtering passed
+movie detail route identifies movie:open-film-sintel
+movie detail heading displays Sintel
+movie save action is available
+movie primary action measured
+movie heading inside content width
+movie cover is center aligned and has the correct aspect class
+movie action labels fit horizontally
+movie primary and favorite actions have separate hit regions
+measured tap target save_button
+movie favorite tap changes persisted state
+measured tap target save_button
+movie favorite tap restores prior state
+movie synopsis scrolls below pinned controls
+movie toolbar title and bottom action remain pinned
+measured tap target Закрыть
+movie returns to same Home
+book detail route identifies book:open-tolstoy-prisoner
+book detail heading displays Кавказский пленник
+book save action is available
+book primary action measured
+book heading inside content width
+book cover is center aligned and has the correct aspect class
+book action labels fit horizontally
+book primary and favorite actions have separate hit regions
+measured tap target save_button
+book favorite tap changes persisted state
+measured tap target save_button
+book favorite tap restores prior state
+LTR book at 114 dp has a dark left spine and rounded right corners
+LTR book at 159 dp has a dark left spine and rounded right corners
+LTR book at 192 dp has a dark left spine and rounded right corners
+swiping left centers the square audio edition
+swiping right restores the text edition and its action
+measured tap target Назад
+book returns to same Home
+track detail route identifies track:open-macleod-outfoxing
+track detail heading displays Outfoxing the Fox
+track save action is available
+track primary action measured
+track heading inside content width
+track cover is center aligned and has the correct aspect class
+track action labels fit horizontally
+track primary and favorite actions have separate hit regions
+measured tap target save_button
+track favorite tap changes persisted state
+measured tap target save_button
+track favorite tap restores prior state
+measured tap target tab_books
+Books tab selected
+measured tap target tab_home
+returning to Home tab restores its detail
+measured tap target Назад
+track returns to same Home
+family film has year, cast, crew, and preview action
+cast shelf reaches the title edge with 24 dp of the next actor visible
+measured tap target cast credit
+actor opens from the correct movie
+nested actor exposes the tab bar and a filmography row
+measured tap target tab_music
+measured tap target tab_home
+returning to the tab restores its movie person stack
+measured tap target Иван Васильевич меняет профессию
+QA_FAILURE_FRAME=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-failed-details-14368951.png
+
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:112)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:84)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.AssertionError: timed out: filmography row opens a full-screen film above the actor
+	at org.vibeorg.yaps.UiRegressionChecks.await(UiRegressionChecks.java:1027)
+	at org.vibeorg.yaps.UiRegressionChecks.await(UiRegressionChecks.java:1018)
+	at org.vibeorg.yaps.UiRegressionChecks.checkFilmAndSeries(UiRegressionChecks.java:745)
+	at org.vibeorg.yaps.UiRegressionChecks.details(UiRegressionChecks.java:658)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:79)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

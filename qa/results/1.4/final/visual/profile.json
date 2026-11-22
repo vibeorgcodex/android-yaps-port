@@ -1,0 +1,180 @@
+{
+  "android_apk_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+  "ios": {
+    "file_sha256": "0c2d3084ffcb216ca899d7ec59a9feb3703660980b449d33ade99ee347a5fb01",
+    "size_px": [
+      1206,
+      2622
+    ],
+    "format": "JPEG",
+    "source_color": "sRGB assumed"
+  },
+  "android": {
+    "file_sha256": "9cc9e986244cc2a87564dec31277b74ed0fda0ffd97ca6883174f868a5806d5a",
+    "size_px": [
+      402,
+      874
+    ],
+    "format": "PNG",
+    "source_color": "sRGB assumed"
+  },
+  "viewport_dp": [
+    402,
+    874
+  ],
+  "glyph_contrast": {
+    "family_plus": {
+      "roi_pt": [
+        292,
+        288,
+        318,
+        314
+      ],
+      "ios_contrast_of_255": 77.32,
+      "android_contrast_of_255": 72.93,
+      "absolute_error": 4.39
+    },
+    "menu_chevron": {
+      "roi_pt": [
+        354,
+        655,
+        373,
+        680
+      ],
+      "ios_contrast_of_255": 91.76,
+      "android_contrast_of_255": 94.0,
+      "absolute_error": 2.24
+    }
+  },
+  "controls": {
+    "profile_back": {
+      "roi_pt": [
+        27,
+        71,
+        44,
+        93
+      ],
+      "dx_pt": -1,
+      "dy_pt": 0,
+      "correlation": 0.8474,
+      "within_4pt": true
+    },
+    "hero_avatar": {
+      "roi_pt": [
+        171,
+        96,
+        234,
+        159
+      ],
+      "dx_pt": -3,
+      "dy_pt": -1,
+      "correlation": 0.8123,
+      "within_4pt": true
+    },
+    "family_plus_top": {
+      "roi_pt": [
+        293,
+        288,
+        317,
+        314
+      ],
+      "dx_pt": 0,
+      "dy_pt": -1,
+      "correlation": 0.9486,
+      "within_4pt": true
+    },
+    "family_plus_left": {
+      "roi_pt": [
+        258,
+        353,
+        282,
+        379
+      ],
+      "dx_pt": 0,
+      "dy_pt": 0,
+      "correlation": 0.9018,
+      "within_4pt": true
+    },
+    "family_plus_right": {
+      "roi_pt": [
+        328,
+        353,
+        352,
+        379
+      ],
+      "dx_pt": 0,
+      "dy_pt": 0,
+      "correlation": 0.937,
+      "within_4pt": true
+    },
+    "quality_value": {
+      "roi_pt": [
+        28,
+        466,
+        116,
+        487
+      ],
+      "dx_pt": 0,
+      "dy_pt": 0,
+      "correlation": 0.8737,
+      "within_4pt": true
+    },
+    "progress_badge": {
+      "roi_pt": [
+        295,
+        576,
+        315,
+        595
+      ],
+      "dx_pt": 0,
+      "dy_pt": 0,
+      "correlation": 0.9241,
+      "within_4pt": true
+    }
+  },
+  "within_4pt": 7,
+  "sampled_glow_regions_pt": [
+    [
+      1,
+      3,
+      14,
+      62
+    ],
+    [
+      385,
+      3,
+      400,
+      62
+    ],
+    [
+      1,
+      115,
+      12,
+      212
+    ],
+    [
+      390,
+      115,
+      401,
+      212
+    ]
+  ],
+  "glow_rgb_mae_of_255": 1.03,
+  "ios_glow_rgb_mean": [
+    62.47,
+    26.38,
+    108.16
+  ],
+  "android_glow_rgb_mean": [
+    62.54,
+    26.37,
+    107.62
+  ],
+  "limits": {
+    "max_anchor_offset_pt": 4,
+    "min_edge_correlation": 0.55,
+    "max_glow_rgb_mae_of_255": 8,
+    "max_glyph_contrast_error_of_255": 20
+  },
+  "pass": true
+}

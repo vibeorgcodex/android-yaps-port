@@ -1,0 +1,148 @@
+{
+  "suites": [
+    "profile",
+    "import-ui",
+    "music-feed",
+    "design",
+    "material",
+    "public-votes",
+    "library",
+    "playback"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-profile",
+      "transcript": "reference-profile.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 6,
+      "instrumented_process": {
+        "cpu_ms": 2893,
+        "elapsed_ms": 8580,
+        "cpu_percent_of_one_core": 33.7,
+        "pss_start_kib": 52471,
+        "pss_end_kib": 57139
+      },
+      "pass": true,
+      "elapsed_s": 41.72
+    },
+    {
+      "name": "reference-import-ui",
+      "transcript": "reference-import-ui.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 4,
+      "instrumented_process": {
+        "cpu_ms": 61643,
+        "elapsed_ms": 92540,
+        "cpu_percent_of_one_core": 66.6,
+        "pss_start_kib": 52132,
+        "pss_end_kib": 104204
+      },
+      "pass": true,
+      "elapsed_s": 146.91
+    },
+    {
+      "name": "reference-music-feed",
+      "transcript": "reference-music-feed.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 12,
+      "instrumented_process": {
+        "cpu_ms": 17005,
+        "elapsed_ms": 27356,
+        "cpu_percent_of_one_core": 62.2,
+        "pss_start_kib": 52540,
+        "pss_end_kib": 86000
+      },
+      "pass": true,
+      "elapsed_s": 54.12
+    },
+    {
+      "name": "reference-design",
+      "pass": false,
+      "error": "design failed, see reference-design.txt",
+      "focused_window_after_failure": "Window{5d1c765 u0 com.android.settings/com.android.settings.Settings}",
+      "elapsed_s": 71.48
+    },
+    {
+      "name": "reference-material",
+      "transcript": "reference-material.txt",
+      "before_frame": "reference-material-before.png",
+      "after_frame": "reference-material-after.png",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 1344,
+        "elapsed_ms": 7058,
+        "cpu_percent_of_one_core": 19.0,
+        "pss_start_kib": 52245,
+        "pss_end_kib": 53185
+      },
+      "pass": true,
+      "elapsed_s": 45.04
+    },
+    {
+      "name": "reference-public-votes",
+      "transcript": "reference-public-votes.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 12432,
+        "elapsed_ms": 19080,
+        "cpu_percent_of_one_core": 65.2,
+        "pss_start_kib": 52294,
+        "pss_end_kib": 77411
+      },
+      "pass": true,
+      "elapsed_s": 45.32
+    },
+    {
+      "name": "reference-library",
+      "transcript": "reference-library.txt",
+      "pass": true,
+      "elapsed_s": 17.15
+    },
+    {
+      "name": "reference-playback",
+      "transcript": "reference-playback.txt",
+      "pass": true,
+      "elapsed_s": 117.44
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+      "compared_with": "build/qa14/dist/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+      "compared_with": "build/qa14/dist/checks.apk"
+    }
+  ]
+}

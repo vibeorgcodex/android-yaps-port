@@ -1,0 +1,15 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL material
+java.lang.AssertionError: Completed 1 checks
+Home is attached and accepts input
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:107)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:84)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+Caused by: java.lang.AssertionError: Frost did not follow artwork. RGB delta=150.0, stripe contrast=0.0
+	at org.vibeorg.yaps.ChromeMaterialChecks.sample(ChromeMaterialChecks.java:135)
+	at org.vibeorg.yaps.ChromeMaterialChecks.run(ChromeMaterialChecks.java:72)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:78)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

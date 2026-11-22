@@ -1,0 +1,21 @@
+{
+  "apk_sha256": "015d4cdd96246ccdf453f2676ec171dd36a4b845c234686fc57fdcc6d90e316d",
+  "viewport_dp": [
+    402,
+    874
+  ],
+  "collection_heading": {
+    "ios": {
+      "last_letter_x_pt": 135,
+      "first_chevron_x_pt": 146,
+      "gap_pt": 11
+    },
+    "android": {
+      "last_letter_x_pt": 133,
+      "first_chevron_x_pt": 372,
+      "gap_pt": 239
+    },
+    "tolerance_pt": 4,
+    "pass": false
+  }
+}

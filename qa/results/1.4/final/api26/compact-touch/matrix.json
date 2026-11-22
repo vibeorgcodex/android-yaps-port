@@ -1,0 +1,48 @@
+{
+  "suites": [
+    "details"
+  ],
+  "profiles": [
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "compact-details",
+      "transcript": "compact-details.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 83,
+      "instrumented_process": {
+        "cpu_ms": 43034,
+        "elapsed_ms": 71635,
+        "cpu_percent_of_one_core": 60.1,
+        "pss_start_kib": 44262,
+        "pss_end_kib": 72683
+      },
+      "pass": true,
+      "elapsed_s": 96.32
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+      "compared_with": "build/qa14/dist/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "d89ca7b95961b65b44f9a443cd149968e899a0902043241a5581f63289687b0a",
+      "compared_with": "build/qa14/dist/touch-checks.apk"
+    }
+  ]
+}

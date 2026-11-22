@@ -1,0 +1,12 @@
+INSTRUMENTATION_RESULT: stream=
+PASS design 3 checks; viewport_dp=402x874
+workload_cpu_ms=43457 elapsed_ms=47019 initial_pss_kib=62382 final_pss_kib=149356
+Home is attached and accepts input
+Home: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Music: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Cinema: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Books: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Collection: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Decoded album sleeves and portraits, verified visible artist avatar and frosted album badge, 6 mix albums; actual receipts «Добавили в «Моё»» and «Будем реже предлагать похожее», 800 ms fade, UI vsync samples=6, first sample to observed removal=849 ms, intermediate attached alpha=0.53335464
+
+INSTRUMENTATION_CODE: -1

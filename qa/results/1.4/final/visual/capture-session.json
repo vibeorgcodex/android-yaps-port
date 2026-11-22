@@ -1,0 +1,45 @@
+{
+  "serial": "emulator-5558",
+  "user": "0",
+  "installed_apk_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+  "radio_before": {
+    "wifi_on": "1",
+    "mobile_data": "1"
+  },
+  "original_artifacts": 6,
+  "original_files": 6,
+  "network_before": "Active default network: none",
+  "capture_exit": 0,
+  "manual_collection_touches": [
+    {
+      "target": "downloads",
+      "tap_px": [
+        210,
+        90
+      ],
+      "focus": "mCurrentFocus=Window{721957f u0 org.vibeorg.yaps/org.vibeorg.yaps.MainActivity}",
+      "selected_header": [
+        "Скачанное"
+      ],
+      "autodownload_title": true
+    },
+    {
+      "target": "favorites",
+      "tap_px": [
+        88,
+        90
+      ],
+      "focus": "mCurrentFocus=Window{721957f u0 org.vibeorg.yaps/org.vibeorg.yaps.MainActivity}",
+      "selected_header": [
+        "Любимое"
+      ],
+      "autodownload_title": false
+    }
+  ],
+  "captured_namespace_artifacts": 2,
+  "original_files_restored": true,
+  "radio_after": {
+    "wifi_on": "1",
+    "mobile_data": "1"
+  }
+}

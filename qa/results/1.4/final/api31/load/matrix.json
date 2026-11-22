@@ -1,0 +1,76 @@
+{
+  "suites": [
+    "load"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "18b0bdeb-d079-4c8d-bbf1-959d7e745497",
+        "hardware_sha256": "bc133b31de0c3abcfa5763d2b647f555594dcfc2c17c48cb91598addc55389c9",
+        "model": "Android SDK built for x86_64",
+        "sdk": "31",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone64_x86_64/emulator64_x86_64:12/SE1A.220826.006.A1/10064458:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "03a03cdfafb28264462c26ae635dc05d52c6b4b466a315e7891f1e0ab47603ae",
+        "apk_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0"
+      },
+      "cold_launch": {
+        "status": "timeout",
+        "am_start": "Starting: Intent { cmp=org.vibeorg.yaps/.MainActivity (has extras) }\nStatus: timeout\nLaunchState: UNKNOWN (-1)\nActivity: org.vibeorg.yaps/.MainActivity\nWaitTime: 13263\nComplete"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        57860,
+        106894,
+        102506
+      ],
+      "pss_end_growth_kib": 44646,
+      "pss_peak_kib": 106894,
+      "cpuinfo_observed_percent": [],
+      "frames": {
+        "rendered_total": 124,
+        "janky_platform_count": 124,
+        "sample_n": 106,
+        "median_ms": 208.36,
+        "p95_ms": 1375.88,
+        "max_ms": 3307.04,
+        "frames_over_100_ms": 100
+      },
+      "pass": true,
+      "elapsed_s": 269.84
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "31",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+      "compared_with": "build/qa14/dist/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+      "compared_with": "build/qa14/dist/checks.apk"
+    }
+  ]
+}

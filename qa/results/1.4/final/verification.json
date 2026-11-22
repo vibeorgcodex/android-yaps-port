@@ -1,0 +1,364 @@
+{
+  "apk_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+  "required_scenarios": 22,
+  "confirmed_scenarios": 22,
+  "unconfirmed": [],
+  "device_runs": {
+    "26": {
+      "compact-details": [
+        {
+          "matrix": "final/api26/compact-touch/matrix.json",
+          "checks_sha256": "d89ca7b95961b65b44f9a443cd149968e899a0902043241a5581f63289687b0a",
+          "pass": true,
+          "elapsed_s": 96.32,
+          "checks": 83,
+          "viewport_dp": [
+            320,
+            640
+          ],
+          "transcript": "final/api26/compact-touch/compact-details.txt"
+        },
+        {
+          "matrix": "final/api26/layout/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": false,
+          "elapsed_s": 88.07,
+          "error": "details failed, see compact-details.txt"
+        },
+        {
+          "matrix": "final/api26/responsive/matrix.json",
+          "checks_sha256": "6f5c0df473030669881e4d6b345b341b9d5f16dc1e8e02a7b70b0fd98d288882",
+          "pass": false,
+          "elapsed_s": 89.27,
+          "error": "details failed, see compact-details.txt"
+        }
+      ],
+      "reference-demo-enable": [
+        {
+          "matrix": "final/api26/layout/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 82.87,
+          "checks": 71,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/layout/reference-demo-enable.txt"
+        }
+      ],
+      "reference-demo-return": [
+        {
+          "matrix": "final/api26/layout/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 77.54,
+          "checks": 49,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/layout/reference-demo-return.txt"
+        }
+      ],
+      "reference-components": [
+        {
+          "matrix": "final/api26/layout/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 104.15,
+          "checks": 58,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/layout/reference-components.txt"
+        }
+      ],
+      "reference-details": [
+        {
+          "matrix": "final/api26/layout/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 106.25,
+          "checks": 83,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/layout/reference-details.txt"
+        }
+      ],
+      "compact-components": [
+        {
+          "matrix": "final/api26/layout/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": false,
+          "elapsed_s": 212.67,
+          "error": "Command '['/workspace/.android-yaps-toolchain/sdk/platform-tools/adb', '-s', 'emulator-5556', 'shell', 'am', 'instrument', '-w', '-r', '-e', 'scope', 'components', 'org.vibeorg.yaps.test/org.vibeorg.yaps.LibraryChecks']' timed out after 209.99993626700052 seconds"
+        },
+        {
+          "matrix": "final/api26/responsive/matrix.json",
+          "checks_sha256": "6f5c0df473030669881e4d6b345b341b9d5f16dc1e8e02a7b70b0fd98d288882",
+          "pass": true,
+          "elapsed_s": 69.43,
+          "checks": 57,
+          "viewport_dp": [
+            320,
+            640
+          ],
+          "transcript": "final/api26/responsive/compact-components.txt"
+        }
+      ],
+      "reference-load": [
+        {
+          "matrix": "final/api26/load-concurrent/matrix.json",
+          "checks_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+          "pass": true,
+          "elapsed_s": 169.52
+        },
+        {
+          "matrix": "final/api26/load-isolated/matrix.json",
+          "checks_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+          "pass": true,
+          "elapsed_s": 132.52
+        }
+      ],
+      "reference-profile": [
+        {
+          "matrix": "final/api26/main/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 41.72,
+          "checks": 6,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/main/reference-profile.txt"
+        }
+      ],
+      "reference-import-ui": [
+        {
+          "matrix": "final/api26/main/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 146.91,
+          "checks": 4,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/main/reference-import-ui.txt"
+        },
+        {
+          "matrix": "final/api26/recheck/matrix.json",
+          "checks_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+          "pass": true,
+          "elapsed_s": 88.91,
+          "checks": 4,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/recheck/reference-import-ui.txt"
+        }
+      ],
+      "reference-music-feed": [
+        {
+          "matrix": "final/api26/main/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 54.12,
+          "checks": 12,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/main/reference-music-feed.txt"
+        }
+      ],
+      "reference-design": [
+        {
+          "matrix": "final/api26/main/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": false,
+          "elapsed_s": 71.48,
+          "error": "design failed, see reference-design.txt"
+        },
+        {
+          "matrix": "final/api26/recheck/matrix.json",
+          "checks_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+          "pass": true,
+          "elapsed_s": 76.22,
+          "checks": 3,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/recheck/reference-design.txt"
+        }
+      ],
+      "reference-material": [
+        {
+          "matrix": "final/api26/main/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 45.04,
+          "checks": 2,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/main/reference-material.txt"
+        }
+      ],
+      "reference-public-votes": [
+        {
+          "matrix": "final/api26/main/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 45.32,
+          "checks": 2,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api26/main/reference-public-votes.txt"
+        }
+      ],
+      "reference-library": [
+        {
+          "matrix": "final/api26/main/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 17.15,
+          "transcript": "final/api26/main/reference-library.txt"
+        }
+      ],
+      "reference-playback": [
+        {
+          "matrix": "final/api26/main/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 117.44,
+          "transcript": "final/api26/main/reference-playback.txt"
+        }
+      ],
+      "tablet-components": [
+        {
+          "matrix": "final/api26/responsive/matrix.json",
+          "checks_sha256": "6f5c0df473030669881e4d6b345b341b9d5f16dc1e8e02a7b70b0fd98d288882",
+          "pass": true,
+          "elapsed_s": 68.85,
+          "checks": 57,
+          "viewport_dp": [
+            800,
+            1100
+          ],
+          "transcript": "final/api26/responsive/tablet-components.txt"
+        }
+      ],
+      "tablet-details": [
+        {
+          "matrix": "final/api26/responsive/matrix.json",
+          "checks_sha256": "6f5c0df473030669881e4d6b345b341b9d5f16dc1e8e02a7b70b0fd98d288882",
+          "pass": true,
+          "elapsed_s": 80.27,
+          "checks": 83,
+          "viewport_dp": [
+            800,
+            1100
+          ],
+          "transcript": "final/api26/responsive/tablet-details.txt"
+        }
+      ],
+      "landscape-components": [
+        {
+          "matrix": "final/api26/responsive/matrix.json",
+          "checks_sha256": "6f5c0df473030669881e4d6b345b341b9d5f16dc1e8e02a7b70b0fd98d288882",
+          "pass": true,
+          "elapsed_s": 72.01,
+          "checks": 57,
+          "viewport_dp": [
+            1024,
+            640
+          ],
+          "transcript": "final/api26/responsive/landscape-components.txt"
+        }
+      ],
+      "landscape-details": [
+        {
+          "matrix": "final/api26/responsive/matrix.json",
+          "checks_sha256": "6f5c0df473030669881e4d6b345b341b9d5f16dc1e8e02a7b70b0fd98d288882",
+          "pass": true,
+          "elapsed_s": 86.43,
+          "checks": 83,
+          "viewport_dp": [
+            1024,
+            640
+          ],
+          "transcript": "final/api26/responsive/landscape-details.txt"
+        }
+      ]
+    },
+    "31": {
+      "reference-material": [
+        {
+          "matrix": "final/api31/chrome/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 98.94,
+          "checks": 2,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api31/chrome/reference-material.txt"
+        }
+      ],
+      "reference-design": [
+        {
+          "matrix": "final/api31/chrome/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": false,
+          "elapsed_s": 100.64,
+          "error": "design failed, see reference-design.txt"
+        },
+        {
+          "matrix": "final/api31/isolated/matrix.json",
+          "checks_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+          "pass": true,
+          "elapsed_s": 76.69,
+          "checks": 3,
+          "viewport_dp": [
+            402,
+            874
+          ],
+          "transcript": "final/api31/isolated/reference-design.txt"
+        },
+        {
+          "matrix": "final/api31/recheck/matrix.json",
+          "checks_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+          "pass": false,
+          "elapsed_s": 94.28,
+          "error": "design failed, see reference-design.txt"
+        }
+      ],
+      "reference-load": [
+        {
+          "matrix": "final/api31/isolated/matrix.json",
+          "checks_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+          "pass": true,
+          "elapsed_s": 107.87
+        },
+        {
+          "matrix": "final/api31/load/matrix.json",
+          "checks_sha256": "4422df858ecb7faa55d63f3020368bf0cedacc774eb5fa4284a22f2650bfca88",
+          "pass": true,
+          "elapsed_s": 269.84
+        }
+      ]
+    }
+  }
+}

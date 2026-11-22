@@ -1,0 +1,130 @@
+{
+  "suites": [
+    "components",
+    "details"
+  ],
+  "profiles": [
+    "compact",
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": true,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "compact-components",
+      "transcript": "compact-components.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 57,
+      "instrumented_process": {
+        "cpu_ms": 25487,
+        "elapsed_ms": 46881,
+        "cpu_percent_of_one_core": 54.4,
+        "pss_start_kib": 44295,
+        "pss_end_kib": 77586
+      },
+      "pass": true,
+      "elapsed_s": 69.43
+    },
+    {
+      "name": "compact-details",
+      "pass": false,
+      "error": "details failed, see compact-details.txt",
+      "focused_window_after_failure": "Window{ffb2db2 u0 com.android.settings/com.android.settings.Settings}",
+      "elapsed_s": 89.27
+    },
+    {
+      "name": "tablet-components",
+      "transcript": "tablet-components.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 57,
+      "instrumented_process": {
+        "cpu_ms": 26463,
+        "elapsed_ms": 46072,
+        "cpu_percent_of_one_core": 57.4,
+        "pss_start_kib": 51122,
+        "pss_end_kib": 127186
+      },
+      "pass": true,
+      "elapsed_s": 68.85
+    },
+    {
+      "name": "tablet-details",
+      "transcript": "tablet-details.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 83,
+      "instrumented_process": {
+        "cpu_ms": 40265,
+        "elapsed_ms": 59655,
+        "cpu_percent_of_one_core": 67.5,
+        "pss_start_kib": 51243,
+        "pss_end_kib": 94143
+      },
+      "pass": true,
+      "elapsed_s": 80.27
+    },
+    {
+      "name": "landscape-components",
+      "transcript": "landscape-components.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 57,
+      "instrumented_process": {
+        "cpu_ms": 29584,
+        "elapsed_ms": 50000,
+        "cpu_percent_of_one_core": 59.2,
+        "pss_start_kib": 51274,
+        "pss_end_kib": 126222
+      },
+      "pass": true,
+      "elapsed_s": 72.01
+    },
+    {
+      "name": "landscape-details",
+      "transcript": "landscape-details.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 83,
+      "instrumented_process": {
+        "cpu_ms": 41482,
+        "elapsed_ms": 67651,
+        "cpu_percent_of_one_core": 61.3,
+        "pss_start_kib": 51771,
+        "pss_end_kib": 106717
+      },
+      "pass": true,
+      "elapsed_s": 86.43
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+      "compared_with": "build/qa14/dist/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "6f5c0df473030669881e4d6b345b341b9d5f16dc1e8e02a7b70b0fd98d288882",
+      "compared_with": "build/qa14/dist/layout-checks.apk"
+    }
+  ]
+}

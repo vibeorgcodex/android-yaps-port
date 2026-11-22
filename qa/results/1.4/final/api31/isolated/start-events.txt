@@ -1,0 +1,4 @@
+11-22 20:35:43.892   557   584 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=org.vibeorg.yaps/.MainActivity (has extras)} from uid 2000
+11-22 20:35:43.991   557   584 I wm_create_activity: [0,171552220,39,org.vibeorg.yaps/.MainActivity,NULL,NULL,NULL,268435456]
+11-22 20:36:02.437   557   587 I wm_activity_launch_time: [0,171552220,org.vibeorg.yaps/.MainActivity,17668]
+11-22 20:36:02.453   557   587 I ActivityTaskManager: Displayed org.vibeorg.yaps/.MainActivity: +17s668ms

@@ -1,0 +1,5 @@
+11-22 20:31:28.715 I/ActivityManager( 1615): Force stopping org.vibeorg.yaps appid=10065 user=0: from pid 26854
+11-22 20:31:32.122 I/ActivityManager( 1615): START u0 {flg=0x10000000 cmp=org.vibeorg.yaps/.MainActivity (has extras)} from uid 2000
+11-22 20:31:32.842 I/am_proc_start( 1615): [0,26865,10065,org.vibeorg.yaps,activity,org.vibeorg.yaps/.MainActivity]
+11-22 20:31:32.843 I/ActivityManager( 1615): Start proc 26865:org.vibeorg.yaps/u0a65 for activity org.vibeorg.yaps/.MainActivity
+11-22 20:31:44.452 I/am_activity_launch_time( 1615): [0,106111167,org.vibeorg.yaps/.MainActivity,11662,11662]

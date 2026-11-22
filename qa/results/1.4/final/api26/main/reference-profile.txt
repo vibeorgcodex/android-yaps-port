@@ -1,0 +1,11 @@
+INSTRUMENTATION_RESULT: stream=
+PASS profile 6 checks; viewport_dp=402x874
+workload_cpu_ms=2893 elapsed_ms=8580 initial_pss_kib=52471 final_pss_kib=57139
+Home is attached and accepts input
+measured tap target Профиль
+profile has opened
+profile backdrop starts above the safe area and the back button stays below it
+family widget keeps its 343:167 aspect and its three precisely placed invitation targets
+QA_PROFILE_FRAME=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa/profile-7852380135611653098.png
+
+INSTRUMENTATION_CODE: -1

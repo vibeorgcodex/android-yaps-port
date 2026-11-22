@@ -1,0 +1,36 @@
+{
+  "suites": [
+    "material"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-material",
+      "pass": false,
+      "error": "material failed, see reference-material.txt",
+      "elapsed_s": 168.28
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "31",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "a7469227b527fd36352b01d9d06810b49bd8e7fc5caed554d548aa8db22b1c5d",
+      "compared_with": "build/qa14/material31/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "0a9b88fe36027fa5f0a97eaad1f2b0225f0949ec9ef4f595eede41c8ad60d1f3",
+      "compared_with": "build/qa14/material31/checks.apk"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "suites": [
+    "design"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-design",
+      "pass": false,
+      "error": "design failed, see reference-design.txt",
+      "elapsed_s": 94.28
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "31",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+      "compared_with": "build/qa14/dist/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "f7833c6c47c9839043281ed7bc9e93f6aa021902e7ff8045517db13fc0e099ed",
+      "compared_with": "build/qa14/dist/final-checks.apk"
+    }
+  ]
+}

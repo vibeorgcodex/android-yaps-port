@@ -1,0 +1,19 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL design
+java.lang.AssertionError: Completed 2 checks
+Home is attached and accepts input
+Home: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Music: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Cinema: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Books: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+Collection: 2 shades at 0 / 180 / 0 px; opacity 0 / 1 / 0
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:112)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:84)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+Caused by: java.lang.AssertionError: No intermediate reaction alpha on an animation-enabled device: UI vsync samples=2, first sample to observed removal=1133 ms, intermediate attached alpha=null [1.0, 0.0]
+	at org.vibeorg.yaps.HomeFeedbackChecks.run(HomeFeedbackChecks.java:70)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:75)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

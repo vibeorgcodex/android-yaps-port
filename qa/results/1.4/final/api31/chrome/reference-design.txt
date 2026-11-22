@@ -1,0 +1,15 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL design
+java.lang.AssertionError: Completed 1 checks
+Home is attached and accepts input
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:112)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:84)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+Caused by: java.lang.AssertionError: Home: actual shade opacity [0.0, 0.0], expected 1.0
+	at org.vibeorg.yaps.ChromeScrollChecks.waitFor(ChromeScrollChecks.java:94)
+	at org.vibeorg.yaps.ChromeScrollChecks.run(ChromeScrollChecks.java:43)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:74)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

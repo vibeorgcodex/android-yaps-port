@@ -1,0 +1,955 @@
+{
+  "measured_utc": "2026-11-22T20:23:34+00:00",
+  "android_apk_sha256": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+  "android_api": "26",
+  "viewport_dp": [
+    402,
+    874
+  ],
+  "density_dpi": 160,
+  "source_archive": "ios-design-reference-2026-11-19",
+  "os_chrome_masked_pt": {
+    "top": 62,
+    "bottom": 30
+  },
+  "anchor_acceptance": {
+    "min_edge_correlation": 0.55,
+    "max_axis_offset_pt": 4
+  },
+  "screens": {
+    "home": {
+      "captured_utc": "2026-11-22T20:22:06+00:00",
+      "navigation": {
+        "from": "launcher",
+        "to": "tab_home"
+      },
+      "geometry_checks": 50,
+      "geometry_failures": {},
+      "anchors": {
+        "tab_glyph": {
+          "reference_box_pt": [
+            39,
+            788,
+            69,
+            818
+          ],
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.7073,
+          "pass": true
+        },
+        "avatar": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.88,
+          "pass": true
+        }
+      },
+      "pixels": {
+        "regions": {
+          "header": {
+            "ios_box_px": [
+              0,
+              186,
+              1206,
+              354
+            ],
+            "pixels": 202608,
+            "mean_absolute_rgb_delta": 6.708711732343573,
+            "percent_with_max_channel_delta_at_most_16": 88.69936034115139
+          },
+          "body": {
+            "ios_box_px": [
+              0,
+              354,
+              1206,
+              2142
+            ],
+            "pixels": 2156328,
+            "mean_absolute_rgb_delta": 8.545672086992331,
+            "percent_with_max_channel_delta_at_most_16": 89.86865634541684
+          },
+          "action_bar": {
+            "ios_box_px": [
+              0,
+              2142,
+              1206,
+              2322
+            ],
+            "pixels": 217080,
+            "mean_absolute_rgb_delta": 22.47856243473988,
+            "percent_with_max_channel_delta_at_most_16": 50.72553897180763
+          },
+          "tab_bar": {
+            "ios_box_px": [
+              0,
+              2346,
+              1206,
+              2532
+            ],
+            "pixels": 224316,
+            "mean_absolute_rgb_delta": 51.27822209145432,
+            "percent_with_max_channel_delta_at_most_16": 16.86148112484174
+          }
+        },
+        "ios_source": {
+          "file_sha256": "33e6eae0a9dee872c8a03414be3f6d326a121b83d067be7ee817824f29126f41",
+          "size_px": [
+            1206,
+            2622
+          ],
+          "format": "JPEG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_rotation_counterclockwise_degrees": 0,
+        "android_source": {
+          "file_sha256": "16e8ce7bf0438cb50402e5d0fdaf685e00b5d77835104791e713e909444dde2c",
+          "size_px": [
+            800,
+            1600
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_crop_px": [
+          0,
+          186,
+          1206,
+          2532
+        ],
+        "android_crop_px": [
+          32,
+          114,
+          768,
+          1545
+        ],
+        "android_resampled": true,
+        "width_px": 1206,
+        "height_px": 2346,
+        "pixels_compared": 2829276,
+        "pixels_different": 1978413,
+        "exact_match_percent": 30.07352411005501,
+        "pixels_with_max_channel_delta_at_most_percent": {
+          "2": 54.44060600662502,
+          "8": 69.8957613184433,
+          "16": 80.18464794526939
+        },
+        "mean_absolute_rgb_delta": 13.266324671046585,
+        "max_channel_delta": 255,
+        "difference_bounds_original_px": [
+          0,
+          186,
+          1206,
+          2532
+        ]
+      }
+    },
+    "music": {
+      "captured_utc": "2026-11-22T20:22:39+00:00",
+      "navigation": {
+        "from": "tab_home",
+        "tap_id": "tab_music",
+        "tap_px": [
+          127,
+          811
+        ]
+      },
+      "geometry_checks": 47,
+      "geometry_failures": {},
+      "anchors": {
+        "tab_glyph": {
+          "reference_box_pt": [
+            113,
+            788,
+            143,
+            818
+          ],
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.7402,
+          "pass": true
+        },
+        "avatar": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.8857,
+          "pass": true
+        }
+      },
+      "pixels": {
+        "regions": {
+          "header": {
+            "ios_box_px": [
+              0,
+              186,
+              1206,
+              354
+            ],
+            "pixels": 202608,
+            "mean_absolute_rgb_delta": 24.46022039274527,
+            "percent_with_max_channel_delta_at_most_16": 42.74510384585012
+          },
+          "body": {
+            "ios_box_px": [
+              0,
+              354,
+              1206,
+              2142
+            ],
+            "pixels": 2156328,
+            "mean_absolute_rgb_delta": 22.971803609345766,
+            "percent_with_max_channel_delta_at_most_16": 56.52372922857747
+          },
+          "action_bar": {
+            "ios_box_px": [
+              0,
+              2142,
+              1206,
+              2322
+            ],
+            "pixels": 217080,
+            "mean_absolute_rgb_delta": 12.765401388121122,
+            "percent_with_max_channel_delta_at_most_16": 82.93854800073706
+          },
+          "tab_bar": {
+            "ios_box_px": [
+              0,
+              2346,
+              1206,
+              2532
+            ],
+            "pixels": 224316,
+            "mean_absolute_rgb_delta": 6.112056206423081,
+            "percent_with_max_channel_delta_at_most_16": 89.40066691631449
+          }
+        },
+        "ios_source": {
+          "file_sha256": "b2cf11d97443a3b8e6aa4ad1b41ce3f7155770387a9db6f72fb1992c7316d915",
+          "size_px": [
+            1206,
+            2622
+          ],
+          "format": "JPEG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_rotation_counterclockwise_degrees": 0,
+        "android_source": {
+          "file_sha256": "64553d0b4756fcacd7b55c28276d1549428ee9019de6b9c6370f1a9f5752811a",
+          "size_px": [
+            800,
+            1600
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_crop_px": [
+          0,
+          186,
+          1206,
+          2532
+        ],
+        "android_crop_px": [
+          32,
+          114,
+          768,
+          1545
+        ],
+        "android_resampled": true,
+        "width_px": 1206,
+        "height_px": 2346,
+        "pixels_compared": 2829276,
+        "pixels_different": 2347684,
+        "exact_match_percent": 17.02173983732941,
+        "pixels_with_max_channel_delta_at_most_percent": {
+          "2": 35.5677565568011,
+          "8": 51.090950476376285,
+          "16": 60.61511849674616
+        },
+        "mean_absolute_rgb_delta": 20.735322982510954,
+        "max_channel_delta": 255,
+        "difference_bounds_original_px": [
+          0,
+          186,
+          1206,
+          2528
+        ]
+      }
+    },
+    "cinema": {
+      "captured_utc": "2026-11-22T20:23:05+00:00",
+      "navigation": {
+        "from": "tab_music",
+        "tap_id": "tab_cinema",
+        "tap_px": [
+          201,
+          811
+        ]
+      },
+      "geometry_checks": 48,
+      "geometry_failures": {},
+      "anchors": {
+        "tab_glyph": {
+          "reference_box_pt": [
+            186,
+            788,
+            216,
+            818
+          ],
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.6084,
+          "pass": true
+        },
+        "avatar": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.8856,
+          "pass": true
+        }
+      },
+      "pixels": {
+        "regions": {
+          "header": {
+            "ios_box_px": [
+              0,
+              186,
+              1206,
+              354
+            ],
+            "pixels": 202608,
+            "mean_absolute_rgb_delta": 24.37122588117613,
+            "percent_with_max_channel_delta_at_most_16": 43.84624496564795
+          },
+          "body": {
+            "ios_box_px": [
+              0,
+              354,
+              1206,
+              2142
+            ],
+            "pixels": 2156328,
+            "mean_absolute_rgb_delta": 28.63274433821447,
+            "percent_with_max_channel_delta_at_most_16": 54.794122230013244
+          },
+          "action_bar": {
+            "ios_box_px": [
+              0,
+              2142,
+              1206,
+              2322
+            ],
+            "pixels": 217080,
+            "mean_absolute_rgb_delta": 28.806220441004854,
+            "percent_with_max_channel_delta_at_most_16": 17.511055831951353
+          },
+          "tab_bar": {
+            "ios_box_px": [
+              0,
+              2346,
+              1206,
+              2532
+            ],
+            "pixels": 224316,
+            "mean_absolute_rgb_delta": 42.404011899879336,
+            "percent_with_max_channel_delta_at_most_16": 35.14684641309581
+          }
+        },
+        "ios_source": {
+          "file_sha256": "3f1a9a18d385ae5cc51a54ed72b73b113969523ffbf9acc74c32144ed1537fd2",
+          "size_px": [
+            1206,
+            2622
+          ],
+          "format": "JPEG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_rotation_counterclockwise_degrees": 0,
+        "android_source": {
+          "file_sha256": "2095f15892158bf9eda2b03c5b6b8f9450db7366793aa06888553d733c440e00",
+          "size_px": [
+            800,
+            1600
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_crop_px": [
+          0,
+          186,
+          1206,
+          2532
+        ],
+        "android_crop_px": [
+          32,
+          114,
+          768,
+          1545
+        ],
+        "android_resampled": true,
+        "width_px": 1206,
+        "height_px": 2346,
+        "pixels_compared": 2829276,
+        "pixels_different": 2499270,
+        "exact_match_percent": 11.663973398141433,
+        "pixels_with_max_channel_delta_at_most_percent": {
+          "2": 19.515169251780314,
+          "8": 33.02184021636631,
+          "16": 49.13129719405247
+        },
+        "mean_absolute_rgb_delta": 29.68991654873308,
+        "max_channel_delta": 255,
+        "difference_bounds_original_px": [
+          0,
+          186,
+          1206,
+          2532
+        ]
+      }
+    },
+    "books": {
+      "captured_utc": "2026-11-22T20:23:15+00:00",
+      "navigation": {
+        "from": "tab_cinema",
+        "tap_id": "tab_books",
+        "tap_px": [
+          274,
+          811
+        ]
+      },
+      "geometry_checks": 48,
+      "geometry_failures": {},
+      "anchors": {
+        "tab_glyph": {
+          "reference_box_pt": [
+            259,
+            788,
+            289,
+            818
+          ],
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.6516,
+          "pass": true
+        },
+        "avatar": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.893,
+          "pass": true
+        }
+      },
+      "pixels": {
+        "regions": {
+          "header": {
+            "ios_box_px": [
+              0,
+              186,
+              1206,
+              354
+            ],
+            "pixels": 202608,
+            "mean_absolute_rgb_delta": 23.784850548843085,
+            "percent_with_max_channel_delta_at_most_16": 79.31226802495459
+          },
+          "body": {
+            "ios_box_px": [
+              0,
+              354,
+              1206,
+              2142
+            ],
+            "pixels": 2156328,
+            "mean_absolute_rgb_delta": 21.41431142819336,
+            "percent_with_max_channel_delta_at_most_16": 71.61651659673296
+          },
+          "action_bar": {
+            "ios_box_px": [
+              0,
+              2142,
+              1206,
+              2322
+            ],
+            "pixels": 217080,
+            "mean_absolute_rgb_delta": 25.959434309931822,
+            "percent_with_max_channel_delta_at_most_16": 40.14787175234937
+          },
+          "tab_bar": {
+            "ios_box_px": [
+              0,
+              2346,
+              1206,
+              2532
+            ],
+            "pixels": 224316,
+            "mean_absolute_rgb_delta": 67.74817222133062,
+            "percent_with_max_channel_delta_at_most_16": 10.108953440681896
+          }
+        },
+        "ios_source": {
+          "file_sha256": "795c8a772b21a9a7eefc596b871e88450defbba8ff3fdacf636ecb83d95a7120",
+          "size_px": [
+            1206,
+            2622
+          ],
+          "format": "JPEG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_rotation_counterclockwise_degrees": 0,
+        "android_source": {
+          "file_sha256": "51d9fecb70f2a3e522dec42f9d1115d824f317814cbca95d27b17ea901cf3c1b",
+          "size_px": [
+            800,
+            1600
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_crop_px": [
+          0,
+          186,
+          1206,
+          2532
+        ],
+        "android_crop_px": [
+          32,
+          114,
+          768,
+          1545
+        ],
+        "android_resampled": true,
+        "width_px": 1206,
+        "height_px": 2346,
+        "pixels_compared": 2829276,
+        "pixels_different": 2587951,
+        "exact_match_percent": 8.529567281523612,
+        "pixels_with_max_channel_delta_at_most_percent": {
+          "2": 22.41166998200246,
+          "8": 42.96017779813634,
+          "16": 64.27474732051591
+        },
+        "mean_absolute_rgb_delta": 25.951748904431145,
+        "max_channel_delta": 255,
+        "difference_bounds_original_px": [
+          0,
+          186,
+          1206,
+          2532
+        ]
+      }
+    },
+    "collection": {
+      "captured_utc": "2026-11-22T20:23:30+00:00",
+      "navigation": {
+        "from": "tab_books",
+        "tap_id": "tab_collection",
+        "tap_px": [
+          356,
+          811
+        ]
+      },
+      "geometry_checks": 41,
+      "geometry_failures": {},
+      "anchors": {
+        "tab_glyph": {
+          "reference_box_pt": [
+            333,
+            788,
+            363,
+            818
+          ],
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.5584,
+          "pass": true
+        },
+        "avatar": {
+          "reference_box_pt": [
+            343,
+            71,
+            380,
+            107
+          ],
+          "dx_pt": -1,
+          "dy_pt": 0,
+          "correlation": 0.88,
+          "pass": true
+        }
+      },
+      "pixels": {
+        "regions": {
+          "header": {
+            "ios_box_px": [
+              0,
+              186,
+              1206,
+              354
+            ],
+            "pixels": 202608,
+            "mean_absolute_rgb_delta": 19.343584656084655,
+            "percent_with_max_channel_delta_at_most_16": 80.42130616757483
+          },
+          "body": {
+            "ios_box_px": [
+              0,
+              354,
+              1206,
+              2142
+            ],
+            "pixels": 2156328,
+            "mean_absolute_rgb_delta": 29.79724374028441,
+            "percent_with_max_channel_delta_at_most_16": 62.060641980255326
+          },
+          "action_bar": {
+            "ios_box_px": [
+              0,
+              2142,
+              1206,
+              2322
+            ],
+            "pixels": 217080,
+            "mean_absolute_rgb_delta": 18.057484184018183,
+            "percent_with_max_channel_delta_at_most_16": 73.4116454763221
+          },
+          "tab_bar": {
+            "ios_box_px": [
+              0,
+              2346,
+              1206,
+              2532
+            ],
+            "pixels": 224316,
+            "mean_absolute_rgb_delta": 18.975223940036972,
+            "percent_with_max_channel_delta_at_most_16": 77.82592414272722
+          }
+        },
+        "ios_source": {
+          "file_sha256": "b6a54ee3902a83685891d893d72804ab2f7eea3488248fd42b75e2f0615c8a65",
+          "size_px": [
+            1206,
+            2622
+          ],
+          "format": "JPEG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_rotation_counterclockwise_degrees": 0,
+        "android_source": {
+          "file_sha256": "bf1bddcae51936696055465a1d8078162ec051f7ce86c172c30f94f0be8cb464",
+          "size_px": [
+            800,
+            1600
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_crop_px": [
+          0,
+          186,
+          1206,
+          2532
+        ],
+        "android_crop_px": [
+          32,
+          114,
+          768,
+          1545
+        ],
+        "android_resampled": true,
+        "width_px": 1206,
+        "height_px": 2346,
+        "pixels_compared": 2829276,
+        "pixels_different": 1495746,
+        "exact_match_percent": 47.13325953353437,
+        "pixels_with_max_channel_delta_at_most_percent": {
+          "2": 54.01615112841589,
+          "8": 61.05763453265076,
+          "16": 65.83359134987184
+        },
+        "mean_absolute_rgb_delta": 27.018751793745114,
+        "max_channel_delta": 255,
+        "difference_bounds_original_px": [
+          0,
+          191,
+          1206,
+          2532
+        ]
+      },
+      "tracks_heading_chevron": {
+        "ios_reference_gap_pt": 11,
+        "tolerance_pt": 4,
+        "android": {
+          "last_letter_x_pt": 133,
+          "first_chevron_x_pt": 143,
+          "gap_pt": 10
+        },
+        "pass": true,
+        "ios": {
+          "last_letter_x_pt": 135,
+          "first_chevron_x_pt": 146,
+          "gap_pt": 11
+        }
+      }
+    }
+  },
+  "recorded_promo_frames": {
+    "cinema": {
+      "recording_sha256": "0607d1fba486eca0b9744b36e9202b5d5f92c421bae8459f877b325385e5f0e7",
+      "match": {
+        "recording": "06-kinopoisk-promo-carousel.mp4",
+        "sampling_fps": 5,
+        "samples": 38,
+        "matching_states": [
+          {
+            "time_s": 7.0,
+            "roi_rgb_mae": 1.888
+          },
+          {
+            "time_s": 1.2,
+            "roi_rgb_mae": 2.158
+          }
+        ],
+        "maximum_rgb_mae": 8,
+        "pass": true
+      },
+      "initial_promo_frame": {
+        "regions": {
+          "header": {
+            "ios_box_px": [
+              0,
+              62,
+              402,
+              118
+            ],
+            "pixels": 22512,
+            "mean_absolute_rgb_delta": 24.21923122482824,
+            "percent_with_max_channel_delta_at_most_16": 36.824804548685144
+          },
+          "body": {
+            "ios_box_px": [
+              0,
+              118,
+              402,
+              714
+            ],
+            "pixels": 239592,
+            "mean_absolute_rgb_delta": 30.476501719589965,
+            "percent_with_max_channel_delta_at_most_16": 50.51796387191559
+          },
+          "action_bar": {
+            "ios_box_px": [
+              0,
+              714,
+              402,
+              774
+            ],
+            "pixels": 24120,
+            "mean_absolute_rgb_delta": 31.58206191265893,
+            "percent_with_max_channel_delta_at_most_16": 17.09369817578773
+          },
+          "tab_bar": {
+            "ios_box_px": [
+              0,
+              782,
+              402,
+              844
+            ],
+            "pixels": 24924,
+            "mean_absolute_rgb_delta": 41.461482908040445,
+            "percent_with_max_channel_delta_at_most_16": 36.31038356604076
+          }
+        },
+        "ios_source": {
+          "file_sha256": "11e34341c3e12ebc18d70709375656dc211d01999b09c3fffc9eb1cfc142bb0c",
+          "size_px": [
+            402,
+            874
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_rotation_counterclockwise_degrees": 0,
+        "android_source": {
+          "file_sha256": "2095f15892158bf9eda2b03c5b6b8f9450db7366793aa06888553d733c440e00",
+          "size_px": [
+            800,
+            1600
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_crop_px": [
+          0,
+          62,
+          402,
+          844
+        ],
+        "android_crop_px": [
+          32,
+          114,
+          768,
+          1545
+        ],
+        "android_resampled": true,
+        "width_px": 402,
+        "height_px": 782,
+        "pixels_compared": 314364,
+        "pixels_different": 276940,
+        "exact_match_percent": 11.904671018309985,
+        "pixels_with_max_channel_delta_at_most_percent": {
+          "2": 16.47326029698057,
+          "8": 28.176890483643167,
+          "16": 45.446679645252004
+        },
+        "mean_absolute_rgb_delta": 31.216178273169533,
+        "max_channel_delta": 255,
+        "difference_bounds_original_px": [
+          0,
+          62,
+          402,
+          844
+        ]
+      }
+    },
+    "books": {
+      "recording_sha256": "981086c58742b922eb2261524958785cca574ec4414dc3b139a1865a606dec1b",
+      "match": {
+        "recording": "07-books-promo-carousel.mp4",
+        "sampling_fps": 5,
+        "samples": 32,
+        "matching_states": [
+          {
+            "time_s": 3.2,
+            "roi_rgb_mae": 2.237
+          },
+          {
+            "time_s": 5.2,
+            "roi_rgb_mae": 1.421
+          }
+        ],
+        "maximum_rgb_mae": 8,
+        "pass": true
+      },
+      "initial_promo_frame": {
+        "regions": {
+          "header": {
+            "ios_box_px": [
+              0,
+              62,
+              402,
+              118
+            ],
+            "pixels": 22512,
+            "mean_absolute_rgb_delta": 25.832667022032695,
+            "percent_with_max_channel_delta_at_most_16": 40.32515991471215
+          },
+          "body": {
+            "ios_box_px": [
+              0,
+              118,
+              402,
+              714
+            ],
+            "pixels": 239592,
+            "mean_absolute_rgb_delta": 39.236477010918556,
+            "percent_with_max_channel_delta_at_most_16": 31.380430064442887
+          },
+          "action_bar": {
+            "ios_box_px": [
+              0,
+              714,
+              402,
+              774
+            ],
+            "pixels": 24120,
+            "mean_absolute_rgb_delta": 35.81699834162521,
+            "percent_with_max_channel_delta_at_most_16": 28.548922056384743
+          },
+          "tab_bar": {
+            "ios_box_px": [
+              0,
+              782,
+              402,
+              844
+            ],
+            "pixels": 24924,
+            "mean_absolute_rgb_delta": 68.09054191408549,
+            "percent_with_max_channel_delta_at_most_16": 11.013480982185845
+          }
+        },
+        "ios_source": {
+          "file_sha256": "a551ac1aed9806d0065dcef4ce652416a28767cb6613858496e72e12824e19ce",
+          "size_px": [
+            402,
+            874
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_rotation_counterclockwise_degrees": 0,
+        "android_source": {
+          "file_sha256": "51d9fecb70f2a3e522dec42f9d1115d824f317814cbca95d27b17ea901cf3c1b",
+          "size_px": [
+            800,
+            1600
+          ],
+          "format": "PNG",
+          "source_color": "sRGB assumed"
+        },
+        "ios_crop_px": [
+          0,
+          62,
+          402,
+          844
+        ],
+        "android_crop_px": [
+          32,
+          114,
+          768,
+          1545
+        ],
+        "android_resampled": true,
+        "width_px": 402,
+        "height_px": 782,
+        "pixels_compared": 314364,
+        "pixels_different": 289513,
+        "exact_match_percent": 7.905167258337468,
+        "pixels_with_max_channel_delta_at_most_percent": {
+          "2": 10.208229949994275,
+          "8": 19.239798450204223,
+          "16": 30.00757084144495
+        },
+        "mean_absolute_rgb_delta": 40.47396860539587,
+        "max_channel_delta": 255,
+        "difference_bounds_original_px": [
+          0,
+          62,
+          402,
+          844
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+INSTRUMENTATION_RESULT: stream=
+PASS music-feed 12 checks; viewport_dp=402x874
+workload_cpu_ms=17005 elapsed_ms=27356 initial_pss_kib=52540 final_pss_kib=86000
+Home is attached and accepts input
+four artist recommendations
+artist row contains more than one viewport
+24 dp of next related item visible: 24px
+full animated artist shader fits 80x80px
+actual shader view has transparent corners and changing alpha 0.2403125 peak=131 bright=1153 scale=true visible=true Rect(16, 576 - 96, 656)
+composited artist glow changes across window frames: 0.19109375
+Play starts the artist mix while its card is still displayed
+recent history updates to Retro Soundtrack
+Pause preserves the mix and its history
+recent track persists after reopening the library
+Card opens the artist detail for Аквариум
+
+INSTRUMENTATION_CODE: -1
