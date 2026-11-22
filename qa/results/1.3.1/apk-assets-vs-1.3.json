@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "before_apk_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+  "after_apk_sha256": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e",
+  "before_asset_count": 379,
+  "after_asset_count": 379,
+  "before_inventory_sha256": "4f1bc990a34ca8d51efa73dd46df73e59ab3af5253f0352ca61b6ac2f606d894",
+  "after_inventory_sha256": "4f1bc990a34ca8d51efa73dd46df73e59ab3af5253f0352ca61b6ac2f606d894",
+  "identical_entries": 379,
+  "differences": {}
+}

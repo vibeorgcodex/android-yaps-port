@@ -271,7 +271,16 @@ python3 qa/check-status-backdrop.py "$IOS_REFERENCE_ARCHIVE" --android build/rep
 Для обновления поверх уже установленного приложения должны совпадать пакет и сертификат, а номер сборки должен увеличиваться. Команда сверяет метаданные Android, подпись v2, выравнивание ZIP и каждый ресурс APK с его файлом в репозитории. Для M4A и MP4 дополнительно проверяется прямой доступ по смещению.
 
 ```sh
-python3 qa/verify-release.py distribution/ProtoPlus-Android-1.3.apk \
-  --previous distribution/ProtoPlus-Android-1.2.1.apk \
-  --tools "$ANDROID_HOME/build-tools/36.0.0" --output qa/results/1.3/apk.json
+python3 qa/verify-release.py distribution/ProtoPlus-Android-1.3.1.apk \
+  --previous distribution/ProtoPlus-Android-1.3.apk \
+  --tools "$ANDROID_HOME/build-tools/36.0.0" --output qa/results/1.3.1/apk.json
+```
+
+### Публичные оценки Кинопоиска
+
+На установленном выпуске и его тестовом APK выполните команду ниже. Сценарий использует отдельное пустое хранилище и локальные ответы формата Kinopoisk Unofficial. Он проверяет ссылку на профиль, загрузку двух страниц, максимум 1500 результатов, личную оценку 1–10, ошибки доступа и квоты, отмену и повтор с подтверждением. Живой запрос требует добровольно указанного публичного профиля и собственного ключа провайдера.
+
+```sh
+python3 qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk \
+  --profiles reference --suites public-votes --output evidence/public-votes
 ```
