@@ -1,0 +1,198 @@
+package org.vibeorg.yaps;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+
+/** Metadata and independently available editions of one work. All provider calls run off the UI thread. */
+final class BookVersions {
+    static final class Print {
+        final Catalog.Item item;
+        final String publisher, published, maturity;
+        final int pages;
+        final List<String> categories = new ArrayList<>();
+
+        Print(Catalog.Item item, JSONObject info) {
+            this.item = item;
+            publisher = info.optString("publisher");
+            published = info.optString("publishedDate");
+            maturity = "MATURE".equals(info.optString("maturityRating")) ? "Для взрослых" : "";
+            pages = Math.max(0, info.optInt("pageCount"));
+            JSONArray values = info.optJSONArray("categories");
+            if (values != null) {
+                for (int i = 0; i < values.length(); i++) {
+                    String label = values.optString(i).trim();
+                    if (!label.isEmpty() && !categories.contains(label)) categories.add(label);
+                }
+            }
+        }
+    }
+
+    static final class Audio {
+        final Catalog.Item album;
+        final List<Catalog.Item> chapters;
+        final String label;
+        final int duration;
+
+        Audio(Catalog.Item album, List<Catalog.Item> chapters, JSONObject details) {
+            this.album = album;
+            this.chapters = new ArrayList<>();
+            int seconds = 0;
+            for (Catalog.Item chapter : chapters) {
+                if (!"track".equals(chapter.type) || (chapter.media.isEmpty() && !chapter.id.matches("track-[0-9]+"))) continue;
+                this.chapters.add(chapter);
+                seconds += chapter.duration;
+            }
+            label = details.optString("label");
+            int albumDuration = album == null ? 0 : album.duration;
+            duration = details.optInt("duration") > 0 ? details.optInt("duration") : Math.max(seconds, albumDuration);
+        }
+
+        boolean playable() {
+            return !chapters.isEmpty() || (album != null && !album.media.isEmpty());
+        }
+    }
+
+    static Print print(Catalog catalog, Catalog.Item item) {
+        JSONObject info = null;
+        try {
+            info = catalog.bookVolume(item).optJSONObject("volumeInfo");
+        } catch (IOException | JSONException ignored) {
+            // The bundled edition stays readable without Google Books.
+        }
+        Catalog.Item detailed = info == null ? item : catalog.details(item);
+        return new Print(detailed, info == null ? new JSONObject() : info);
+    }
+
+    static String surname(String authors) {
+        String[] words = Catalog.normalize(authors.split(",", 2)[0]).split(" ");
+        String name = words[words.length - 1];
+        return name.length() > 1 ? name : "";
+    }
+
+    static String coreTitle(String title) {
+        return Catalog.normalize(title.split(":", 2)[0]);
+    }
+
+    static String audioQuery(Catalog.Item book) {
+        String author = surname(book.subtitle);
+        String title = coreTitle(book.title);
+        return author.isEmpty() || title.isEmpty() ? "" : title + " " + author;
+    }
+
+    private static boolean containsWords(String text, String words) {
+        return !words.isEmpty() && (" " + Catalog.normalize(text) + " ").contains(" " + words + " ");
+    }
+
+    static Catalog.Item matchAudio(Catalog.Item book, List<Catalog.Item> candidates) {
+        String title = coreTitle(book.title);
+        String author = surname(book.subtitle);
+        int best = 0;
+        Catalog.Item match = null;
+        for (Catalog.Item candidate : candidates) {
+            if (!containsWords(candidate.title, title)) continue;
+            boolean authorIsArtist = containsWords(candidate.subtitle, author);
+            if (!authorIsArtist && !containsWords(candidate.title, author)) continue;
+            int score = (authorIsArtist ? 2 : 0) + (Catalog.normalize(candidate.title).equals(title) ? 2 : 1);
+            if (score > best) {
+                best = score;
+                match = candidate;
+            }
+        }
+        return match;
+    }
+
+    static Audio localAudio(Catalog catalog, Catalog.Item book) {
+        Catalog.Item album = null;
+        for (Catalog.Item candidate : catalog.local()) {
+            if ("audiobook".equals(candidate.type) && candidate.relatedId.equals(book.id) && !candidate.media.isEmpty()) {
+                album = candidate;
+                break;
+            }
+        }
+        return new Audio(album, catalog.bundledChildren(book), new JSONObject());
+    }
+
+    static Audio audio(Catalog catalog, Catalog.Item book) {
+        Audio bundled = localAudio(catalog, book);
+        if (bundled.playable()) return bundled;
+        try {
+            Catalog.Item match = matchAudio(book, catalog.audioBookSearch(audioQuery(book), 10));
+            if (match == null) return bundled;
+            JSONObject details;
+            try {
+                details = catalog.audioBookAlbum(match);
+            } catch (IOException | JSONException unavailable) {
+                details = new JSONObject();
+            }
+            return new Audio(match, catalog.children(match), details);
+        } catch (IOException | JSONException unavailable) {
+            return bundled;
+        }
+    }
+
+    static List<Catalog.Item> audioRelated(Catalog catalog, Catalog.Item book, Catalog.Item album) {
+        String author = surname(book.subtitle);
+        if (author.isEmpty()) return Collections.emptyList();
+        LinkedHashMap<String, Catalog.Item> matches = new LinkedHashMap<>();
+        for (Catalog.Item candidate : catalog.local()) {
+            if (!"audiobook".equals(candidate.type) || candidate.relatedId.equals(book.id)
+                    || !containsWords(candidate.subtitle, author)) continue;
+            matches.put(candidate.key(), candidate);
+        }
+        try {
+            for (Catalog.Item candidate : catalog.audioBookSearch(book.subtitle.split(",", 2)[0], 25)) {
+                if (album != null && candidate.key().equals(album.key())) continue;
+                if (!containsWords(candidate.title, author) && !containsWords(candidate.subtitle, author)) continue;
+                if (!containsWords(candidate.title, coreTitle(book.title))) matches.putIfAbsent(candidate.key(), candidate);
+                if (matches.size() >= 10) break;
+            }
+        } catch (IOException | JSONException unavailable) {
+            // Other downloaded readings remain available.
+        }
+        return new ArrayList<>(matches.values());
+    }
+
+    static List<Catalog.Item> localShelf(Catalog catalog, Catalog.Item book, boolean editions) {
+        return selectBooks(catalog.local(), book, editions);
+    }
+
+    static List<Catalog.Item> printShelf(Catalog catalog, Catalog.Item book, boolean editions) {
+        List<Catalog.Item> rows = new ArrayList<>(catalog.local());
+        if (!audioQuery(book).isEmpty()) {
+            if (editions) {
+                try {
+                    rows.addAll(catalog.findBookEditions(audioQuery(book)));
+                } catch (IOException | JSONException ignored) {
+                    // Use editions present in the installed catalog.
+                }
+            } else {
+                rows.addAll(catalog.related(book));
+            }
+        }
+        return selectBooks(rows, book, editions);
+    }
+
+    static List<Catalog.Item> selectBooks(List<Catalog.Item> rows, Catalog.Item book, boolean editions) {
+        String author = surname(book.subtitle);
+        String title = coreTitle(book.title);
+        LinkedHashMap<String, Catalog.Item> matches = new LinkedHashMap<>();
+        for (Catalog.Item candidate : rows) {
+            if (!"book".equals(candidate.type) || candidate.id.equals(book.id)
+                    || !containsWords(candidate.subtitle, author)) continue;
+            if (containsWords(candidate.title, title) != editions) continue;
+            String key = editions ? candidate.id : coreTitle(candidate.title);
+            matches.putIfAbsent(key, candidate);
+            if (matches.size() == 10) break;
+        }
+        return new ArrayList<>(matches.values());
+    }
+
+    private BookVersions() {}
+}

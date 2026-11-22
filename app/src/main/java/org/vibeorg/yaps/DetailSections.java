@@ -4,6 +4,7 @@ import android.graphics.Color;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -12,6 +13,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** The numbered album track list and horizontal editorial shelves on entity screens. */
 final class DetailSections {
@@ -62,32 +64,66 @@ final class DetailSections {
             shelves.computeIfAbsent(label, ignored -> new ArrayList<>()).add(entry);
         }
         for (String label : shelves.keySet()) {
-            TextView heading = ui.headline(label, 24, Color.WHITE);
-            heading.setPadding(0, ui.dp(24), 0, ui.dp(12));
-            if (android.os.Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
-            content.addView(heading);
-            HorizontalScrollView scroll = ui.horizontalScroll();
-            LinearLayout row = ui.row();
-            row.setGravity(Gravity.TOP);
-            scroll.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
-            content.addView(scroll);
-            float density = host.getResources().getDisplayMetrics().density;
             int viewport = content.getWidth() > 0 ? content.getWidth()
                     : host.getResources().getDisplayMetrics().widthPixels;
-            int width = Math.round(Math.max(104, Math.min(220, viewport / density / 3)));
-            for (Catalog.Item entry : shelves.get(label)) {
-                int height = IosShelfUi.poster(entry) ? Math.round(width * 1.5f) : width;
-                LinearLayout card = ui.column();
-                card.addView(ui.artwork(entry, width, height), new LinearLayout.LayoutParams(-1, ui.dp(height)));
-                TextView title = caption(card, entry.title, Color.WHITE, 2);
-                title.setPadding(0, ui.dp(6), 0, 0);
-                if (!entry.subtitle.isEmpty()) caption(card, entry.subtitle, IosShelfUi.SUBTITLE, 1);
-                card.setOnClickListener(v -> host.open(entry));
-                LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(ui.dp(width), -2);
-                frame.rightMargin = ui.dp(8);
-                row.addView(card, frame);
-            }
+            int width = Math.round(Math.max(104, Math.min(220, viewport /
+                    host.getResources().getDisplayMetrics().density / 3)));
+            shelf(content, label, shelves.get(label), width, false, host::open);
         }
+    }
+
+    HorizontalScrollView shelf(LinearLayout content, String label, List<Catalog.Item> entries,
+                               int width, boolean portraits, Consumer<Catalog.Item> open) {
+        heading(content, label);
+        HorizontalScrollView scroll = ui.horizontalScroll();
+        LinearLayout strip = ui.row();
+        strip.setGravity(Gravity.TOP);
+        scroll.addView(strip, new HorizontalScrollView.LayoutParams(-2, -2));
+        content.addView(scroll);
+        for (Catalog.Item entry : entries) {
+            int height = portraits || IosShelfUi.poster(entry) ? Math.round(width * 1.5f) : width;
+            LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(ui.dp(width), -2);
+            frame.rightMargin = ui.dp(8);
+            strip.addView(card(entry, width, height, portraits, open), frame);
+        }
+        return scroll;
+    }
+
+    void heading(LinearLayout content, String name) {
+        heading(content, name, null);
+    }
+
+    void heading(LinearLayout content, String name, Runnable action) {
+        int before = content.getChildCount();
+        ui.heading(content, name, action, 24, 12);
+        ViewGroup row = (ViewGroup) content.getChildAt(before);
+        // DetailSections already has its 16 dp outer inset.
+        row.setPadding(0, row.getPaddingTop(), 0, row.getPaddingBottom());
+        if (android.os.Build.VERSION.SDK_INT >= 28) row.getChildAt(0).setAccessibilityHeading(true);
+    }
+
+    LinearLayout card(Catalog.Item entry, int width, int height, boolean portrait, Consumer<Catalog.Item> open) {
+        LinearLayout card = ui.column();
+        View art = portrait ? host.art(entry, 8) : ui.artwork(entry, width, height);
+        if (portrait && entry.image.isEmpty()) {
+            TextView initials = ui.headline(initials(entry.title), 26, IosShelfUi.SUBTITLE);
+            initials.setGravity(Gravity.CENTER);
+            initials.setBackground(ui.capsule(MainActivity.PANEL, 8));
+            art = initials;
+        }
+        card.addView(art, new LinearLayout.LayoutParams(-1, ui.dp(height)));
+        TextView title = caption(card, entry.title, Color.WHITE, 2);
+        title.setPadding(0, ui.dp(6), 0, 0);
+        if (!entry.subtitle.isEmpty()) caption(card, entry.subtitle, IosShelfUi.SUBTITLE, 2);
+        card.setOnClickListener(v -> open.accept(entry));
+        card.setContentDescription(entry.subtitle.isEmpty() ? entry.title : entry.title + ", " + entry.subtitle);
+        return card;
+    }
+
+    private String initials(String name) {
+        String[] words = name.trim().split("\\s+");
+        if (words.length == 0 || words[0].isEmpty()) return "";
+        return words[0].substring(0, 1) + (words.length > 1 ? words[words.length - 1].substring(0, 1) : "");
     }
 
     private TextView caption(LinearLayout parent, String text, int ink, int lines) {

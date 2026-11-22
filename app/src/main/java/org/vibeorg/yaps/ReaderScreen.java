@@ -66,19 +66,6 @@ final class ReaderScreen {
     private static final int DEFAULT_FONT_SIZE = 18;
     private static final int MIN_FONT_SIZE = 16;
     private static final int MAX_FONT_SIZE = 34;
-    private static final int PREVIEW_REPETITIONS = 15;
-    private static final String MOCK_PARAGRAPH =
-            "Пиль предполагал, что у рабочих не было другого выбора, кроме наемного труда. "
-            + "Это предположение звучало здраво в Британии, где после огораживания — массовой "
-            + "приватизации общинных земель, которая происходила с конца XVIII века, — крестьяне "
-            + "больше не имели доступа к какой-либо земле. Безземельный работник, уволившись "
-            + "с наемной работы в Манчестере, Ливерпуле или Глазго, просто умер бы от голода. "
-            + "Однако в Западной Австралии обилие пустующих земель (даже с учетом присутствия "
-            + "коренных жителей) предлагало им альтернативу: расторжение контракта и работу "
-            + "на себя. Таким образом, незадачливый мистер Пиль остался с великолепными "
-            + "средствами производства Made in England, большим количеством денег, но без "
-            + "власти командовать своими рабочими.";
-
     private final Activity activity;
     private final Catalog catalog;
     private final Catalog.Item book;
@@ -259,18 +246,19 @@ final class ReaderScreen {
         layout.setMargins(dp(12), dp(49), dp(12), 0);
         root.addView(toolbar, layout);
         toolbar.addView(icon("iconCross", "Закрыть", true, dialog::dismiss));
-        ImageView cover = new ImageView(activity);
-        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        cover.setBackground(round(0xff242124, 2));
-        cover.setClipToOutline(true);
-        String coverKey = IosAssets.artworkKey(book);
-        if (coverKey.isEmpty() || !IosAssets.apply(cover, coverKey)) IosAssets.apply(cover, "mockChipBookCover");
-        if (artwork != null && book.image.startsWith("https://")) {
-            cover.post(() -> { if (cover.isAttachedToWindow()) artwork.load(book.image, cover); });
+        View cover;
+        if (activity instanceof MainActivity) {
+            cover = ((MainActivity) activity).art(book, 0);
+        } else {
+            ImageView image = new ImageView(activity);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            IosAssets.apply(image, IosAssets.artworkKey(book));
+            if (artwork != null) image.post(() -> artwork.load(book.image, image));
+            cover = image;
         }
         LinearLayout.LayoutParams coverSlot = new LinearLayout.LayoutParams(dp(28), dp(40));
         coverSlot.setMargins(dp(4), 0, dp(8), 0);
-        toolbar.addView(cover, coverSlot);
+        toolbar.addView(new BookFigure(activity, cover, 2), coverSlot);
 
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
@@ -626,6 +614,8 @@ final class ReaderScreen {
     }
 
     private ReadingText loadText(Uri source) {
+        String local = OpenMedia.bookText(activity, book);
+        if (!local.isEmpty()) return new ReadingText("Полный текст", local);
         if (isWikisourceArticle(source)) {
             try {
                 String wiki = fetchWikisource(source);
@@ -645,24 +635,15 @@ final class ReaderScreen {
             return new ReadingText(label, plainText(annotation == null ? book.text : annotation));
         }
         String body = annotation == null ? "" : plainText(annotation);
-        int count = PREVIEW_REPETITIONS;
-        if (body.isEmpty() || !book.id.startsWith("gb-")) {
-            body = Catalog.bindShortWords(MOCK_PARAGRAPH);
-            count *= 2;
-        }
-        StringBuilder preview = new StringBuilder();
-        for (int i = 0; i < count && preview.length() < MAX_TEXT_LENGTH; i++) {
-            if (i > 0) preview.append("\n\n");
-            preview.append(body);
-        }
-        return new ReadingText("Аннотация", preview.toString());
+        return body.isEmpty() ? new ReadingText("Текст недоступен", "Для этой книги пока нет доступного текста.")
+                : new ReadingText("Аннотация", body);
     }
 
     private void render(ReadingText result) {
         if (!dialog.isShowing() || activity.isDestroyed()) return;
         kind.setText(result.label);
         String text = result.text;
-        if (text.length() > MAX_TEXT_LENGTH) {
+        if (!OpenMedia.hasBook(book) && text.length() > MAX_TEXT_LENGTH) {
             int lastBreak = text.lastIndexOf('\n', MAX_TEXT_LENGTH);
             int end = lastBreak >= MAX_TEXT_LENGTH - 2000 ? lastBreak : MAX_TEXT_LENGTH;
             text = text.substring(0, end) + "\n\nПродолжение доступно в источнике.";

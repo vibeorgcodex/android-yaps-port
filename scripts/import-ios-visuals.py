@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
-REFERENCE = "17e51612cad7a95f4b4133875c9898fcf51cc5b3"
+REFERENCE = "44c5135b958609d22313bf7e31fbb0e9a225dc13"
 BUNDLED_FONTS = {
     "YS Text-Medium.ttf": "ys_text_medium.ttf",
     "YS Text-Bold.ttf": "ys_text_bold.ttf",

@@ -30,6 +30,9 @@ public final class IosAssets {
             "1725", "181", "1868", "2016", "2021", "2465", "2873", "381", "399", "415",
             "4505880", "4628187", "5143097", "545", "569", "612", "642", "652",
             "73228892", "75055", "997"));
+    private static final Set<String> FILM_ART = new HashSet<>(Arrays.asList(
+            "42664", "46225", "42782", "77331", "8124", "89514",
+            "279102", "43970", "679486", "645118", "775276", "683999"));
     private static final Set<String> MOVIE_STILLS = new HashSet<>(Arrays.asList(
             "2000461", "253245", "258687", "404900", "409424", "447301", "464963", "502838",
             "589290", "915196"));
@@ -123,6 +126,9 @@ public final class IosAssets {
             readIndex(context, "index.tsv", loaded);
             readIndex(context, "reference.tsv", loaded);
             readIndex(context, "collection.tsv", loaded);
+            readIndex(context, "films.tsv", loaded);
+            readIndex(context, "open.tsv", loaded);
+            readIndex(context, "poetry.tsv", loaded);
             index = Collections.unmodifiableMap(loaded);
             return index;
         }
@@ -145,6 +151,7 @@ public final class IosAssets {
     /** Original bundled cover or portrait corresponding to a stable catalog identity. */
     public static String artworkKey(Catalog.Item item) {
         if (item == null) return "";
+        if (item.image.startsWith("asset:open")) return item.image.substring(6);
         switch (item.id) {
             case "kp-447301": return "collectionInception";
             case "kp-5283168": return "mockChipMovieStill";
@@ -224,6 +231,9 @@ public final class IosAssets {
             default: break;
         }
 
+        if (item.id.startsWith("kp-") && FILM_ART.contains(item.id.substring(3))) {
+            return "filmArt" + item.id.substring(3);
+        }
         if ("artist".equals(item.type) && item.id.startsWith("dz-")) {
             String id = item.id.substring(3);
             if (ARTIST_PORTRAITS.contains(id)) return "promoAlbumArtist" + id;

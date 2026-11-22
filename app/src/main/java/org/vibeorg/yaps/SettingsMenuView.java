@@ -1,62 +1,110 @@
 package org.vibeorg.yaps;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.text.method.LinkMovementMethod;
+import android.text.util.Linkify;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 /** Profile settings entry. Insets are provided by MainActivity's screen container. */
 final class SettingsMenuView {
     static View create(MainActivity host, Runnable back, Runnable openDev, Runnable openCatalogSettings) {
         IosShelfUi ui = new IosShelfUi(host);
+        LinearLayout island = island(ui);
+        ui.menuRow(island, null, "Девменю", "", openDev);
+        ui.divider(island, 16, 0);
+        ui.menuRow(island, null, "Онлайн-каталоги", "", openCatalogSettings);
+        ui.divider(island, 16, 0);
+        ui.menuRow(island, null, "Импорт из Кинопоиска", "", host::chooseKinopoiskFile);
+        ui.divider(island, 16, 0);
+        ui.menuRow(island, null, "Оценки Кинопоиска", "", host::showKinopoiskRatings);
+        ui.divider(island, 16, 0);
+        ui.menuRow(island, null, "О приложении", "", () -> showAbout(host, back));
+        return page(host, ui, "Настройки", back, island);
+    }
+
+    static void showAbout(MainActivity host, Runnable back) {
+        IosShelfUi ui = new IosShelfUi(host);
+        LinearLayout island = island(ui);
+        try {
+            String version = host.getPackageManager().getPackageInfo(host.getPackageName(), 0).versionName;
+            ui.menuRow(island, null, "Версия", version, null);
+            ui.divider(island, 16, 0);
+        } catch (PackageManager.NameNotFoundException ignored) {
+            // The title and local media credits are still available without package metadata.
+        }
+        ui.menuRow(island, null, "Источники медиа", "", () -> showCredits(host, back));
+        host.push(page(host, ui, "О приложении", back, island));
+    }
+
+    private static void showCredits(MainActivity host, Runnable back) {
+        IosShelfUi ui = new IosShelfUi(host);
+        LinearLayout content = ui.column();
+        StringBuilder credits = new StringBuilder();
+        try (BufferedReader input = new BufferedReader(new InputStreamReader(
+                host.getAssets().open("media/open/credits.txt"), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = input.readLine()) != null) credits.append(line).append('\n');
+        } catch (IOException e) {
+            Toast.makeText(host, "Не удалось открыть источники", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String body = credits.toString().trim();
+        LinearLayout actions = island(ui);
+        ui.menuRow(actions, null, "Скопировать источники", "", () -> {
+            ClipboardManager clipboard = host.getSystemService(ClipboardManager.class);
+            if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("Источники медиа", body));
+        });
+        content.addView(actions);
+        TextView text = ui.text("", 15, Color.WHITE, false);
+        text.setPadding(0, ui.dp(16), 0, 0);
+        text.setAutoLinkMask(Linkify.WEB_URLS);
+        text.setText(body);
+        text.setLinkTextColor(0xffdab0ff);
+        text.setMovementMethod(LinkMovementMethod.getInstance());
+        content.addView(text);
+        host.push(page(host, ui, "Источники медиа", back, content));
+    }
+
+    private static LinearLayout island(IosShelfUi ui) {
+        LinearLayout island = ui.column();
+        island.setBackground(ui.capsule(0xff1a1a1a, 16));
+        return island;
+    }
+
+    private static View page(MainActivity host, IosShelfUi ui, String name, Runnable back, View body) {
         LinearLayout page = ui.column();
-        page.setTag("Настройки");
+        page.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        page.setTag(name);
         page.setBackgroundColor(Color.BLACK);
         FrameLayout nav = new FrameLayout(host);
         page.addView(nav, new LinearLayout.LayoutParams(-1, ui.dp(56)));
-
-        TextView title = ui.headline("Настройки", 20, Color.WHITE);
-        nav.addView(title, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        FrameLayout backButton = ui.icon("iconChevronRight", "Назад", 40, 24, Color.WHITE, back);
-        backButton.getChildAt(0).setRotation(180);
-        backButton.setBackground(ui.glass());
+        nav.addView(ui.headline(name, 20, Color.WHITE),
+                new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         FrameLayout.LayoutParams frame = new FrameLayout.LayoutParams(ui.dp(40), ui.dp(40),
                 Gravity.START | Gravity.CENTER_VERTICAL);
         frame.leftMargin = ui.dp(16);
-        nav.addView(backButton, frame);
-
+        nav.addView(ui.backButton(back), frame);
         ScrollView scroll = new ScrollView(host);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout content = ui.column();
         scroll.addView(content);
         content.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(24));
-        LinearLayout island = ui.column();
-        island.setBackground(ui.capsule(0xff1a1a1a, 16));
-        content.addView(island);
-        row(host, ui, island, "Девменю", openDev);
-        View line = new View(host);
-        line.setBackgroundColor(IosShelfUi.DIVIDER);
-        LinearLayout.LayoutParams divider = new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(.5f)));
-        divider.leftMargin = ui.dp(16);
-        island.addView(line, divider);
-        row(host, ui, island, "Онлайн-каталоги", openCatalogSettings);
+        content.addView(body);
         return page;
-    }
-
-    private static void row(MainActivity host, IosShelfUi ui, LinearLayout island, String label,
-                            Runnable action) {
-        LinearLayout row = ui.row();
-        row.setMinimumHeight(ui.dp(52));
-        row.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
-        row.addView(ui.text(label, 16, Color.WHITE, false), new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(ui.icon("iconChevronRight", null, 16, 16, 0x66ffffff, null));
-        row.setContentDescription(label);
-        row.setFocusable(true);
-        row.setOnClickListener(v -> action.run());
-        island.addView(row);
     }
 
     private SettingsMenuView() {}

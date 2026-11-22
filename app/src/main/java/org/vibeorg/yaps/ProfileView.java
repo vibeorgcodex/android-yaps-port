@@ -13,6 +13,7 @@ import android.widget.TextView;
 /** Profile hero, widgets, and islands from ProfileScreen.swift. */
 final class ProfileView extends FrameLayout {
     private final MainActivity host;
+    private final IosShelfUi ui;
 
     static View create(MainActivity host, Runnable back, Runnable settings) {
         return new ProfileView(host, back, settings);
@@ -21,6 +22,8 @@ final class ProfileView extends FrameLayout {
     private ProfileView(MainActivity host, Runnable back, Runnable settings) {
         super(host);
         this.host = host;
+        ui = new IosShelfUi(host);
+        setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setTag("Профиль");
         setBackgroundColor(Color.BLACK);
 
@@ -50,16 +53,9 @@ final class ProfileView extends FrameLayout {
                 new String[]{host.isDemoMode() ? "" : "Активна до 29 декабря 2026", ""}, new Runnable[]{null, null});
         addIsland(page, new String[]{"iconSettings", "iconComment", "iconInfo", "iconExit"},
                 new String[]{"Настройки", "Чат с поддержкой", "О приложении", "Выйти"},
-                new String[]{"", "", "", ""}, new Runnable[]{settings, null, null, null});
+                new String[]{"", "", "", ""}, new Runnable[]{settings, null, () -> SettingsMenuView.showAbout(host, back), null});
 
-        FrameLayout close = new FrameLayout(host);
-        close.setBackground(new BottomChromeView.Glass(host, 20, .08f, .67f));
-        ImageView chevron = icon("iconChevronRight");
-        chevron.setColorFilter(Color.WHITE);
-        chevron.setRotation(180);
-        close.addView(chevron, new LayoutParams(host.dp(24), host.dp(24), Gravity.CENTER));
-        close.setContentDescription("Назад");
-        close.setOnClickListener(v -> back.run());
+        FrameLayout close = ui.backButton(back);
         LayoutParams backParams = new LayoutParams(host.dp(40), host.dp(40), Gravity.START | Gravity.TOP);
         backParams.leftMargin = host.dp(16);
         addView(close, backParams);
@@ -207,34 +203,8 @@ final class ProfileView extends FrameLayout {
         frame.topMargin = host.dp("Дебаг меню".equals(labels[0]) ? 16 : 8);
         page.addView(island, frame);
         for (int i = 0; i < labels.length; i++) {
-            LinearLayout line = new LinearLayout(host);
-            line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setPadding(host.dp(16), 0, host.dp(16), 0);
-            ImageView icon = icon(icons[i]);
-            icon.setColorFilter(Color.WHITE);
-            line.addView(icon, new LinearLayout.LayoutParams(host.dp(24), host.dp(24)));
-            LinearLayout copy = column();
-            LinearLayout.LayoutParams textFrame = new LinearLayout.LayoutParams(0, -2, 1);
-            textFrame.leftMargin = host.dp(12);
-            line.addView(copy, textFrame);
-            copy.addView(text(labels[i], 16, Color.WHITE, false));
-            if (!descriptions[i].isEmpty()) copy.addView(text(descriptions[i], 13, 0x80ffffff, false));
-            ImageView chevron = icon("iconChevronRight");
-            chevron.setColorFilter(0x66ffffff);
-            line.addView(chevron, new LinearLayout.LayoutParams(host.dp(16), host.dp(16)));
-            Runnable action = actions[i];
-            if (action != null) {
-                line.setContentDescription(labels[i]);
-                line.setOnClickListener(v -> action.run());
-            }
-            island.addView(line, new LinearLayout.LayoutParams(-1, host.dp(52)));
-            if (i < labels.length - 1) {
-                View divider = new View(host);
-                divider.setBackgroundColor(0x26ffffff);
-                LinearLayout.LayoutParams dividerFrame = new LinearLayout.LayoutParams(-1, Math.max(1, host.dp(.5f)));
-                dividerFrame.leftMargin = host.dp(16);
-                island.addView(divider, dividerFrame);
-            }
+            ui.menuRow(island, icons[i], labels[i], descriptions[i], actions[i]);
+            if (i < labels.length - 1) ui.divider(island, 16, 0);
         }
     }
 

@@ -1,0 +1,9 @@
+<resources>
+    <item name="movie_facts" type="id"/>
+    <item name="movie_cast" type="id"/>
+    <item name="movie_crew" type="id"/>
+    <item name="movie_related" type="id"/>
+    <item name="movie_seasons" type="id"/>
+    <item name="movie_episodes" type="id"/>
+    <item name="movie_preview" type="id"/>
+</resources>

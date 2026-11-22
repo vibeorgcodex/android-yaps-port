@@ -1,0 +1,146 @@
+Каталог открытых материалов
+У каждого видеоролика и музыкальной записи собственная исходная дорожка. Обложки фильмов — кадры из соответствующих роликов.
+
+Big Buck Bunny
+Blender Foundation / Peach Open Movie Project
+https://studio.blender.org/films/big-buck-bunny/
+Creative Commons Attribution 3.0 / https://creativecommons.org/licenses/by/3.0/
+Файл из указанного источника, 4–39 с. H.264/AAC, уменьшенное разрешение. Неподвижный кадр на 12-й секунде фрагмента.
+https://github.com/mediaelement/mediaelement-files/blob/master/big_buck_bunny.mp4
+
+Sintel
+Blender Foundation / Durian Open Movie Project
+https://studio.blender.org/films/sintel/
+Creative Commons Attribution 3.0 / https://creativecommons.org/licenses/by/3.0/
+Файл из указанного источника, 5–40 с. H.264/AAC, уменьшенное разрешение. Неподвижный кадр на 12-й секунде фрагмента.
+https://github.com/mrdoob/three.js/blob/dev/examples/textures/sintel.mp4
+
+Elephants Dream
+Blender Foundation / Netherlands Media Art Institute
+https://studio.blender.org/films/elephants-dream/
+Creative Commons Attribution 2.5 / https://creativecommons.org/licenses/by/2.5/
+Файл из указанного источника, 4–39 с. H.264/AAC, уменьшенное разрешение. Неподвижный кадр на 12-й секунде фрагмента.
+https://github.com/Matroska-Org/matroska-test-files/blob/master/test_files/test2.mkv
+
+Tears of Steel
+Blender Foundation / Mango Open Movie Project
+https://studio.blender.org/films/tears-of-steel/
+Creative Commons Attribution 3.0 / https://creativecommons.org/licenses/by/3.0/
+Файл из указанного источника, 12–47 с. H.264/AAC, уменьшенное разрешение. Неподвижный кадр на 12-й секунде фрагмента.
+https://github.com/xiaotangii/tears-of-steel-dialogue-dataset/blob/main/data/tears_raw.mp4
+
+Spring
+Blender Foundation / Blender Institute
+https://studio.blender.org/films/spring/
+Creative Commons Attribution 4.0 / https://creativecommons.org/licenses/by/4.0/
+Файл из указанного источника, 13–48 с. H.264/AAC, уменьшенное разрешение. Неподвижный кадр на 12-й секунде фрагмента.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Films/Spring.(2019)
+
+После бала
+Лев Николаевич Толстой. Электронное издание: Tolstoy Digital, DH CLOUD, НОС «Родное Слово», проект «Слово Толстого».
+https://github.com/tolstoydigital/TEI/blob/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/works/v34_116_125_Posle_bala.xml
+Авторский текст в общественном достоянии. Лицензия электронной разметки, указанная издателем: Creative Commons Attribution Share-Alike. Выгрузка текста и её озвучивание распространяются на тех же условиях.
+TEI преобразован в абзацы с сохранением заголовков глав. Удалены научные примечания и маркеры страниц. Типографская обложка создана для этого каталога. Аудио — синтез начала того же рассказа с помощью Piper ru_RU-irina-medium, экспорт в AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Кавказский пленник
+Лев Николаевич Толстой. Электронное издание: Tolstoy Digital, DH CLOUD, НОС «Родное Слово», проект «Слово Толстого».
+https://github.com/tolstoydigital/TEI/blob/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/azbuka/v21_304_326_Kavkazskij_plennik.xml
+Авторский текст в общественном достоянии. Лицензия электронной разметки, указанная издателем: Creative Commons Attribution Share-Alike. Выгрузка текста и её озвучивание распространяются на тех же условиях.
+TEI преобразован в абзацы с сохранением заголовков глав. Удалены научные примечания и маркеры страниц. Типографская обложка создана для этого каталога. Аудио — синтез начала того же рассказа с помощью Piper ru_RU-irina-medium, экспорт в AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Прыжок
+Лев Николаевич Толстой. Электронное издание: Tolstoy Digital, DH CLOUD, НОС «Родное Слово», проект «Слово Толстого».
+https://github.com/tolstoydigital/TEI/blob/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/azbuka/v21_270_271_Pryzhok.xml
+Авторский текст в общественном достоянии. Лицензия электронной разметки, указанная издателем: Creative Commons Attribution Share-Alike. Выгрузка текста и её озвучивание распространяются на тех же условиях.
+TEI преобразован в абзацы с сохранением заголовков глав. Удалены научные примечания и маркеры страниц. Типографская обложка создана для этого каталога. Аудио — синтез начала того же рассказа с помощью Piper ru_RU-irina-medium, экспорт в AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Акула
+Лев Николаевич Толстой. Электронное издание: Tolstoy Digital, DH CLOUD, НОС «Родное Слово», проект «Слово Толстого».
+https://github.com/tolstoydigital/TEI/blob/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/azbuka/v21_185_187_Akula.xml
+Авторский текст в общественном достоянии. Лицензия электронной разметки, указанная издателем: Creative Commons Attribution Share-Alike. Выгрузка текста и её озвучивание распространяются на тех же условиях.
+TEI преобразован в абзацы с сохранением заголовков глав. Удалены научные примечания и маркеры страниц. Типографская обложка создана для этого каталога. Аудио — синтез начала того же рассказа с помощью Piper ru_RU-irina-medium, экспорт в AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Три смерти
+Лев Николаевич Толстой. Электронное издание: Tolstoy Digital, DH CLOUD, НОС «Родное Слово», проект «Слово Толстого».
+https://github.com/tolstoydigital/TEI/blob/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/works/v05_053_065_Tri_smerti.xml
+Авторский текст в общественном достоянии. Лицензия электронной разметки, указанная издателем: Creative Commons Attribution Share-Alike. Выгрузка текста и её озвучивание распространяются на тех же условиях.
+TEI преобразован в абзацы с сохранением заголовков глав. Удалены научные примечания и маркеры страниц. Типографская обложка создана для этого каталога. Аудио — синтез начала того же рассказа с помощью Piper ru_RU-irina-medium, экспорт в AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Outfoxing the Fox
+Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/music.html?keywords=Outfoxing+the+Fox
+Creative Commons Attribution / https://creativecommons.org/licenses/by/4.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Типографская обложка создана для каталога.
+https://github.com/mdn/webaudio-examples/tree/main/audio-basics
+
+Funky Pop
+HoliznaCC0 · Power Pop!
+https://freemusicarchive.org/music/holiznacc0/power-pop
+CC0 1.0 Universal (Public Domain) / https://creativecommons.org/publicdomain/zero/1.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/H/HoliznaCC0/Power.Pop!.(2022)
+
+Where Dreams Drift
+Ketsa · CC BY: FREE TO USE FOR ANYTHING
+https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/K/Ketsa/CC.BY.FREE.TO.USE.FOR.ANYTHING.(2025)
+
+Retro Soundtrack
+HoliznaCC0 · Power Pop!
+https://freemusicarchive.org/music/holiznacc0/power-pop
+CC0 1.0 Universal (Public Domain) / https://creativecommons.org/publicdomain/zero/1.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/H/HoliznaCC0/Power.Pop!.(2022)
+
+Back In The 80s
+HoliznaCC0 · Power Pop!
+https://freemusicarchive.org/music/holiznacc0/power-pop
+CC0 1.0 Universal (Public Domain) / https://creativecommons.org/publicdomain/zero/1.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/H/HoliznaCC0/Power.Pop!.(2022)
+
+The Road
+Ketsa · CC BY: FREE TO USE FOR ANYTHING
+https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/K/Ketsa/CC.BY.FREE.TO.USE.FOR.ANYTHING.(2025)
+
+Soul Sync
+Ketsa · CC BY: FREE TO USE FOR ANYTHING
+https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/K/Ketsa/CC.BY.FREE.TO.USE.FOR.ANYTHING.(2025)
+
+Shimmer in Thought
+Ethos · Deserted
+https://freemusicarchive.org/music/ethos/deserted
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/E/Ethos/Deserted.(2023)
+
+Southern Skies
+Ethos · Deserted
+https://freemusicarchive.org/music/ethos/deserted
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/E/Ethos/Deserted.(2023)
+
+Soundwork XIII
+Jon Shuemaker · Sound Works: Volume 2
+https://freemusicarchive.org/music/jon-shuemaker/sound-works-volume-2
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+Фрагмент 4–39 с; MP3 преобразован в AAC. Уменьшена обложка альбома.
+https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/J/Jon.Shuemaker/Sound.Works.Volume.2.(2025)
+
+Сведения о фильмах для локальных рекомендаций
+Названия, годы, актёры и режиссёры взяты из публичного набора Кинопоиска. В приложении используются только совпадения титров. Исторический порядок набора не используется как текущий чарт.
+https://github.com/huaesthetica63/kinopoisk-dataset/blob/fe7f5f29f72714f6d3ffd8d295147e3c58ddf8e7/kinopoisk-top250.csv

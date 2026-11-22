@@ -54,7 +54,11 @@ final class EntityHeaderView extends FrameLayout {
     private float bookAspect;
 
     static View create(MainActivity host, Catalog.Item item) {
-        return new EntityHeaderView(host, item);
+        return new EntityHeaderView(host, item, null);
+    }
+
+    static View movie(MainActivity host, Catalog.Item item, FilmFacts facts) {
+        return new EntityHeaderView(host, item, facts);
     }
 
     static void bindToolbar(MainActivity host, LinearLayout toolbar, ScrollView scroll,
@@ -76,19 +80,38 @@ final class EntityHeaderView extends FrameLayout {
         final View marker;
         if (movie) {
             FrameLayout.LayoutParams barFrame = (FrameLayout.LayoutParams) toolbar.getLayoutParams();
-            barFrame.height = Math.max(button, caption.getLineHeight() * 2);
+            String logo = scroll instanceof MovieDetailView ? ((MovieDetailView) scroll).titleLogo() : "";
+            boolean hasLogo = logo.startsWith("https://");
+            barFrame.height = Math.max(hasLogo ? host.dp(88) : button, caption.getLineHeight() * 2);
             toolbar.setLayoutParams(barFrame);
             int availableWidth = Math.min(host.dp(1100), host.getResources().getDisplayMetrics().widthPixels);
             int titleWidth = Math.max(1, Math.min(host.dp(229), availableWidth - host.dp(126)));
-            toolbar.addView(caption, new LinearLayout.LayoutParams(titleWidth, -2));
+            if (hasLogo) {
+                FrameLayout slot = new FrameLayout(host);
+                slot.addView(caption, new FrameLayout.LayoutParams(-1, -2));
+                ImageView picture = new ImageView(host) {
+                    @Override public void setImageBitmap(Bitmap bitmap) {
+                        super.setImageBitmap(bitmap);
+                        if (bitmap != null) caption.setVisibility(View.INVISIBLE);
+                    }
+                };
+                picture.setScaleType(ImageView.ScaleType.FIT_START);
+                picture.setContentDescription(item.title);
+                slot.addView(picture, new FrameLayout.LayoutParams(Math.min(host.dp(188), titleWidth), -1));
+                toolbar.addView(slot, new LinearLayout.LayoutParams(titleWidth, -1));
+                picture.post(() -> host.loadRemoteArtwork(logo, picture));
+                marker = slot;
+            } else {
+                toolbar.addView(caption, new LinearLayout.LayoutParams(titleWidth, -2));
+                marker = caption;
+            }
             toolbar.addView(new View(host), new LinearLayout.LayoutParams(0, 1, 1));
             toolbar.addView(share, buttonFrame);
             LinearLayout.LayoutParams last = new LinearLayout.LayoutParams(button, button);
             last.leftMargin = host.dp(6);
             toolbar.addView(close, last);
-            caption.setPivotX(0);
-            caption.setPivotY(0);
-            marker = caption;
+            marker.setPivotX(0);
+            marker.setPivotY(0);
         } else {
             toolbar.addView(back, buttonFrame);
             LinearLayout summary = new LinearLayout(host);
@@ -135,7 +158,7 @@ final class EntityHeaderView extends FrameLayout {
         return Math.max(0, Math.min(1, value));
     }
 
-    private EntityHeaderView(MainActivity host, Catalog.Item item) {
+    private EntityHeaderView(MainActivity host, Catalog.Item item, FilmFacts facts) {
         super(host);
         this.host = host;
         movie = item.type.equals("movie") || item.type.equals("series") || item.type.equals("episode");
@@ -148,9 +171,14 @@ final class EntityHeaderView extends FrameLayout {
 
         String imageKey = artworkKey(item);
         if (movie) {
-            art = photo(item, imageKey);
+            Catalog.Item hero = item;
+            if (facts != null && facts.backdrop.startsWith("https://")) {
+                hero = new Catalog.Item("still-" + item.id, item.type, item.title, "", "", facts.backdrop, "", "");
+                imageKey = "";
+            }
+            art = photo(hero, imageKey);
             addView(art);
-            View mirrored = photo(item, imageKey);
+            View mirrored = photo(hero, imageKey);
             mirrored.setScaleY(-1);
             backdrop = blurred(mirrored, 50);
             addView(backdrop);
@@ -186,11 +214,18 @@ final class EntityHeaderView extends FrameLayout {
         info.setOrientation(LinearLayout.VERTICAL);
         info.setPadding(host.dp(movie ? 48 : 16), 0, host.dp(16), host.dp(movie || item.type.equals("person") ? 24 : 0));
         if (movie) {
-            if (!item.description.isEmpty()) info.addView(headline(lead(item.description), 24));
-            if (!item.subtitle.isEmpty()) {
-                TextView meta = text(item.subtitle, 15, 20, MainActivity.SUBTLE);
+            String leadText = facts == null ? lead(item.description) : facts.lead;
+            String metaText = facts == null ? item.subtitle : facts.metadata();
+            if (facts != null && !facts.accent.isEmpty()) {
+                TextView accent = text(facts.accent, 15, 20, MainActivity.INK);
+                accent.setPadding(0, 0, 0, host.dp(8));
+                info.addView(accent);
+            }
+            if (!leadText.isEmpty()) info.addView(headline(leadText, 24));
+            if (!metaText.isEmpty()) {
+                TextView meta = text(metaText, 15, 20, MainActivity.SUBTLE);
                 LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-1, -2);
-                metaParams.topMargin = item.description.isEmpty() ? 0 : host.dp(16);
+                metaParams.topMargin = leadText.isEmpty() ? 0 : host.dp(16);
                 info.addView(meta, metaParams);
             }
         } else {
@@ -214,7 +249,8 @@ final class EntityHeaderView extends FrameLayout {
 
         int infoTop;
         if (movie) {
-            int cover = Math.round(width * 4f / 3f);
+            int cover = Math.min(Math.round(width * 4f / 3f),
+                    getResources().getDisplayMetrics().heightPixels);
             int overlap = host.dp(101);
             frame(art, width, cover, 0, 0);
             frame(backdrop, width, cover, 0, cover);
@@ -386,7 +422,7 @@ final class EntityHeaderView extends FrameLayout {
         return text.substring(lead(text).length()).trim();
     }
 
-    private static String lead(String description) {
+    static String lead(String description) {
         int end = description.length();
         for (int i = 0; i < end; i++) {
             char c = description.charAt(i);

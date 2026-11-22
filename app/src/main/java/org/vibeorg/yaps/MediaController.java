@@ -82,7 +82,6 @@ final class MediaController {
     private static final int MUSIC_TOP_INSET = 62;
     private static final int MUSIC_COVER_INSET = 24;
     private static final int MUSIC_BACKDROP_SIDE = 852;
-    private static final int MUSIC_PREVIEW_TIME = 29_999;
 
     private final Activity activity;
     private final Catalog catalog;
@@ -115,7 +114,6 @@ final class MediaController {
     private boolean reportedPlaying;
     private boolean retriedPreview;
     private boolean restoredPaused;
-    private boolean previewClock;
     private boolean queueStep;
     private String status = "";
     private PlayerDialog sheet;
@@ -123,9 +121,6 @@ final class MediaController {
     private Artwork artwork;
     private Predicate<Catalog.Item> isSaved;
     private Consumer<Catalog.Item> toggleSaved;
-    private int mockDuration;
-    private int mockPosition;
-    private long mockStarted = -1;
 
     private final BroadcastReceiver becomingNoisy = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -144,11 +139,6 @@ final class MediaController {
             if (sheet != null) sheet.refresh();
             if (playing) {
                 int position = positionMs();
-                if (mockStarted >= 0 && position >= mockDuration) {
-                    if (previewClock) completed();
-                    else pause();
-                    return;
-                }
                 if (Math.abs(position - lastPersisted) >= CHECKPOINT_MS) persistPosition(position);
             }
             boolean starting = ready && wantsPlayback && !resumeAfterFocus
@@ -212,19 +202,15 @@ final class MediaController {
     }
 
     boolean isPlaying() {
-        return previewClock ? mockStarted >= 0 : ready && player != null && player.isPlaying();
+        return ready && player != null && player.isPlaying();
     }
 
     int positionMs() {
-        if (ready && mockDuration > 0) {
-            long elapsed = mockStarted < 0 ? 0 : SystemClock.uptimeMillis() - mockStarted;
-            return (int) Math.min(mockDuration, mockPosition + elapsed);
-        }
         return ready && player != null ? player.getCurrentPosition() : lastPersisted;
     }
 
     int durationMs() {
-        if (ready && mockDuration > 0) return mockDuration;
+        if (restoredPaused) return positions.getInt("duration:" + positionKey(), 0);
         return ready && player != null ? Math.max(0, player.getDuration()) : 0;
     }
 
@@ -321,12 +307,7 @@ final class MediaController {
         index = target;
         item = queue.get(index);
         restoredPaused = false;
-        boolean mockMovie = isVideo(item) && (item.media.isEmpty() || item.id.equals("yura")
-                || item.id.equals("fallen-angels") || item.media.startsWith("asset:///media/ios/"));
-        mockDuration = mockMovie ? (item.duration > 0 ? item.duration : 5866) * 1000 : 0;
-        boolean cleanSession = activity instanceof MainActivity && ((MainActivity) activity).isDemoMode();
-        lastPersisted = positions.getInt(positionKey(), mockMovie && !cleanSession ? item.position * 1000 : 0);
-        mockPosition = lastPersisted;
+        lastPersisted = positions.getInt(positionKey(), 0);
         retriedPreview = false;
         pending = true;
         wantsPlayback = autoplay;
@@ -336,18 +317,11 @@ final class MediaController {
         if (sheet != null) sheet.rebuild();
         notifyChanged();
         scheduleTimeout(ticket);
-        if (supportsPreviewClock()) {
-            // The prototype holds the time line for three seconds while Deezer resolves a preview.
-            handler.postDelayed(() -> {
-                if (!closed && generation == ticket && pending && !previewClock) beginPreviewClock(lastPersisted);
-            }, 3000);
-        }
-        if (mockMovie || !entry.media.isEmpty()) {
-            // The prototype shows the bundled trailer against each title's own runtime.
-            prepare(ticket, mockMovie ? "asset:///media/ios/movie-short.mp4" : entry.media);
+        if (isVideo(entry) || !entry.media.isEmpty()) {
+            prepare(ticket, isVideo(entry) ? OpenMedia.videoSource(entry) : entry.media);
             return;
         }
-        if (isVideo(entry) || entry.type.equals("audiobook")) {
+        if (entry.type.equals("audiobook")) {
             unavailable("Для этого материала нет доступного фрагмента");
             return;
         }
@@ -381,17 +355,11 @@ final class MediaController {
             setSource(candidate, source);
             candidate.setOnPreparedListener(p -> {
                 if (!isCurrent(p, ticket)) return;
-                if (previewClock) {
-                    lastPersisted = positionMs();
-                    previewClock = false;
-                    mockDuration = 0;
-                    mockStarted = -1;
-                }
                 pending = false;
                 ready = true;
                 refreshVolume();
                 status = "";
-                if (mockDuration > 0) p.setLooping(true);
+                positions.edit().putInt("duration:" + positionKey(), durationMs()).apply();
                 if (lastPersisted > 0 && lastPersisted < durationMs()) seek(lastPersisted);
                 if (wantsPlayback) start();
                 else notifyChanged();
@@ -421,9 +389,7 @@ final class MediaController {
             return;
         }
         retriedPreview = true;
-        if (previewClock) lastPersisted = positionMs();
         releasePlayer();
-        mockDuration = 0;
         pending = true;
         status = "Обновление звукового превью…";
         int ticket = ++generation;
@@ -470,12 +436,6 @@ final class MediaController {
 
     private void start() {
         wantsPlayback = true;
-        if (previewClock) {
-            if (mockPosition >= mockDuration - 150) mockPosition = 0;
-            if (mockStarted < 0) mockStarted = SystemClock.uptimeMillis();
-            notifyChanged();
-            return;
-        }
         if (!ready || player == null) return;
         if (isVideo(item) && surface == null) return;
         if (!hasFocus) {
@@ -491,14 +451,12 @@ final class MediaController {
         status = "";
         if (durationMs() > 0 && positionMs() >= durationMs() - 150) seek(0);
         player.start();
-        if (mockDuration > 0 && mockStarted < 0) mockStarted = SystemClock.uptimeMillis();
         notifyChanged();
     }
 
     void pause() {
         wantsPlayback = false;
         resumeAfterFocus = false;
-        stopMockClock();
         if (isPlaying()) player.pause();
         persistReadyPosition();
         abandonFocus();
@@ -515,7 +473,6 @@ final class MediaController {
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
                 || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
             resumeAfterFocus = wantsPlayback;
-            stopMockClock();
             if (isPlaying()) player.pause();
             notifyChanged();
         } else if (change == AudioManager.AUDIOFOCUS_LOSS) {
@@ -525,28 +482,14 @@ final class MediaController {
 
     void seek(int millis) {
         if (restoredPaused) {
-            int target = Math.max(0, Math.min(millis, MUSIC_PREVIEW_TIME));
+            int target = Math.max(0, Math.min(millis, durationMs()));
             persistPosition(target);
             if (sheet != null) sheet.showPosition(target);
             return;
         }
-        if (!ready || (!previewClock && player == null)) return;
+        if (!ready || player == null) return;
         int target = Math.max(0, Math.min(millis, durationMs()));
-        if (previewClock) {
-            mockPosition = target;
-            if (mockStarted >= 0) mockStarted = SystemClock.uptimeMillis();
-            persistPosition(target);
-            if (sheet != null) sheet.showPosition(target);
-            return;
-        }
-        int videoPosition = target;
-        if (mockDuration > 0) {
-            mockPosition = target;
-            if (mockStarted >= 0) mockStarted = SystemClock.uptimeMillis();
-            // The iOS prototype maps the simulated film clock onto a looping preview.
-            videoPosition = target % Math.max(1, player.getDuration());
-        }
-        player.seekTo(videoPosition, MediaPlayer.SEEK_CLOSEST);
+        player.seekTo(target, MediaPlayer.SEEK_CLOSEST);
         persistPosition(target);
         if (sheet != null) sheet.showPosition(target);
     }
@@ -588,29 +531,10 @@ final class MediaController {
         load(next, true);
     }
 
-    private boolean supportsPreviewClock() {
-        return item != null && "track".equals(item.type) && (item.media.isEmpty() || item.media.startsWith("https://"));
-    }
-
-    private void beginPreviewClock(int position) {
-        previewClock = true;
-        ready = true;
-        mockDuration = MUSIC_PREVIEW_TIME;
-        mockPosition = Math.max(0, Math.min(position, mockDuration));
-        mockStarted = wantsPlayback ? SystemClock.uptimeMillis() : -1;
-        status = "";
-        notifyChanged();
-    }
-
     private void unavailable(String message) {
-        int fallbackPosition = previewClock ? positionMs() : lastPersisted;
         generation++;
         if (resolve != null) resolve.cancel(true);
         releasePlayer();
-        if (supportsPreviewClock()) {
-            beginPreviewClock(fallbackPosition);
-            return;
-        }
         wantsPlayback = false;
         status = message;
         notifyChanged();
@@ -619,19 +543,12 @@ final class MediaController {
     private void releasePlayer() {
         pending = false;
         ready = false;
-        previewClock = false;
-        mockStarted = -1;
         resumeAfterFocus = false;
         abandonFocus();
         if (player != null) {
             player.release();
             player = null;
         }
-    }
-
-    private void stopMockClock() {
-        if (ready && mockStarted >= 0) mockPosition = positionMs();
-        mockStarted = -1;
     }
 
     private void abandonFocus() {
@@ -1032,7 +949,7 @@ final class MediaController {
             TextView title = line(item.title, 18, Color.WHITE, true);
             title.setGravity(Gravity.CENTER);
             captions.addView(title);
-            TextView subtitle = line(item.subtitle, 15, MUTED, false);
+            TextView subtitle = line(OpenMedia.videoCaption(item), 15, MUTED, false);
             subtitle.setGravity(Gravity.CENTER);
             captions.addView(subtitle);
             FrameLayout.LayoutParams captionSlot = frame(dp(375), -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -1263,9 +1180,9 @@ final class MediaController {
                 setIcon(toggle, glyph);
                 playbackGlyph = glyph;
             }
-            state.setVisibility(status.isEmpty() || supportsPreviewClock() && pending ? View.GONE : View.VISIBLE);
+            state.setVisibility(status.isEmpty() ? View.GONE : View.VISIBLE);
             if (!status.contentEquals(state.getText())) state.setText(status);
-            int duration = restoredPaused ? MUSIC_PREVIEW_TIME : durationMs();
+            int duration = durationMs();
             slider.setEnabled(duration > 0);
             if (slider.getMax() != duration) slider.setMax(duration);
             if (!scrubbing) showPosition(ready || restoredPaused ? positionMs() : 0);
@@ -1288,7 +1205,7 @@ final class MediaController {
 
         private void updateTimer(int position) {
             setText(elapsed, time(position));
-            int duration = restoredPaused ? MUSIC_PREVIEW_TIME : durationMs();
+            int duration = durationMs();
             setText(remaining, time(isVideo(item) ? duration : Math.max(0, duration - position)));
         }
 

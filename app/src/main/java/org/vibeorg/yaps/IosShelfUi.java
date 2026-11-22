@@ -1,11 +1,18 @@
 package org.vibeorg.yaps;
 
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -79,6 +86,86 @@ final class IosShelfUi {
         return target;
     }
 
+    private static final PathInterpolator PRESS_IN = new PathInterpolator(.23f, 1f, .32f, 1f);
+    private static final DecelerateInterpolator RELEASE = new DecelerateInterpolator();
+
+    static void pressScale(View target, float down) {
+        target.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    view.animate().scaleX(down).scaleY(down).setDuration(150).setInterpolator(PRESS_IN).start();
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                case MotionEvent.ACTION_UP:
+                    view.animate().scaleX(1).scaleY(1).setDuration(240).setInterpolator(RELEASE).start();
+                    break;
+            }
+            return false;
+        });
+    }
+
+    FrameLayout profileButton(Runnable open) {
+        FrameLayout button = new FrameLayout(host);
+        View ring = new View(host) {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+                if (w == 0) return;
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(2));
+                paint.setShader(new LinearGradient(0, 0, w, 0, new int[]{
+                        IosAccentDrawable.palette(0xffff5c4d), IosAccentDrawable.palette(0xffeb469f),
+                        IosAccentDrawable.palette(0xff8341ef), IosAccentDrawable.palette(0xff3f68f9)},
+                        new float[]{0, .2656f, .75f, 1}, Shader.TileMode.CLAMP));
+            }
+
+            @Override protected void onDraw(Canvas canvas) {
+                canvas.drawCircle(getWidth() / 2f, getHeight() / 2f,
+                        (Math.min(getWidth(), getHeight()) - paint.getStrokeWidth()) / 2f, paint);
+            }
+        };
+        button.addView(ring, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER));
+        button.addView(host.profileAvatar(20), new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
+        pressScale(button, .92f);
+        button.setContentDescription("Профиль");
+        button.setOnClickListener(v -> open.run());
+        return button;
+    }
+
+    FrameLayout backButton(Runnable action) {
+        FrameLayout button = icon("iconChevronRight", "Назад", 40, 24, Color.WHITE, action);
+        button.getChildAt(0).setRotation(180);
+        button.setBackground(glass());
+        return button;
+    }
+
+    void menuRow(LinearLayout island, String iconName, String title, String subtitle, Runnable action) {
+        LinearLayout row = row();
+        row.setMinimumHeight(dp(52));
+        row.setPadding(dp(16), dp(6), dp(16), dp(6));
+        if (iconName != null) row.addView(icon(iconName, null, 24, 24, Color.WHITE, null));
+        LinearLayout copy = column();
+        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1);
+        if (iconName != null) copyParams.leftMargin = dp(12);
+        row.addView(copy, copyParams);
+        copy.addView(text(title, 16, Color.WHITE, false));
+        if (!subtitle.isEmpty()) copy.addView(text(subtitle, 13, SUBTITLE, false));
+        row.addView(icon("iconChevronRight", null, 16, 16, 0x66ffffff, null));
+        if (action != null) {
+            row.setContentDescription(title);
+            row.setOnClickListener(v -> action.run());
+        }
+        island.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    void divider(LinearLayout island, int left, int right) {
+        View line = new View(host);
+        line.setBackgroundColor(DIVIDER);
+        LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, Math.max(1, dp(.5f)));
+        frame.setMargins(dp(left), 0, dp(right), 0);
+        island.addView(line, frame);
+    }
+
     GradientDrawable capsule(int color, float radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
@@ -90,34 +177,41 @@ final class IosShelfUi {
         return new BottomChromeView.Glass(host, 32, .08f, .67f);
     }
 
+    TextView tabButton(String title, boolean selected, boolean secondary, Runnable action) {
+        TextView tab = secondary ? text(title, 15, DIM_TEXT, true) : headline(title, 24, Color.WHITE);
+        if (!secondary) tab.setLetterSpacing(.015f);
+        tab.setSingleLine(true);
+        tab.setSelected(selected);
+        tab.setGravity(Gravity.CENTER);
+        tab.setPadding(dp(secondary ? 16 : 10), 0, dp(secondary ? 16 : 10), 0);
+        if (selected) {
+            tab.setBackground(new FilterPillDrawable(host.getResources().getDisplayMetrics().density));
+            tab.setTextColor(Color.WHITE);
+            tab.getPaint().setShader(new LinearGradient(0, dp(6), 0, dp(34),
+                    IosAccentDrawable.palette(0xe6e5b3fd), DIM_TEXT, Shader.TileMode.CLAMP));
+        } else if (secondary) {
+            GradientDrawable background = capsule(0x14ffffff, 24);
+            background.setStroke(Math.max(1, dp(.66f)), DIVIDER);
+            tab.setBackground(background);
+        }
+        pressScale(tab, .92f);
+        tab.setOnClickListener(v -> {
+            if (selected) return;
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            action.run();
+        });
+        return tab;
+    }
+
     HorizontalScrollView tabs(String[] titles, int active, boolean secondary, IntConsumer onSelect) {
         HorizontalScrollView scroll = horizontalScroll();
+        scroll.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         LinearLayout row = row();
         row.setPadding(dp(SIDE), 0, dp(SIDE), 0);
         for (int i = 0; i < titles.length; i++) {
             int index = i;
             boolean selected = i == active;
-            int color = selected ? 0xffdcc0ef : secondary ? DIM_TEXT : Color.WHITE;
-            TextView tab = secondary ? text(titles[i], 15, color, true)
-                    : headline(titles[i], 24, color);
-            if (!secondary) tab.setLetterSpacing(.015f);
-            tab.setGravity(Gravity.CENTER);
-            tab.setPadding(dp(secondary ? 16 : 10), 0, dp(secondary ? 16 : 10), 0);
-            tab.setSingleLine(true);
-            tab.setSelected(selected);
-            if (selected || secondary) {
-                GradientDrawable background = selected
-                        ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[]{0xad4b207a, 0xc4592d80})
-                        : capsule(0x14ffffff, 24);
-                background.setCornerRadius(dp(24));
-                background.setStroke(Math.max(1, dp(.66f)), selected ? 0x4dffffff : DIVIDER);
-                tab.setBackground(background);
-            }
-            tab.setOnClickListener(v -> {
-                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-                onSelect.accept(index);
-            });
+            TextView tab = tabButton(titles[i], selected, secondary, () -> onSelect.accept(index));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, dp(40));
             if (secondary && i + 1 < titles.length) params.rightMargin = dp(6);
             row.addView(tab, params);
@@ -157,30 +251,19 @@ final class IosShelfUi {
                 || "book".equals(item.type);
     }
 
+    static boolean music(Catalog.Item item) {
+        return "artist".equals(item.type) || "album".equals(item.type)
+                || "playlist".equals(item.type) || "track".equals(item.type);
+    }
+
     static boolean circular(Catalog.Item item) {
         return "artist".equals(item.type) || ("person".equals(item.type)
                 && !item.subtitle.toLowerCase(java.util.Locale.ROOT).contains("режисс"));
     }
 
     View artwork(Catalog.Item item, int width, int height) {
-        if (!"book".equals(item.type)) return image(item, circular(item) ? width : 8);
-        FrameLayout book = new FrameLayout(host);
-        View pages = new View(host);
-        pages.setBackground(capsule(0xffd1cbbf, 3));
-        FrameLayout.LayoutParams pagesBox = new FrameLayout.LayoutParams(-1, -1);
-        pagesBox.setMargins(dp(3), dp(3), 0, dp(1));
-        book.addView(pages, pagesBox);
-        FrameLayout.LayoutParams coverBox = new FrameLayout.LayoutParams(-1, -1);
-        coverBox.rightMargin = dp(4);
-        book.addView(image(item, 4), coverBox);
-        View spine = new View(host);
-        spine.setBackgroundColor(0x39000000);
-        FrameLayout.LayoutParams spineBox = new FrameLayout.LayoutParams(dp(4), -1);
-        spineBox.setMargins(dp(3), dp(2), 0, dp(2));
-        book.addView(spine, spineBox);
-        book.setClipToOutline(true);
-        book.setBackground(capsule(0xff151515, 4));
-        return book;
+        if (!"book".equals(item.type)) return image(item, circular(item) ? width : music(item) ? 12 : 8);
+        return new BookFigure(host, image(item, 0));
     }
 
     private View image(Catalog.Item item, float radius) {

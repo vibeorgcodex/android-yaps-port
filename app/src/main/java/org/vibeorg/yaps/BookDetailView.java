@@ -1,0 +1,355 @@
+package org.vibeorg.yaps;
+
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.json.JSONObject;
+
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+
+/** One work with text and audio versions, backed by the reader and the shared audio queue. */
+final class BookDetailView extends ScrollView {
+    private final MainActivity host;
+    private final IosShelfUi ui;
+    private final Catalog catalog;
+    private final ExecutorService network;
+    private Future<?> printTask, audioTask;
+    private int generation;
+    private boolean printComplete, audioComplete;
+    private final LinearLayout content, names, stats, actions, sections;
+    private final BookCoverPager covers;
+    private BookVersions.Print print;
+    private BookVersions.Audio audio;
+    private List<Catalog.Item> editions, readTogether, listenTogether = Collections.emptyList();
+    private boolean audioSelected, audioReady;
+
+    static BookDetailView create(MainActivity host, Catalog catalog, ExecutorService network, Catalog.Item item) {
+        return new BookDetailView(host, catalog, network, item);
+    }
+
+    private BookDetailView(MainActivity host, Catalog catalog, ExecutorService network, Catalog.Item item) {
+        super(host);
+        this.host = host;
+        this.catalog = catalog;
+        this.network = network;
+        ui = new IosShelfUi(host);
+        setTag(item);
+        setFillViewport(true);
+        setVerticalScrollBarEnabled(false);
+        print = new BookVersions.Print(item, new JSONObject());
+        audio = BookVersions.localAudio(catalog, item);
+        editions = BookVersions.localShelf(catalog, item, true);
+        readTogether = BookVersions.localShelf(catalog, item, false);
+        content = ui.column();
+        addView(content);
+        covers = new BookCoverPager(host, item, page -> {
+            audioSelected = page == 1;
+            renderVersion();
+        });
+        if (audio.album != null) covers.setAudioCover(audio.album);
+        content.addView(covers, new LinearLayout.LayoutParams(-1, -2));
+        names = ui.column();
+        names.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
+        content.addView(names);
+        stats = ui.row();
+        stats.setGravity(Gravity.CENTER);
+        content.addView(stats);
+        actions = ui.row();
+        actions.setGravity(Gravity.CENTER);
+        actions.setId(R.id.detail_actions);
+        actions.setPadding(ui.dp(8), ui.dp(20), ui.dp(8), ui.dp(20));
+        content.addView(actions);
+        sections = ui.column();
+        content.addView(sections);
+        renderNames();
+        renderVersion();
+    }
+
+    void savePosition(android.os.Bundle state) {
+        state.putBoolean("bookAudioSelected", audioSelected);
+        state.putInt("bookScroll", getScrollY());
+    }
+
+    void restorePosition(android.os.Bundle state) {
+        covers.restorePage(state.getBoolean("bookAudioSelected") ? 1 : 0);
+        int offset = state.getInt("bookScroll");
+        if (offset > 0) post(() -> scrollTo(0, offset));
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        int ticket = ++generation;
+        Catalog.Item item = print.item;
+        if (!item.subtitle.isEmpty() || printComplete) startAudio(ticket, item);
+        if (printComplete) return;
+        printTask = network.submit(() -> {
+            BookVersions.Print result = BookVersions.print(catalog, item);
+            publish(ticket, () -> {
+                print = result;
+                setTag(result.item);
+                renderNames();
+                renderVersion();
+                startAudio(ticket, result.item);
+            });
+            if (Thread.currentThread().isInterrupted()) return;
+            List<Catalog.Item> versions = BookVersions.printShelf(catalog, result.item, true);
+            publish(ticket, () -> {
+                editions = versions;
+                renderSections();
+            });
+            if (Thread.currentThread().isInterrupted()) return;
+            List<Catalog.Item> related = BookVersions.printShelf(catalog, result.item, false);
+            publish(ticket, () -> {
+                readTogether = related;
+                printComplete = true;
+                if (!audioSelected) renderSections();
+            });
+        });
+    }
+
+    private void startAudio(int ticket, Catalog.Item work) {
+        if (audioTask != null || audioComplete) return;
+        audioTask = network.submit(() -> {
+            BookVersions.Audio found = BookVersions.audio(catalog, work);
+            publish(ticket, () -> {
+                audioReady = true;
+                audio = found;
+                if (found.album != null) covers.setAudioCover(found.album);
+                renderVersion();
+            });
+            if (Thread.currentThread().isInterrupted()) return;
+            List<Catalog.Item> related = BookVersions.audioRelated(catalog, work, found.album);
+            publish(ticket, () -> {
+                listenTogether = related;
+                audioComplete = true;
+                if (audioSelected) renderSections();
+            });
+        });
+    }
+
+    private void publish(int ticket, Runnable update) {
+        host.runOnUiThread(() -> {
+            if (ticket == generation && !host.isDestroyed() && !host.isFinishing()) update.run();
+        });
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        generation++;
+        if (printTask != null) printTask.cancel(true);
+        if (audioTask != null) audioTask.cancel(true);
+        printTask = null;
+        audioTask = null;
+        super.onDetachedFromWindow();
+    }
+
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int top = host.entitySafeTop() + ui.dp(48);
+        int bottom = host.chromeClearance() + ui.dp(48);
+        if (content.getPaddingTop() != top || content.getPaddingBottom() != bottom) {
+            content.setPadding(0, top, 0, bottom);
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    private void renderNames() {
+        names.removeAllViews();
+        TextView title = ui.headline(print.item.title, 24, Color.WHITE);
+        title.setGravity(Gravity.CENTER);
+        title.setId(R.id.detail_entity_title);
+        names.addView(title);
+        if (!print.item.subtitle.isEmpty()) {
+            TextView author = ui.text(print.item.subtitle, 16, IosShelfUi.SUBTITLE, false);
+            author.setGravity(Gravity.CENTER);
+            author.setPadding(0, ui.dp(8), 0, 0);
+            names.addView(author);
+        }
+    }
+
+    private void renderVersion() {
+        stats.removeAllViews();
+        if (audioSelected) {
+            if (audio.duration >= 3600) {
+                NumberFormat format = NumberFormat.getNumberInstance(new Locale("ru", "RU"));
+                format.setMaximumFractionDigits(1);
+                addStat(format.format(audio.duration / 3600d), "Часов");
+            } else if (audio.duration >= 60) {
+                addStat(Integer.toString((audio.duration + 30) / 60), "Минут");
+            } else if (audio.duration > 0) {
+                addStat(Integer.toString(audio.duration), "Секунд");
+            }
+            if (!audio.chapters.isEmpty()) addStat(Integer.toString(audio.chapters.size()), "Глав");
+        } else if (print.pages > 0) {
+            addStat(Integer.toString(print.pages), "Страниц");
+        }
+        stats.setVisibility(stats.getChildCount() == 0 ? GONE : VISIBLE);
+        actions.removeAllViews();
+        View read = host.detailButton("Читать", "iconRead", "Читать", 48, !audioSelected, () -> host.read(print.item));
+        actions.addView(read, new LinearLayout.LayoutParams(-2, ui.dp(48)));
+        View listen = host.detailButton("Слушать", "iconHeadphones", "Слушать", 52, audioSelected, () -> {
+            covers.settle(1);
+            if (!audio.chapters.isEmpty()) host.playSearchResult(audio.chapters.get(0), audio.chapters);
+            else if (audio.playable()) host.play(audio.album, Collections.emptyList());
+        });
+        boolean playable = audio.playable();
+        listen.setEnabled(playable);
+        listen.setAlpha(playable ? 1 : .48f);
+        if (!playable) listen.setContentDescription(audioReady ? "Аудиоверсия недоступна" : "Поиск аудиоверсии");
+        LinearLayout.LayoutParams listenBox = new LinearLayout.LayoutParams(-2, ui.dp(52));
+        listenBox.leftMargin = ui.dp(8);
+        actions.addView(listen, listenBox);
+        renderSections();
+    }
+
+    private void addStat(String value, String label) {
+        LinearLayout stat = ui.column();
+        stat.setGravity(Gravity.CENTER);
+        stat.setPadding(0, ui.dp(8), 0, 0);
+        stat.addView(ui.text(value, 18, Color.WHITE, true));
+        stat.addView(ui.text(label, 12, IosShelfUi.SUBTITLE, false));
+        stats.addView(stat, new LinearLayout.LayoutParams(ui.dp(88), -2));
+    }
+
+    private void renderSections() {
+        sections.removeAllViews();
+        LinearLayout body = ui.column();
+        body.setPadding(ui.dp(16), 0, ui.dp(16), 0);
+        sections.addView(body);
+        if (audioSelected && !audio.playable()) {
+            body.addView(ui.text(audioReady ? "Аудиоверсия пока недоступна" : "Ищем аудиоверсию…",
+                    14, IosShelfUi.SUBTITLE, false));
+        }
+        if (!print.item.description.isEmpty()) {
+            TextView description = ui.text(Catalog.bindShortWords(print.item.description), 16, Color.WHITE, false);
+            description.setLineSpacing(ui.dp(3), 1);
+            description.setPadding(0, ui.dp(16), 0, 0);
+            body.addView(description);
+        }
+        LinearLayout details = ui.column();
+        addDetail(details, "Возраст", print.maturity);
+        if (audioSelected && audio.album != null && audio.album.media.isEmpty() && !audio.album.subtitle.equalsIgnoreCase(print.item.subtitle)) {
+            addDetail(details, "Исполнитель", audio.album.subtitle);
+        }
+        addDetail(details, "Издательство", audioSelected ? audio.label : print.publisher);
+        if (!audioSelected) addDetail(details, "Дата издания", print.published);
+        String source = audioSelected && audio.album != null ? audio.album.source : print.item.source;
+        if (source.startsWith("https://")) {
+            String site = android.net.Uri.parse(source).getHost();
+            if (site != null) {
+                addDetail(details, "Источник", site);
+                View credit = details.getChildAt(details.getChildCount() - 1);
+                credit.setContentDescription("Открыть источник " + site);
+                credit.setOnClickListener(v -> host.openSource(source));
+            }
+        } else {
+            addDetail(details, "Источник", source);
+        }
+        if (audioSelected && audio.album != null && !audio.album.media.isEmpty()) {
+            addDetail(details, "Запись", audio.album.description);
+        }
+        if (details.getChildCount() > 0) {
+            TextView title = ui.headline("Детали", 24, Color.WHITE);
+            title.setPadding(0, ui.dp(16), 0, ui.dp(8));
+            body.addView(title);
+            body.addView(details);
+        }
+        List<String> tags = new ArrayList<>(print.categories);
+        if (audioSelected && (!audio.chapters.isEmpty() || audio.album != null)) tags.add("Аудио");
+        if (!tags.isEmpty()) {
+            Tags chips = new Tags();
+            for (String category : tags) {
+                TextView tag = ui.text(category, 14, Color.WHITE, true);
+                tag.setPadding(ui.dp(12), ui.dp(7), ui.dp(12), ui.dp(7));
+                tag.setBackground(ui.glass());
+                chips.addView(tag);
+            }
+            body.addView(chips);
+        }
+        addShelf("Другие версии книги", editions);
+        addShelf(audioSelected ? "С этой книгой слушают" : "С этой книгой читают",
+                audioSelected ? listenTogether : readTogether);
+    }
+
+    private void addDetail(LinearLayout rows, String label, String value) {
+        if (value.isEmpty()) return;
+        LinearLayout row = ui.row();
+        row.setGravity(Gravity.TOP);
+        row.setPadding(0, 0, 0, ui.dp(14));
+        row.addView(ui.text(label, 16, IosShelfUi.SUBTITLE, false), new LinearLayout.LayoutParams(ui.dp(128), -2));
+        row.addView(ui.text(value, 16, Color.WHITE, false), new LinearLayout.LayoutParams(0, -2, 1));
+        rows.addView(row);
+    }
+
+    private void addShelf(String title, List<Catalog.Item> items) {
+        if (items.isEmpty()) return;
+        ui.heading(sections, title, null, 24, 12);
+        HorizontalScrollView shelf = ui.horizontalScroll();
+        LinearLayout row = ui.row();
+        row.setPadding(ui.dp(16), 0, ui.dp(8), ui.dp(8));
+        shelf.addView(row);
+        for (Catalog.Item item : items) {
+            int width = "book".equals(item.type) ? 106 : 159;
+            View figure = ui.artwork(item, width, 159);
+            figure.setContentDescription(item.title);
+            figure.setOnClickListener(v -> host.open(item));
+            LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(ui.dp(width), ui.dp(159));
+            box.rightMargin = ui.dp(8);
+            row.addView(figure, box);
+        }
+        sections.addView(shelf);
+    }
+
+    /** Tags wrap to the current layout width and system font scale, including in split screen. */
+    private final class Tags extends android.view.ViewGroup {
+        Tags() {
+            super(host);
+            setPadding(0, ui.dp(8), 0, ui.dp(8));
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int width = MeasureSpec.getSize(widthSpec);
+            int x = 0, y = getPaddingTop(), line = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View chip = getChildAt(i);
+                chip.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                if (x > 0 && x + chip.getMeasuredWidth() > width) {
+                    x = 0;
+                    y += line + ui.dp(6);
+                    line = 0;
+                }
+                x += chip.getMeasuredWidth() + ui.dp(4);
+                line = Math.max(line, chip.getMeasuredHeight());
+            }
+            setMeasuredDimension(width, y + line + getPaddingBottom());
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int x = 0, y = getPaddingTop(), line = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View chip = getChildAt(i);
+                int width = chip.getMeasuredWidth(), height = chip.getMeasuredHeight();
+                if (x > 0 && x + width > getWidth()) {
+                    x = 0;
+                    y += line + ui.dp(6);
+                    line = 0;
+                }
+                chip.layout(x, y, x + width, y + height);
+                x += width + ui.dp(4);
+                line = Math.max(line, height);
+            }
+        }
+
+        @Override protected LayoutParams generateDefaultLayoutParams() { return new LayoutParams(-2, -2); }
+    }
+}

@@ -23,6 +23,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -37,12 +39,17 @@ final class Library {
     private static final long LIBRARY_LIMIT = 256L * 1024 * 1024;
     private static final String RECENT = "recent";
     private static final String SAVED = "saved";
+    private static final String HAS_KINO_IMPORT = "kinopoisk.hasImports";
+    private static final String KINO_IMPORTED = "kinopoisk.imported";
+    private static final String KINO_RATING = "kinopoisk.rating.";
     private static final String DOWNLOADED = "downloaded";
     private static final String BUNDLED_MEDIA = "asset:///media/";
     static final Object DOWNLOAD_LOCK = new Object();
     private static final Pattern ALBUM_TRACK = Pattern.compile("^dz-(\\d+)-t(\\d+)$");
     private static final Pattern DEEZER_TRACK = Pattern.compile("^(?:dz-\\d+-t|dz-track-|track-|dz-)?(\\d+)$");
-    private static final Pattern MEDIA_FILE = Pattern.compile("(?:ios/)?[a-zA-Z0-9_-]+\\.(?:m4a|mp3|mp4|webm|ogg)");
+    private static final Pattern MEDIA_FILE = Pattern.compile("(?:ios/|open/(?:audio|videos)/)?[a-zA-Z0-9_-]+\\.(?:m4a|mp3|mp4|webm|ogg)");
+
+    private static final Pattern APPLE_MEDIA_FILE = Pattern.compile(".+\\.(?:m4a|mp3|aac|mp4|m4v|mov)", Pattern.CASE_INSENSITIVE);
 
     private final Context context;
     private final Catalog catalog;
@@ -88,6 +95,74 @@ final class Library {
     List<Catalog.Item> saved() {
         synchronized (state) {
             return items(load(SAVED), Integer.MAX_VALUE);
+        }
+    }
+
+    private static String kinoId(Catalog.Item item) {
+        if (!("movie".equals(item.type) || "series".equals(item.type))) return "";
+        String id = KinopoiskFilms.id(item);
+        return id.isEmpty() ? "" : id.substring(3);
+    }
+
+    boolean hasKinopoiskData() {
+        return state.getBoolean(HAS_KINO_IMPORT, false);
+    }
+
+    int importedRating(Catalog.Item item) {
+        if (!state.getBoolean(HAS_KINO_IMPORT, false)) return 0;
+        return state.getInt(KINO_RATING + kinoId(item), 0);
+    }
+
+    List<Catalog.Item> importedFilms() {
+        if (!state.getBoolean(HAS_KINO_IMPORT, false)) return java.util.Collections.emptyList();
+        synchronized (state) {
+            return items(load(KINO_IMPORTED), Integer.MAX_VALUE);
+        }
+    }
+
+    void importKinopoisk(List<KinopoiskImport.Row> rows) throws IOException {
+        if (rows.isEmpty()) return;
+        synchronized (state) {
+            List<Entry> saved = load(SAVED);
+            List<Entry> imported = load(KINO_IMPORTED);
+            Set<String> alreadySaved = new HashSet<>(), alreadyImported = new HashSet<>();
+            Map<String, Catalog.Item> known = new HashMap<>();
+            for (Catalog.Item item : catalog.local()) {
+                String id = kinoId(item);
+                if (!id.isEmpty()) known.put(id, item);
+            }
+            for (Entry entry : imported) {
+                String id = kinoId(entry.item);
+                alreadyImported.add(id);
+                known.put(id, entry.item);
+            }
+            for (Entry entry : saved) {
+                String id = kinoId(entry.item);
+                alreadySaved.add(id);
+                if (!id.isEmpty()) known.put(id, entry.item);
+            }
+            SharedPreferences.Editor edit = state.edit();
+            List<Entry> added = new ArrayList<>();
+            for (KinopoiskImport.Row row : rows) {
+                Catalog.Item item = known.get(row.id);
+                if (item == null) {
+                    String path = "series".equals(row.type) ? "series" : "film";
+                    item = new Catalog.Item("kp-" + row.id, row.type, row.title, row.year, "",
+                            "https://st.kp.yandex.net/images/film_iphone/iphone360_" + row.id + ".jpg",
+                            "", "https://www.kinopoisk.ru/" + path + "/" + row.id + "/");
+                }
+                Entry entry = new Entry(itemKey(item), item);
+                if (alreadyImported.add(row.id)) imported.add(entry);
+                if (row.rating == 0 && alreadySaved.add(row.id)) added.add(entry);
+                String key = KINO_RATING + row.id;
+                if (row.rating > 0 || !state.contains(key)) edit.putInt(key, row.rating);
+            }
+            if (!added.isEmpty()) {
+                added.addAll(saved);
+                edit.putString(SAVED, encode(added));
+            }
+            edit.putString(KINO_IMPORTED, encode(imported));
+            if (!edit.putBoolean(HAS_KINO_IMPORT, true).commit()) throw new IOException("Не удалось сохранить импорт");
         }
     }
 
@@ -160,6 +235,7 @@ final class Library {
     }
 
     boolean canDownload(Catalog.Item item) {
+        if (OpenMedia.bundledVideoPreview(item)) return true;
         return (item.media.startsWith(BUNDLED_MEDIA) && MEDIA_FILE.matcher(item.media.substring(BUNDLED_MEDIA.length())).matches())
             || previewUri(item.media) != null;
     }
@@ -175,10 +251,17 @@ final class Library {
         synchronized (state) {
             String key = itemKey(item);
             File file = downloadedFile(key);
-            if (indexOf(load(DOWNLOADED), key) < 0 || file.length() <= 0) {
-                return item;
+            List<Entry> downloads = load(DOWNLOADED);
+            int index = indexOf(downloads, key);
+            if (index < 0 || file.length() <= 0) return item;
+            Uri local = Uri.fromFile(file);
+            if (OpenMedia.bundledVideoPreview(downloads.get(index).item)) {
+                // Previous releases cached short iOS animations under the same film IDs.
+                // Only a copy of the indicated open film can carry that film's credit.
+                if (!state.getBoolean("open-preview:" + key, false)) return downloads.get(index).item;
+                local = local.buildUpon().fragment(OpenMedia.PREVIEW_FRAGMENT).build();
             }
-            return item.withMedia(Uri.fromFile(file).toString());
+            return item.withMedia(local.toString());
         }
     }
 
@@ -212,7 +295,8 @@ final class Library {
             String key = itemKey(item);
             File destination = downloadedFile(key);
             try {
-                String source = item.media.startsWith(BUNDLED_MEDIA) ? item.media : catalog.preview(item);
+                String source = OpenMedia.bundledVideoPreview(item) ? OpenMedia.videoSource(item) : item.media;
+                if (!source.startsWith(BUNDLED_MEDIA)) source = catalog.preview(item);
                 copyMedia(source, temporary, available);
                 synchronized (state) {
                     Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE,
@@ -220,7 +304,9 @@ final class Library {
                     List<Entry> entries = load(DOWNLOADED);
                     entries.removeIf(entry -> entry.key.equals(key));
                     entries.add(0, new Entry(key, item));
-                    if (!state.edit().putString(DOWNLOADED, encode(entries)).commit()) {
+                    SharedPreferences.Editor edit = state.edit().putString(DOWNLOADED, encode(entries));
+                    if (OpenMedia.bundledVideoPreview(item)) edit.putBoolean("open-preview:" + key, true);
+                    if (!edit.commit()) {
                         Files.deleteIfExists(destination.toPath());
                         throw new IOException("Не удалось сохранить список загрузок");
                     }
@@ -239,7 +325,7 @@ final class Library {
                 Files.deleteIfExists(downloadedFile(key).toPath());
                 List<Entry> entries = load(DOWNLOADED);
                 if (entries.removeIf(entry -> entry.key.equals(key))
-                    && !state.edit().putString(DOWNLOADED, encode(entries)).commit()) {
+                    && !state.edit().remove("open-preview:" + key).putString(DOWNLOADED, encode(entries)).commit()) {
                     throw new IOException("Не удалось обновить список загрузок");
                 }
             }
@@ -306,6 +392,10 @@ final class Library {
                 return null;
             }
             host = host.toLowerCase(Locale.ROOT);
+            boolean applePreview = host.equals("audio-ssl.itunes.apple.com") || host.equals("video-ssl.itunes.apple.com")
+                || host.equals("audio.itunes.apple.com") || host.equals("video.itunes.apple.com")
+                || host.equals("aod.itunes.apple.com") || host.endsWith(".mzstatic.com");
+            if (applePreview && APPLE_MEDIA_FILE.matcher(uri.getPath()).matches()) return uri;
             if (host.equals("dzcdn.net") || host.endsWith(".dzcdn.net")
                 || host.equals("cdn-preview.deezer.com") || host.endsWith(".cdn-preview.deezer.com")) {
                 return uri;

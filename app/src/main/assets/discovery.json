@@ -1,0 +1,196 @@
+{
+  "source": "https://github.com/huaesthetica63/kinopoisk-dataset/blob/fe7f5f29f72714f6d3ffd8d295147e3c58ddf8e7/kinopoisk-top250.csv",
+  "selection": "Редакционная подборка семейного кино. Порядок не обозначает позицию в рейтинге.",
+  "movies": [
+    {
+      "id": "kp-42664",
+      "type": "movie",
+      "title": "Иван Васильевич меняет профессию",
+      "subtitle": "1973",
+      "description": "Машина времени инженера Тимофеева меняет местами управдома Буншу и царя Ивана Грозного.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_42664.jpg",
+      "url": "https://www.kinopoisk.ru/film/42664/",
+      "duration": 5280
+    },
+    {
+      "id": "kp-42782",
+      "type": "movie",
+      "title": "Операция «Ы» и другие приключения Шурика",
+      "subtitle": "1965",
+      "description": "Три истории о студенте Шурике, его необычной подработке, экзамене и ночном дежурстве на складе.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_42782.jpg",
+      "url": "https://www.kinopoisk.ru/film/42782/",
+      "duration": 5700
+    },
+    {
+      "id": "kp-46225",
+      "type": "movie",
+      "title": "Бриллиантовая рука",
+      "subtitle": "1968",
+      "description": "Во время круиза Семён Горбунков получает гипс с контрабандой. Дома за ним уже охотятся преступники.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_46225.jpg",
+      "url": "https://www.kinopoisk.ru/film/46225/",
+      "duration": 5640
+    },
+    {
+      "id": "kp-77331",
+      "type": "movie",
+      "title": "Ирония судьбы, или С лёгким паром!",
+      "subtitle": "1975",
+      "description": "31 декабря Женя Лукашин по ошибке попадает в Ленинград. В квартире с таким же адресом его ждёт встреча с Надей.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_77331.jpg",
+      "url": "https://www.kinopoisk.ru/film/77331/",
+      "duration": 11100
+    },
+    {
+      "id": "kp-279102",
+      "type": "movie",
+      "title": "ВАЛЛ·И",
+      "subtitle": "2008",
+      "description": "Робот-уборщик на опустевшей Земле встречает исследовательницу ЕВУ и отправляется за ней к звёздам.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_279102.jpg",
+      "url": "https://www.kinopoisk.ru/film/279102/",
+      "duration": 5880
+    },
+    {
+      "id": "kp-679486",
+      "type": "movie",
+      "title": "Тайна Коко",
+      "subtitle": "2017",
+      "description": "Юный музыкант Мигель попадает в мир своих предков и пытается разгадать семейную тайну.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_679486.jpg",
+      "url": "https://www.kinopoisk.ru/film/679486/",
+      "duration": 6300
+    },
+    {
+      "id": "kp-8124",
+      "type": "movie",
+      "title": "Один дома",
+      "subtitle": "1990",
+      "description": "Большая семья торопится улететь на рождественские каникулы и оставляет восьмилетнего Кевина дома. Скоро ему придётся защищать дом от двух грабителей.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_8124.jpg",
+      "url": "https://www.kinopoisk.ru/film/8124/",
+      "duration": 6180
+    },
+    {
+      "id": "kp-645118",
+      "type": "movie",
+      "title": "Головоломка",
+      "subtitle": "2015",
+      "description": "После переезда Райли её эмоциям приходится заново учиться действовать сообща.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_645118.jpg",
+      "url": "https://www.kinopoisk.ru/film/645118/",
+      "duration": 5700
+    },
+    {
+      "id": "kp-89514",
+      "type": "movie",
+      "title": "Рататуй",
+      "subtitle": "2007",
+      "description": "Крысёныш Реми мечтает стать поваром и находит неожиданного союзника в парижском ресторане.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_89514.jpg",
+      "url": "https://www.kinopoisk.ru/film/89514/",
+      "duration": 6660
+    },
+    {
+      "id": "kp-775276",
+      "type": "movie",
+      "title": "Зверополис",
+      "subtitle": "2016",
+      "description": "Офицер Джуди Хопс и лис Ник Уайлд распутывают дело о таинственных исчезновениях в городе зверей.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_775276.jpg",
+      "url": "https://www.kinopoisk.ru/film/775276/",
+      "duration": 6480
+    }
+  ],
+  "books": [
+    {
+      "id": "open-book-oleg",
+      "type": "book",
+      "title": "Песнь о вещем Олеге",
+      "subtitle": "Александр Пушкин",
+      "description": "Князь Олег узнаёт от волхва о своей судьбе.",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/pushkin.poem.json#L419-L424",
+      "url": "https://ru.wikisource.org/wiki/%D0%9F%D0%B5%D1%81%D0%BD%D1%8C_%D0%BE_%D0%B2%D0%B5%D1%89%D0%B5%D0%BC_%D0%9E%D0%BB%D0%B5%D0%B3%D0%B5_%28%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%29",
+      "image": "asset:openPoetryOleg",
+      "wikiArticle": "Песнь о вещем Олеге (Пушкин)",
+      "edition": "А.С. Пушкин. Сочинения в трех томах. Санкт-Петербург: Золотой век, Диамант, 1997.",
+      "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "textSha256": "3dc748a400d21280ffa19aa96210deec1887fc434dbb32042613c78eee31b59e",
+      "verifiedWith": [
+        "https://github.com/IlyaGusev/PoetryCorpus/blob/7a5f70e6a46b4717f7c903671f9a6a917aee6162/datasets/corpus/all.xml#L399626-L399727",
+        "https://github.com/d0rj/RusLit/blob/4509680428729da225a73a22008133660f92bb7e/poems/Pushkin/%D0%9F%D0%B5%D1%81%D0%BD%D1%8C%20%D0%BE%20%D0%B2%D0%B5%D1%89%D0%B5%D0%BC%20%D0%9E%D0%BB%D0%B5%D0%B3%D0%B5.txt"
+      ]
+    },
+    {
+      "id": "open-book-crow",
+      "type": "book",
+      "title": "Ворона и Лисица",
+      "subtitle": "Иван Крылов",
+      "description": "Лисица убеждает Ворону продемонстрировать своё пение.",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/krylov.poem.json#L437-L442",
+      "url": "https://ru.wikisource.org/wiki/%D0%92%D0%BE%D1%80%D0%BE%D0%BD%D0%B0_%D0%B8_%D0%9B%D0%B8%D1%81%D0%B8%D1%86%D0%B0_%28%D0%9A%D1%80%D1%8B%D0%BB%D0%BE%D0%B2%29",
+      "image": "asset:openPoetryCrow",
+      "wikiArticle": "Ворона и Лисица (Крылов)",
+      "edition": "И.А.Крылов. Басни. Москва, \"Художественная Литература\", 1963.",
+      "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "textSha256": "0eeab158f55940e492342f0824419ec202a808b4594f245f643d055e8e94abd9",
+      "verifiedWith": [
+        "https://github.com/IlyaGusev/PoetryCorpus/blob/7a5f70e6a46b4717f7c903671f9a6a917aee6162/datasets/corpus/all.xml#L285503-L285528"
+      ]
+    },
+    {
+      "id": "open-book-borodino",
+      "type": "book",
+      "title": "Бородино",
+      "subtitle": "Михаил Лермонтов",
+      "description": "Ветеран вспоминает Бородинское сражение в разговоре с молодым собеседником.",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/lermontov.poem.json#L809-L814",
+      "url": "https://ru.wikisource.org/wiki/%D0%91%D0%BE%D1%80%D0%BE%D0%B4%D0%B8%D0%BD%D0%BE_%28%D0%9B%D0%B5%D1%80%D0%BC%D0%BE%D0%BD%D1%82%D0%BE%D0%B2%29",
+      "image": "asset:openPoetryBorodino",
+      "wikiArticle": "Бородино (Лермонтов)",
+      "edition": "Михаил Лермонтов. Избранное. Всемирная библиотека поэзии. Ростов-на-Дону, \"Феникс\", 1996.",
+      "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "textSha256": "048be6a7b3b6c23d65ab6e4b0e2033ec7761add2ae5216027b428075c3c85305",
+      "verifiedWith": [
+        "https://github.com/IlyaGusev/PoetryCorpus/blob/7a5f70e6a46b4717f7c903671f9a6a917aee6162/datasets/corpus/all.xml#L16227-L16324",
+        "https://github.com/d0rj/RusLit/blob/4509680428729da225a73a22008133660f92bb7e/poems/Lermontov/%D0%91%D0%BE%D1%80%D0%BE%D0%B4%D0%B8%D0%BD%D0%BE.txt"
+      ]
+    },
+    {
+      "id": "open-book-railway",
+      "type": "book",
+      "title": "Железная дорога",
+      "subtitle": "Николай Некрасов",
+      "description": "Ночная поездка становится рассказом о людях, построивших железную дорогу.",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/nekrasov.poem.json#L383-L388",
+      "url": "https://ru.wikisource.org/wiki/%D0%96%D0%B5%D0%BB%D0%B5%D0%B7%D0%BD%D0%B0%D1%8F_%D0%B4%D0%BE%D1%80%D0%BE%D0%B3%D0%B0_%28%D0%9D%D0%B5%D0%BA%D1%80%D0%B0%D1%81%D0%BE%D0%B2%29",
+      "image": "asset:openPoetryRailway",
+      "wikiArticle": "Железная дорога (Некрасов)",
+      "edition": "Н.А.Некрасов. Сочинения в трех томах. Москва: Государственное изд-во художественной литературы, 1959.",
+      "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "textSha256": "b7d1850691fac2523767a7816d5ac640e67aa44b3b14d8bfdbd30a0b9b48b501",
+      "verifiedWith": [
+        "https://github.com/IlyaGusev/PoetryCorpus/blob/7a5f70e6a46b4717f7c903671f9a6a917aee6162/datasets/corpus/all.xml#L190205-L190358",
+        "https://github.com/d0rj/RusLit/blob/4509680428729da225a73a22008133660f92bb7e/poems/Nekrasov/%D0%96%D0%B5%D0%BB%D0%B5%D0%B7%D0%BD%D0%B0%D1%8F%20%D0%B4%D0%BE%D1%80%D0%BE%D0%B3%D0%B0.txt"
+      ]
+    },
+    {
+      "id": "open-book-svetlana",
+      "type": "book",
+      "title": "Светлана",
+      "subtitle": "Василий Жуковский",
+      "description": "На Святки девушка гадает о женихе и видит тревожный сон.",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/zhukovskij.poem.json#L395-L400",
+      "url": "https://ru.wikisource.org/wiki/%D0%A1%D0%B2%D0%B5%D1%82%D0%BB%D0%B0%D0%BD%D0%B0_%28%D0%96%D1%83%D0%BA%D0%BE%D0%B2%D1%81%D0%BA%D0%B8%D0%B9%29",
+      "image": "asset:openPoetrySvetlana",
+      "wikiArticle": "Светлана (Жуковский)",
+      "edition": "В. А. Жуковский. Собрание сочинений в четырёх томах. Москва: Художественная литература, 1959.",
+      "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "textSha256": "753e060b1d1f82d257df9956b132f16655517894f23d47862d87a2f9efcc4984",
+      "verifiedWith": [
+        "https://github.com/IlyaGusev/PoetryCorpus/blob/7a5f70e6a46b4717f7c903671f9a6a917aee6162/datasets/corpus/all.xml#L60919-L61199"
+      ]
+    }
+  ]
+}

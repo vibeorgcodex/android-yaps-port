@@ -13,7 +13,10 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -72,12 +75,17 @@ public final class MainActivity extends Activity {
     private ArrayDeque<View> backStack = destinations[0].stack;
     private final Map<Integer, List<Catalog.Item>> feeds = new LinkedHashMap<>();
     private final boolean[] requestedFeeds = new boolean[TABS.length];
+    private final long[] discoveryRetryAfter = new long[TABS.length];
+    private ConnectivityManager.NetworkCallback discoveryConnectivity;
+    private int feedGeneration;
 
     private Catalog catalog;
     private AppSession session;
     Dialog developerDialog;
     private boolean switchingMode;
     private Library library;
+    private KinopoiskImportFlow kinoImport;
+    private KinopoiskShare kinoShare;
     private MediaController media;
     private SharedPreferences preferences;
     private SearchRecents searchRecents;
@@ -92,8 +100,9 @@ public final class MainActivity extends Activity {
     private View currentView;
     private int tab;
     private int collectionShelf;
-    private String collectionKind;
     private boolean collectionDirty;
+    private Catalog.Shelf filmSuggestions;
+    private int suggestionsGeneration;
     private boolean homeDirty;
     private Catalog.Item playingContainer;
     private Catalog.Item readerItem;
@@ -102,6 +111,9 @@ public final class MainActivity extends Activity {
     private OnBackInvokedCallback backCallback;
 
     @Override protected void onCreate(Bundle savedState) {
+        Intent incoming = getIntent();
+        boolean firstCreation = savedState == null;
+        if (KinopoiskShare.incoming(incoming)) setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN));
         referenceCapture = getIntent().hasExtra("qa_tab");
         session = new AppSession(this, referenceCapture, "regression".equals(getIntent().getStringExtra("qa_session")));
         if (savedState != null && !session.identity().equals(savedState.getString("session", ""))) savedState = null;
@@ -113,13 +125,14 @@ public final class MainActivity extends Activity {
         String libraryNamespace = session.name("library");
         boolean fresh = !getSharedPreferences(libraryNamespace, MODE_PRIVATE).contains("recent");
         library = new Library(this, catalog, libraryNamespace, !isDemoMode());
+        kinoImport = new KinopoiskImportFlow(this, catalog, library, network);
+        kinoShare = new KinopoiskShare(this, catalog, library, network);
         if (!isDemoMode() && (fresh || referenceCapture)) library.seedRecents(HomeFixture.recent(catalog));
         media = new MediaController(this, catalog, this::onPlaybackChanged);
         media.setPresentation(artwork, this::isSaved, this::toggleSaved);
         if (savedState != null) {
             tab = savedState.getInt("tab");
             collectionShelf = savedState.getInt("collectionShelf");
-            collectionKind = savedState.getString("collectionKind");
         } else if (getIntent().hasExtra("qa_tab")) {
             tab = Math.min(TABS.length - 1, Math.max(0, getIntent().getIntExtra("qa_tab", 0)));
         }
@@ -173,6 +186,7 @@ public final class MainActivity extends Activity {
         root.addView(movieBar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         root.addView(toolbar, new FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP));
         setContentView(root);
+        kinoImport.restore(savedState);
         restoreChromeItem(fresh);
         show(tabView());
         loadTabFeed(tab);
@@ -184,9 +198,15 @@ public final class MainActivity extends Activity {
         }
         if (savedState != null) {
             try {
+                String collectionRoute = savedState.getString("collectionKind");
+                if (collectionRoute != null) {
+                    push(collectionSectionView(collectionRoute, tab == 0));
+                }
                 if (savedState.containsKey("detail")) {
                     showDetail(Catalog.Item.fromJson(
                             new org.json.JSONObject(savedState.getString("detail"))));
+                    if (currentView instanceof MovieDetailView) ((MovieDetailView) currentView).restorePosition(savedState);
+                    if (currentView instanceof BookDetailView) ((BookDetailView) currentView).restorePosition(savedState);
                 }
                 if (savedState.containsKey("reader")) {
                     read(Catalog.Item.fromJson(new org.json.JSONObject(savedState.getString("reader"))));
@@ -195,29 +215,74 @@ public final class MainActivity extends Activity {
                 // An invalid restored route leaves the selected tab visible.
             }
         }
+        if (firstCreation) kinoShare.receive(incoming);
+        else if (savedState != null) kinoShare.restore(savedState);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        kinoShare.receive(intent);
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        if (kinoImport != null) kinoImport.save(outState);
+        if (kinoShare != null) kinoShare.save(outState);
         outState.putString("session", session.identity());
         outState.putInt("tab", tab);
         outState.putInt("collectionShelf", collectionShelf);
-        outState.putString("collectionKind", collectionKind);
+        View listRoute = currentView;
+        if (listRoute == null || listRoute.getTag(R.id.collection_route) == null) {
+            for (View ancestor : backStack) {
+                if (ancestor.getTag(R.id.collection_route) != null) {
+                    listRoute = ancestor;
+                    break;
+                }
+            }
+        }
+        if (listRoute != null && listRoute.getTag(R.id.collection_route) instanceof String) {
+            outState.putString("collectionKind", (String) listRoute.getTag(R.id.collection_route));
+        }
         if (readerDialog != null && readerDialog.isShowing() && readerItem != null) {
             outState.putString("reader", readerItem.toJson().toString());
         }
         if (currentView != null && currentView.getTag() instanceof Catalog.Item) {
             Catalog.Item item = (Catalog.Item) currentView.getTag();
             outState.putString("detail", item.toJson().toString());
+            if (currentView instanceof MovieDetailView) ((MovieDetailView) currentView).savePosition(outState);
+            if (currentView instanceof BookDetailView) ((BookDetailView) currentView).savePosition(outState);
+        }
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (isDemoMode()) {
+            ConnectivityManager connectivity = getSystemService(ConnectivityManager.class);
+            discoveryConnectivity = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network available) {
+                    runOnUiThread(() -> {
+                        if (discoveryConnectivity != this || switchingMode) return;
+                        Arrays.fill(discoveryRetryAfter, 0);
+                        loadTabFeed(tab);
+                    });
+                }
+            };
+            connectivity.registerDefaultNetworkCallback(discoveryConnectivity);
         }
     }
 
     @Override protected void onStop() {
         super.onStop();
+        if (discoveryConnectivity != null) {
+            getSystemService(ConnectivityManager.class).unregisterNetworkCallback(discoveryConnectivity);
+            discoveryConnectivity = null;
+        }
         if (media != null) media.pause();
     }
 
     @Override protected void onDestroy() {
+        if (kinoImport != null) kinoImport.close();
+        if (kinoShare != null) kinoShare.close();
         if (android.os.Build.VERSION.SDK_INT >= 33) updateBackCallback(false);
         if (developerDialog != null) developerDialog.dismiss();
         if (readerDialog != null) readerDialog.dismiss();
@@ -245,6 +310,7 @@ public final class MainActivity extends Activity {
 
     boolean referenceState() { return referenceCapture && !isDemoMode(); }
     boolean isDemoMode() { return session.isDemo(); }
+    Catalog.Shelf discoveryShelf(int service) { return catalog.discoveryShelf(service); }
     SharedPreferences sessionPreferences(String name) { return session.preferences(name); }
 
     void setDemoMode(boolean enabled) {
@@ -352,11 +418,8 @@ public final class MainActivity extends Activity {
     }
 
     public void showCollection(String kind) {
-        showTab(4);
-        backStack.clear();
-        collectionShelf = 0;
-        collectionKind = "movie".equals(kind) ? "cinema" : "book".equals(kind) ? "books" : kind;
-        show(tabView());
+        String section = "movie".equals(kind) ? "cinema" : "book".equals(kind) ? "books" : kind;
+        push(collectionSectionView(section, true));
     }
 
     public void open(Catalog.Item item) {
@@ -389,12 +452,23 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void read(Catalog.Item item) {
+    void read(Catalog.Item item) {
         library.record(item);
         refreshHome();
         readerItem = item;
         readerDialog = ReaderScreen.show(this, catalog, item, artwork, this::isSaved, this::toggleSaved, media);
         chrome.setBook(item);
+    }
+
+    void showKinopoiskRatings() { push(new KinopoiskRatingsView(this, library, network)); }
+
+    void chooseKinopoiskFile() { kinoImport.choose(); }
+
+    int importedRating(Catalog.Item item) { return library.importedRating(item); }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == KinopoiskImportFlow.PICK) kinoImport.result(result, data);
     }
 
     public boolean isSaved(Catalog.Item item) {
@@ -436,6 +510,10 @@ public final class MainActivity extends Activity {
         background.setShape(GradientDrawable.OVAL);
         initial.setBackground(background);
         return initial;
+    }
+
+    void loadRemoteArtwork(String url, ImageView image) {
+        artwork.load(url, image);
     }
 
     View exactArtwork(String key, float radiusDp) {
@@ -486,6 +564,10 @@ public final class MainActivity extends Activity {
         return view != null && view.getTag() instanceof Catalog.Item;
     }
 
+    int entitySafeTop() {
+        return safeTop;
+    }
+
     private void extendServiceBackdrop(View view) {
         boolean extend = view instanceof ServiceView && ((ServiceView) view).drawsPromoUnderStatusBar();
         screen.setClipChildren(!extend);
@@ -527,15 +609,16 @@ public final class MainActivity extends Activity {
         content.setPadding(0, detail == null ? safeTop : 0, 0, content.getPaddingBottom());
         currentView = view;
         destinations[tab].current = view;
-        chrome.setVisibility(search || overlay || film ? View.GONE : View.VISIBLE);
+        chrome.setVisibility(search || overlay || film || view instanceof SeriesEpisodesView ? View.GONE : View.VISIBLE);
         movieBar.setVisibility(film ? View.VISIBLE : View.GONE);
+        if (!film) movieBar.removeAllViews();
         if (film) renderMovieBar(detail);
         chrome.setTab(tab);
         renderToolbar(top || search || settingsPage || "Профиль".equals(route));
         if (android.os.Build.VERSION.SDK_INT >= 33) updateBackCallback(!top || tab != 0);
     }
 
-    private void push(View view) {
+    void push(View view) {
         if (currentView != null) {
             if (backStack.size() == 6) {
                 // Keep the tab root and discard the least recent detail when nesting is deep.
@@ -602,18 +685,24 @@ public final class MainActivity extends Activity {
                     detailButton("", "iconDropleft", "Назад", 40, false, this::goBack),
                     detailButton("", "iconShare", "Поделиться", 40, false, () -> share(item)),
                     detailButton("", "iconCross", "Закрыть", 40, false, this::goBack));
+            if ("book".equals(item.type)) {
+                addDetailControl(toolbar, favoriteControl(item, "", 40), 40, 4);
+                addDetailControl(toolbar, detailButton("", "iconShare", "Поделиться", 40, false,
+                        () -> share(item)), 40, 4);
+                addDetailControl(toolbar, detailButton("", "iconMore", "Ещё", 40, false, () ->
+                        new AlertDialog.Builder(this).setTitle(item.title)
+                                .setItems(new String[]{isSaved(item) ? "Убрать из Моего" : "Сохранить", "Поделиться"},
+                                        (dialog, choice) -> {
+                                            if (choice == 0) {
+                                                toggleSaved(item);
+                                                renderToolbar(false);
+                                            } else share(item);
+                                        }).show()), 40, 4);
+            }
             return;
         }
-        FrameLayout back = new FrameLayout(this);
-        back.setBackground(new BottomChromeView.Glass(this, 24, .08f, .67f));
-        ImageView chevron = new ImageView(this);
-        IosAssets.apply(chevron, "iconChevronRight");
-        chevron.setRotation(180);
-        chevron.setColorFilter(INK);
-        back.addView(chevron, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
-        back.setContentDescription("Назад");
-        back.setOnClickListener(view -> goBack());
-        toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        FrameLayout back = new IosShelfUi(this).backButton(this::goBack);
+        toolbar.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
         if (currentView.getTag() instanceof String && !"Профиль".equals(currentView.getTag())) {
             TextView heading = label((String) currentView.getTag(), 18, INK, true);
             heading.setSingleLine(true);
@@ -641,6 +730,15 @@ public final class MainActivity extends Activity {
     }
 
     private void loadTabFeed(int index) {
+        if (isDemoMode()) {
+            if (index == 4 || getSystemService(ConnectivityManager.class).getActiveNetwork() == null) return;
+            if (index == 0) {
+                for (int service = 1; service <= 3; service++) refreshDiscovery(service);
+            } else {
+                refreshDiscovery(index);
+            }
+            return;
+        }
         if (referenceCapture || index == 4 || requestedFeeds[index]) return;
         Catalog.Keys keys = catalog.getKeys();
         if (keys.kinopoisk.isEmpty() && keys.kinopoiskUnofficial.isEmpty() && keys.googleBooks.isEmpty()) return;
@@ -663,13 +761,34 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void refreshDiscovery(int service) {
+        long now = SystemClock.elapsedRealtime();
+        if (requestedFeeds[service] || now < discoveryRetryAfter[service]) return;
+        requestedFeeds[service] = true;
+        discoveryRetryAfter[service] = now + 120_000;
+        int generation = feedGeneration;
+        network.execute(() -> {
+            List<Catalog.Item> updated = catalog.refreshDiscovery(service);
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || switchingMode || generation != feedGeneration) return;
+                requestedFeeds[service] = false;
+                if (updated.isEmpty()) return;
+                feeds.put(service, updated);
+                TabState state = destinations[service];
+                View root = state.stack.isEmpty() ? state.current : state.stack.peekLast();
+                if (root instanceof ServiceView) ((ServiceView) root).updateOnline(updated);
+                if (currentView instanceof SearchView) ((SearchView) currentView).refreshDiscovery();
+                refreshHome();
+            });
+        });
+    }
+
     private final CollectionView.ShelfState collectionUi = new CollectionView.ShelfState();
 
     private View collectionView() {
         collectionDirty = false;
         if (collectionShelf > 1) collectionShelf = 0;
-        if (collectionKind != null) return collectionSectionView(collectionKind, true);
-        List<Catalog.Item> items = collectionShelfItems();
+        List<Catalog.Item> items = collectionShelfItems(collectionShelf);
         return new CollectionView(this, collectionShelf, items, library.recent(), ownPlaylists(), preferences,
                 collectionUi, new CollectionView.Actions() {
                     @Override public void selectShelf(int selected) {
@@ -690,7 +809,7 @@ public final class MainActivity extends Activity {
                     }
 
                     @Override public void itemMenu(Catalog.Item item) {
-                        collectionMenu(item, () -> show(collectionView()));
+                        collectionMenu(item, collectionShelf, () -> show(collectionView()));
                     }
 
                     @Override public boolean downloaded(Catalog.Item item) {
@@ -700,8 +819,8 @@ public final class MainActivity extends Activity {
                 });
     }
 
-    private List<Catalog.Item> collectionShelfItems() {
-        if (collectionShelf == 1) {
+    private List<Catalog.Item> collectionShelfItems(int shelf) {
+        if (shelf == 1) {
             List<Catalog.Item> downloads = library.downloaded();
             return referenceState() ? IosReferenceData.downloads(catalog.local(), downloads,
                     collectionUi.hiddenDemoDownloads) : downloads;
@@ -729,40 +848,29 @@ public final class MainActivity extends Activity {
         content.setPadding(0, dp(8), 0, chromeClearance() + dp(16));
         String heading = "my_playlists".equals(kind) ? "Мои плейлисты" : CollectionView.Section.title(kind);
         view.setTag(heading);
-        ui.heading(content, heading, null, 8, 16);
-        if (openedFromHome) {
-            TextView all = ui.text("Вся коллекция", 15, 0xffe5b3fd, true);
-            all.setPadding(dp(16), dp(8), dp(16), dp(16));
-            all.setOnClickListener(v -> {
-                collectionKind = null;
-                show(collectionView());
-            });
-            content.addView(all);
-        }
-        List<Catalog.Item> items = collectionShelfItems();
+        view.setTag(R.id.collection_route, kind);
+        int shelf = openedFromHome ? 0 : collectionShelf;
+        List<Catalog.Item> items = collectionShelfItems(shelf);
         Map<CollectionView.Section, List<Catalog.Item>> grouped = CollectionView.group(
-                items, library.recent(), ownPlaylists(), collectionShelf);
+                items, library.recent(), ownPlaylists(), shelf);
         List<Catalog.Item> shown = new ArrayList<>();
         if ("my_playlists".equals(kind)) {
-            if (collectionShelf == 0) shown.addAll(ownPlaylists());
+            if (shelf == 0) shown.addAll(ownPlaylists());
             else shown.addAll(grouped.getOrDefault(CollectionView.Section.PLAYLISTS, Collections.emptyList()));
         } else if ("music".equals(kind)) {
-            for (CollectionView.Section type : new CollectionView.Section[]{CollectionView.Section.TRACKS,
-                    CollectionView.Section.ARTISTS, CollectionView.Section.ALBUMS, CollectionView.Section.PLAYLISTS}) {
-                shown.addAll(grouped.getOrDefault(type, Collections.emptyList()));
-            }
+            shown.addAll(grouped.getOrDefault(CollectionView.Section.TRACKS, Collections.emptyList()));
         } else {
             for (CollectionView.Section type : CollectionView.Section.values()) {
                 if (type.id.equals(kind)) shown.addAll(grouped.getOrDefault(type, Collections.emptyList()));
             }
         }
-        if ("cinema".equals(kind) && collectionShelf == 0) {
+        if ("cinema".equals(kind) && shelf == 0) {
             List<Catalog.Item> rated = ratedItems();
             if (!rated.isEmpty()) {
                 ui.heading(content, "Мои оценки", null, 16, 12);
                 for (Catalog.Item item : rated) addCollectionListRow(content, ui, item, rated, kind, openedFromHome);
             }
-            if (!shown.isEmpty()) ui.heading(content, "Буду смотреть", null, 16, 12);
+            if (!rated.isEmpty() && !shown.isEmpty()) ui.heading(content, "Буду смотреть", null, 16, 12);
         }
         if (shown.isEmpty()) {
             TextView empty = ui.text("Здесь пока пусто", 15, IosShelfUi.SUBTITLE, false);
@@ -777,8 +885,8 @@ public final class MainActivity extends Activity {
                                       List<Catalog.Item> queue, String kind, boolean openedFromHome) {
         LinearLayout row = ui.row();
         row.setPadding(dp(16), dp(8), dp(16), dp(8));
-        int height = IosShelfUi.poster(item) ? 114 : 80;
-        row.addView(ui.artwork(item, 76, height), new LinearLayout.LayoutParams(dp(76), dp(height)));
+        int height = IosShelfUi.poster(item) ? 120 : 80;
+        row.addView(ui.artwork(item, 80, height), new LinearLayout.LayoutParams(dp(80), dp(height)));
         LinearLayout names = ui.column();
         TextView name = ui.text(item.title, 18, Color.WHITE, true);
         ui.lines(name, 2);
@@ -791,7 +899,8 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams namesBox = new LinearLayout.LayoutParams(0, -2, 1);
         namesBox.leftMargin = dp(12);
         row.addView(names, namesBox);
-        Runnable menu = () -> collectionMenu(item, () -> show(collectionSectionView(kind, openedFromHome)));
+        Runnable menu = () -> collectionMenu(item, openedFromHome ? 0 : collectionShelf,
+                () -> show(collectionSectionView(kind, openedFromHome)));
         row.addView(ui.icon("iconMore", "Действия " + item.title, 40, 20, 0x99ffffff, menu));
         row.setOnClickListener(v -> {
             if ("track".equals(item.type)) playSearchResult(item, queue);
@@ -802,15 +911,11 @@ public final class MainActivity extends Activity {
             return true;
         });
         content.addView(row);
-        View divider = new View(this);
-        divider.setBackgroundColor(IosShelfUi.DIVIDER);
-        LinearLayout.LayoutParams dividerBox = new LinearLayout.LayoutParams(-1, Math.max(1, dp(.5f)));
-        dividerBox.setMargins(dp(16), 0, dp(16), 0);
-        content.addView(divider, dividerBox);
+        ui.divider(content, 16, 16);
     }
 
-    private void collectionMenu(Catalog.Item item, Runnable refresh) {
-        if (collectionShelf == 1) {
+    private void collectionMenu(Catalog.Item item, int shelf, Runnable refresh) {
+        if (shelf == 1) {
             new AlertDialog.Builder(this).setTitle(item.title)
                     .setItems(new String[]{"Удалить загрузку"}, (dialog, option) -> {
                         if (referenceState() && !library.isDownloaded(item)) {
@@ -858,9 +963,21 @@ public final class MainActivity extends Activity {
     }
 
     private void showDetail(Catalog.Item item) {
+        showDetail(item, null);
+    }
+
+    void showDetail(Catalog.Item item, Catalog.Item creditedFilm) {
+        if ("book".equals(item.type)) {
+            push(BookDetailView.create(this, catalog, network, item));
+            return;
+        }
+        if (isVideo(item)) {
+            push(new MovieDetailView(this, catalog, network, item));
+            return;
+        }
         LinearLayout page = column();
         ScrollView view = scroll(page);
-        page.setPadding(0, 0, 0, isVideo(item) ? dp(108) : chromeClearance() + dp(48));
+        page.setPadding(0, 0, 0, chromeClearance() + dp(48));
         view.setVerticalScrollBarEnabled(false);
         view.setTag(item);
         List<Catalog.Item> bundled = catalog.bundledChildren(item);
@@ -877,11 +994,15 @@ public final class MainActivity extends Activity {
                     renderDetail(page, full, children);
                     if (currentView == view) {
                         renderToolbar(false);
-                        if (isVideo(full)) renderMovieBar(full);
                     }
                 }
             });
-            List<Catalog.Item> related = catalog.related(full);
+            List<Catalog.Item> related = new ArrayList<>(catalog.related(full));
+            if (creditedFilm != null) {
+                for (Catalog.Item movie : FilmFacts.filmography(this, full, creditedFilm, catalog.local())) {
+                    if (related.stream().noneMatch(entry -> entry.key().equals(movie.key()))) related.add(movie);
+                }
+            }
             runOnUiThread(() -> {
                 if (isDestroyed() || related.isEmpty()) return;
                 LinearLayout content = (LinearLayout) page.getChildAt(1);
@@ -897,8 +1018,7 @@ public final class MainActivity extends Activity {
         LinearLayout content = column();
         content.setPadding(dp(16), 0, dp(16), 0);
         page.addView(content, new LinearLayout.LayoutParams(-1, -2));
-        boolean film = isVideo(item);
-        if (!film && !"person".equals(item.type)) {
+        if (!"person".equals(item.type)) {
             LinearLayout controls = row();
             controls.setId(R.id.detail_actions);
             controls.setGravity(Gravity.CENTER_VERTICAL);
@@ -906,10 +1026,7 @@ public final class MainActivity extends Activity {
             controlFrame.topMargin = dp(12);
             controlFrame.bottomMargin = dp(24);
             content.addView(controls, controlFrame);
-            if ("book".equals(item.type)) {
-                controls.addView(detailButton("Читать", "iconRead", "Читать", 40, true,
-                        () -> read(item)), new LinearLayout.LayoutParams(-2, dp(40)));
-            } else if (isPlayable(item) || !playableItems(children).isEmpty()) {
+            if (isPlayable(item) || !playableItems(children).isEmpty()) {
                 controls.addView(detailButton("Слушать", "iconPlay", "Слушать", 40, true,
                         () -> play(item, children)), new LinearLayout.LayoutParams(-2, dp(40)));
             }
@@ -920,16 +1037,11 @@ public final class MainActivity extends Activity {
             }
             addDetailControl(controls, detailButton("", "iconShare", "Поделиться", 40, false,
                     () -> share(item)), 40, 6);
-        } else if (film && !item.url.isEmpty() && !isPlayable(item)) {
-            content.addView(detailButton("Где смотреть", "iconTvKinopoisk", "Где смотреть",
-                    40, false, () -> openSource(item.url)), wrap());
         }
-        String description = film ? EntityHeaderView.descriptionAfterLead(item.description) : item.description;
-        if (!description.isEmpty()) body(content, description);
+        if (!item.description.isEmpty()) body(content, item.description);
         if (!children.isEmpty()) {
             boolean numbered = item.type.equals("album") || item.type.equals("audiobook");
-            if (!numbered) section(content, film ? "Сезоны и эпизоды"
-                    : item.type.equals("artist") ? "Популярные треки" : "Треки");
+            if (!numbered) section(content, item.type.equals("artist") ? "Популярные треки" : "Треки");
             DetailSections sections = new DetailSections(this);
             for (int i = 0; i < children.size(); i++) {
                 Catalog.Item child = children.get(i);
@@ -941,14 +1053,17 @@ public final class MainActivity extends Activity {
                 content.addView(target);
             }
         }
-        if (film && !"episode".equals(item.type)) addRating(content, item);
     }
 
-    private View detailButton(String title, String icon, String action, int height, boolean accent, Runnable callback) {
+    View detailButton(String title, String icon, String action, int height, boolean accent, Runnable callback) {
         LinearLayout button = row();
         button.setGravity(Gravity.CENTER);
         int iconSize = height == 40 ? 20 : 24;
-        if (!title.isEmpty()) button.setPadding(dp(16), 0, dp(16), 0);
+        if (!title.isEmpty()) {
+            int iconInset = height == 52 ? 22 : height == 48 ? 20 : 16;
+            int textInset = height == 52 ? 26 : height == 48 ? 24 : 20;
+            button.setPaddingRelative(dp(iconInset), 0, dp(textInset), 0);
+        }
         button.setBackground(accent ? new IosAccentDrawable(this)
                 : new BottomChromeView.Glass(this, height / 2f, .08f, .67f));
         ImageView glyph = new ImageView(this);
@@ -958,7 +1073,7 @@ public final class MainActivity extends Activity {
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         button.addView(glyph, new LinearLayout.LayoutParams(dp(iconSize), dp(iconSize)));
         if (!title.isEmpty()) {
-            TextView text = label(title, height == 40 ? 16 : 18, INK, true);
+            TextView text = label(title, 15, INK, true);
             text.setSingleLine(true);
             text.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-2, -2);
@@ -973,7 +1088,7 @@ public final class MainActivity extends Activity {
         return button;
     }
 
-    private View favoriteControl(Catalog.Item item, String visible, int height) {
+    View favoriteControl(Catalog.Item item, String visible, int height) {
         boolean selected = isSaved(item);
         String label = selected ? "Убрать из Моего" : (visible.isEmpty() ? "Сохранить" : visible);
         LinearLayout button = (LinearLayout) detailButton(visible, favoriteIcon(item, selected),
@@ -993,7 +1108,7 @@ public final class MainActivity extends Activity {
         return saved ? "iconLiked" : "iconLove";
     }
 
-    private View downloadControl(Catalog.Item item, int height) {
+    View downloadControl(Catalog.Item item, int height) {
         LinearLayout button = (LinearLayout) detailButton("", "iconDownload", downloadLabel(item),
                 height, false, () -> {});
         ((ImageView) button.getChildAt(0)).setColorFilter(library.isDownloaded(item) ? ACCENT : INK);
@@ -1001,22 +1116,37 @@ public final class MainActivity extends Activity {
         return button;
     }
 
-    private void addDetailControl(LinearLayout row, View control, int size, int left) {
+    void addDetailControl(LinearLayout row, View control, int size, int left) {
         LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(dp(size), dp(size));
         frame.leftMargin = dp(left);
         row.addView(control, frame);
     }
 
+    Catalog.Item lastViewedEpisode(Catalog.Item series) {
+        if (!"series".equals(series.type)) return null;
+        String episodePrefix = series.id + "-s";
+        for (Catalog.Item recent : library.recent()) {
+            if ("episode".equals(recent.type) && recent.id.startsWith(episodePrefix)) return recent;
+        }
+        return null;
+    }
+
+    void updateMovieActions(MovieDetailView view) {
+        if (currentView != view) return;
+        renderMovieBar((Catalog.Item) view.getTag());
+        renderToolbar(false);
+    }
+
     private void renderMovieBar(Catalog.Item item) {
         movieBar.removeAllViews();
-        if (!isPlayable(item)) {
-            movieBar.addView(favoriteControl(item, "Сохранить", 52), new LinearLayout.LayoutParams(0, dp(52), 1));
-            return;
-        }
-        LinearLayout watch = (LinearLayout) detailButton("Смотреть", "iconPlay", "Смотреть", 52, true,
-                () -> play(item, Collections.emptyList()));
+        Catalog.Item preview = currentView instanceof MovieDetailView ? ((MovieDetailView) currentView).previewItem() : item;
+        String action = OpenMedia.videoActionLabel(preview);
+        LinearLayout watch = (LinearLayout) detailButton("Смотреть", "iconPlay", action, 52, true, () -> {
+            if (currentView instanceof MovieDetailView) ((MovieDetailView) currentView).watch();
+        });
+        watch.setId(R.id.movie_preview);
         View later = favoriteControl(item, "Позже", 52);
-        boolean downloadable = library.canDownload(item) || library.isDownloaded(item);
+        boolean downloadable = library.canDownload(preview) || library.isDownloaded(preview);
         int unbounded = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
         watch.measure(unbounded, unbounded);
         later.measure(unbounded, unbounded);
@@ -1030,10 +1160,10 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams laterFrame = new LinearLayout.LayoutParams(compact ? dp(52) : -2, dp(52));
         laterFrame.leftMargin = dp(8);
         movieBar.addView(later, laterFrame);
-        if (downloadable) addDetailControl(movieBar, downloadControl(item, 52), 52, 8);
+        if (downloadable) addDetailControl(movieBar, downloadControl(preview, 52), 52, 8);
     }
 
-    private void addRating(LinearLayout page, Catalog.Item item) {
+    void addRating(LinearLayout page, Catalog.Item item) {
         section(page, "Уже смотрели? Как вам?");
         LinearLayout row = row();
         LinearLayout.LayoutParams ratingFrame = new LinearLayout.LayoutParams(-1, dp(92));
@@ -1103,7 +1233,8 @@ public final class MainActivity extends Activity {
     }
 
     private String downloadLabel(Catalog.Item item) {
-        return library.isDownloaded(item) ? "Удалить загрузку" : "Скачать";
+        if (library.isDownloaded(item)) return "Удалить загрузку";
+        return isVideo(item) ? "Скачать фрагмент" : "Скачать";
     }
 
     private void download(Catalog.Item item, View target) {
@@ -1155,7 +1286,7 @@ public final class MainActivity extends Activity {
                 || ("track".equals(item.type) && item.id.matches("(track-|my-vibe-t)[0-9]+"));
     }
 
-    private void play(Catalog.Item item, List<Catalog.Item> children) {
+    void play(Catalog.Item item, List<Catalog.Item> children) {
         chrome.setBook(null);
         if (isPlayable(item)) {
             Catalog.Item playable = library.playable(item);
@@ -1171,7 +1302,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void playChild(Catalog.Item parent, Catalog.Item child, List<Catalog.Item> children) {
+    void playChild(Catalog.Item parent, Catalog.Item child, List<Catalog.Item> children) {
         List<Catalog.Item> queue = playableItems(children);
         for (int i = 0; i < queue.size(); i++) {
             if (child.key().equals(queue.get(i).key())) {
@@ -1225,6 +1356,31 @@ public final class MainActivity extends Activity {
                 () -> library.seedRecents(HomeFixture.recent(catalog)), this::refreshHome);
     }
 
+    Catalog.Shelf personalFilms() {
+        if (filmSuggestions != null) return filmSuggestions;
+        filmSuggestions = KinopoiskFilms.EMPTY;
+        if (library.hasKinopoiskData()) {
+            int generation = suggestionsGeneration;
+            network.execute(() -> {
+                Catalog.Shelf matches = KinopoiskFilms.shelf(this, library, catalog);
+                runOnUiThread(() -> {
+                    if (generation != suggestionsGeneration || isDestroyed() || isFinishing() || switchingMode) return;
+                    filmSuggestions = matches;
+                    if (!matches.items.isEmpty()) refreshHome();
+                });
+            });
+        }
+        return filmSuggestions;
+    }
+
+    void kinopoiskImportChanged() {
+        suggestionsGeneration++;
+        filmSuggestions = null;
+        collectionDirty = true;
+        if (currentView instanceof CollectionView) show(collectionView());
+        refreshHome();
+    }
+
     private void refreshHome() {
         homeDirty = true;
         if (currentView instanceof HomeView) {
@@ -1263,7 +1419,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void share(Catalog.Item item) {
+    void share(Catalog.Item item) {
         String message = item.title + (item.subtitle.isEmpty() ? "" : " · " + item.subtitle)
                 + (item.url.isEmpty() ? "" : "\n" + item.url);
         Intent send = new Intent(Intent.ACTION_SEND);
@@ -1271,7 +1427,7 @@ public final class MainActivity extends Activity {
         startActivity(Intent.createChooser(send, "Поделиться"));
     }
 
-    private void openSource(String address) {
+    void openSource(String address) {
         Uri uri = Uri.parse(address);
         if (!"https".equalsIgnoreCase(uri.getScheme())) return;
         try {
@@ -1299,7 +1455,10 @@ public final class MainActivity extends Activity {
             catalog.setKeys(new Catalog.Keys(kino.getText().toString().trim(),
                     alt.getText().toString().trim(), books.getText().toString().trim()));
             feeds.clear();
+            feedGeneration++;
             Arrays.fill(requestedFeeds, false);
+            Arrays.fill(discoveryRetryAfter, 0);
+            loadTabFeed(tab);
             hideKeyboard();
             message("Ключи сохранены");
         }), wrap());

@@ -113,6 +113,7 @@ final class BottomChromeView extends FrameLayout {
         addView(underlay, new LayoutParams(-1, host.dp(140), Gravity.BOTTOM));
         chromeColumn = new LinearLayout(host);
         chromeColumn.setOrientation(LinearLayout.VERTICAL);
+        chromeColumn.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         chromeColumn.setClipChildren(false);
         chromeColumn.setClipToPadding(false);
         addView(chromeColumn, new LayoutParams(-1, -2, Gravity.BOTTOM));
@@ -252,7 +253,17 @@ final class BottomChromeView extends FrameLayout {
 
     void refreshSearchAppearance() { renderAction(); }
 
-    static void addSearchGlyph(MainActivity host, LinearLayout field, boolean lumen, int tint) {
+    static LinearLayout searchField(MainActivity host, boolean lumen, boolean focused) {
+        IosShelfUi ui = new IosShelfUi(host);
+        LinearLayout field = ui.row();
+        field.setPadding(ui.dp(18), 0, ui.dp(18), 0);
+        field.setBackground(ui.glass());
+        field.setClipToOutline(true);
+        addSearchGlyph(host, field, lumen, focused ? 0x99ffffff : 0x80ffffff);
+        return field;
+    }
+
+    private static void addSearchGlyph(MainActivity host, LinearLayout field, boolean lumen, int tint) {
         IosShelfUi ui = new IosShelfUi(host);
         if (!lumen) {
             field.addView(ui.icon("iconSearch", null, 24, 24, tint, null));
@@ -283,14 +294,11 @@ final class BottomChromeView extends FrameLayout {
         mini = null;
         boolean video = book == null && playback != null && host.isVideo(playback);
         boolean audio = book == null && playback != null && !video;
-        LinearLayout finder = new LinearLayout(host);
+        boolean lumen = DeveloperMenuView.settings(host).getBoolean("lumenInSearch", false);
+        LinearLayout finder = searchField(host, lumen, false);
         finder.setId(R.id.search_button);
         finder.setContentDescription("Поиск");
-        finder.setGravity(Gravity.CENTER_VERTICAL);
-        finder.setPadding(host.dp(18), 0, host.dp(18), 0);
-        frostPill(finder);
-        boolean lumen = DeveloperMenuView.settings(host).getBoolean("lumenInSearch", false);
-        addSearchGlyph(host, finder, lumen, 0x80ffffff);
+        bindFrost(finder, (Glass) finder.getBackground());
         phrases = lumen ? LUMEN_PHRASES : PHRASES;
         phrase %= phrases.length;
         if (!audio || !musicExpanded) {
@@ -302,7 +310,7 @@ final class BottomChromeView extends FrameLayout {
             finder.addView(placeholder, textParams);
         }
         finder.setOnClickListener(v -> host.showChromeSearch());
-        pressScale(finder, .95f);
+        IosShelfUi.pressScale(finder, .95f);
         LinearLayout.LayoutParams finderParams = audio && musicExpanded
                 ? new LinearLayout.LayoutParams(host.dp(BAR_HEIGHT), -1)
                 : new LinearLayout.LayoutParams(0, -1, 1);
@@ -317,8 +325,7 @@ final class BottomChromeView extends FrameLayout {
         }
     }
 
-    private void frostPill(View target) {
-        Glass glass = new Glass(host, 32, .08f, .67f);
+    private void bindFrost(View target, Glass glass) {
         glass.backdrop = underlay;
         glass.target = target;
         target.setBackground(glass);
@@ -341,21 +348,22 @@ final class BottomChromeView extends FrameLayout {
         frame.setBackground(new Glass(host, 8, .08f, .67f));
         frame.setRotation(video ? -4 : 4);
         frame.setPadding(host.dp(4), host.dp(4), host.dp(4), host.dp(4));
-        frame.addView(host.art(item, 4), new LayoutParams(-1, -1));
+        View cover = video ? host.art(item, 4) : new BookFigure(host, host.art(item, 0), 4);
+        frame.addView(cover, new LayoutParams(-1, -1));
         space.addView(frame, new LayoutParams(host.dp(video ? 88 : 44), host.dp(video ? 54 : 60), Gravity.CENTER));
         space.setContentDescription(video ? "Открыть плеер, " + item.title : "Продолжить чтение, " + item.title);
         space.setOnClickListener(v -> {
             if (video) host.openChromePlayer();
             else host.openRecent(item);
         });
-        pressScale(space, .95f);
+        IosShelfUi.pressScale(space, .95f);
         return space;
     }
 
     private View makeMini() {
         mini = musicExpanded ? new MusicPill(host) : new FrameLayout(host);
         mini.setId(R.id.mini_player);
-        frostPill(mini);
+        bindFrost(mini, new Glass(host, 32, .08f, .67f));
         mini.addView(new ProgressView(host), new LayoutParams(-1, -1));
 
         LinearLayout lane = new LinearLayout(host);
@@ -493,18 +501,6 @@ final class BottomChromeView extends FrameLayout {
         return text;
     }
 
-    private static void pressScale(View view, float scale) {
-        view.setOnTouchListener((target, event) -> {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                target.animate().scaleX(scale).scaleY(scale).setDuration(75).start();
-            } else if (event.getActionMasked() == MotionEvent.ACTION_UP
-                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                target.animate().scaleX(1).scaleY(1).setDuration(260).start();
-            }
-            return false;
-        });
-    }
-
     private final class ProgressView extends View {
         private final Paint paint = new Paint();
         ProgressView(Context context) {
@@ -573,8 +569,8 @@ final class BottomChromeView extends FrameLayout {
             label.setGravity(Gravity.CENTER);
             label.setSingleLine(true);
             addView(label, new LayoutParams(host.dp(72), host.dp(14)));
-            pressScale(tile, .92f);
-            pressScale(this, .92f);
+            IosShelfUi.pressScale(tile, .92f);
+            IosShelfUi.pressScale(this, .92f);
         }
 
         void activate(boolean active) {

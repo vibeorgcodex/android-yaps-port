@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <item name="collection_route" type="id"/>
     <item name="main_content" type="id"/>
     <item name="tab_home" type="id"/>
     <item name="tab_music" type="id"/>

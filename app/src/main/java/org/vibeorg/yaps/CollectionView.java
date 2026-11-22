@@ -1,11 +1,12 @@
 package org.vibeorg.yaps;
 
 import android.app.AlertDialog;
-import android.content.ClipData;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.view.DragEvent;
+import android.os.SystemClock;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -102,6 +103,7 @@ final class CollectionView extends LinearLayout {
         setOrientation(VERTICAL);
         setBackgroundColor(Color.BLACK);
         navigation = ui.row();
+        navigation.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         addView(navigation, new LayoutParams(-1, ui.dp(56)));
         scroll = new ScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
@@ -145,20 +147,10 @@ final class CollectionView extends LinearLayout {
             drawNav();
             drawShelf();
         });
-        navigation.addView(change);
-        FrameLayout avatar = new FrameLayout(host);
-        GradientDrawable ring = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xffff5c4d, 0xffeb469f, 0xff8341ef, 0xff3f68f9});
-        ring.setCornerRadius(ui.dp(40));
-        FrameLayout imageSlot = new FrameLayout(host);
-        imageSlot.setBackground(ring);
-        FrameLayout.LayoutParams imageBox = new FrameLayout.LayoutParams(ui.dp(40), ui.dp(40), Gravity.CENTER);
-        avatar.addView(imageSlot, imageBox);
-        View image = host.profileAvatar(18);
-        imageSlot.addView(image, new FrameLayout.LayoutParams(ui.dp(36), ui.dp(36), Gravity.CENTER));
-        avatar.setContentDescription("Профиль");
-        avatar.setOnClickListener(v -> actions.openProfile());
+        LayoutParams changeBox = new LayoutParams(ui.dp(40), ui.dp(40));
+        changeBox.leftMargin = -ui.dp(14);
+        navigation.addView(change, changeBox);
+        FrameLayout avatar = ui.profileButton(actions::openProfile);
         LayoutParams avatarBox = new LayoutParams(ui.dp(48), ui.dp(48));
         avatarBox.setMargins(ui.dp(8), 0, ui.dp(16), 0);
         navigation.addView(avatar, avatarBox);
@@ -187,7 +179,8 @@ final class CollectionView extends LinearLayout {
             return;
         }
         for (Section section : order) {
-            LinearLayout block = ui.column();
+            LinearLayout block = editing ? new ReorderBlock(section) : ui.column();
+            block.setTag(section);
             block.setPadding(0, ui.dp(8), 0, ui.dp(8));
             List<Catalog.Item> items = sections.get(section);
             if (section == Section.TRACKS) {
@@ -195,7 +188,6 @@ final class CollectionView extends LinearLayout {
             } else {
                 drawCarousel(block, section, items);
             }
-            if (editing) enableSectionDrag(block, section);
             content.addView(block, new LayoutParams(-1, -2));
         }
     }
@@ -206,7 +198,6 @@ final class CollectionView extends LinearLayout {
         LinearLayout row = ui.row();
         row.setGravity(Gravity.TOP);
         row.setPadding(ui.dp(16), 0, ui.dp(16), 0);
-        if (editing) strip.setOnTouchListener((v, event) -> true);
         float card = IosContentLayout.collectionCard(widthDp);
         if (section == Section.PLAYLISTS) {
             List<Catalog.Item> previews = selectedShelf == 0 ? ownPlaylists : items;
@@ -234,12 +225,17 @@ final class CollectionView extends LinearLayout {
                 }
                 cover = frame;
             }
-            cardView.addView(cover, new LayoutParams(-1, ui.dp(height)));
-            if (section == Section.ARTISTS || section == Section.ALBUMS || landscape) {
+            boolean music = section == Section.ARTISTS || section == Section.ALBUMS;
+            if (music) {
+                cardView = new MusicCardView(host, cover, item.title, "", section == Section.ARTISTS,
+                        MusicCardView.Size.SMALL);
+            } else {
+                cardView.addView(cover, new LayoutParams(-1, ui.dp(height)));
+            }
+            if (landscape) {
                 TextView title = ui.text(item.title, 13, Color.WHITE, false);
                 ui.lines(title, 2);
                 title.setPadding(0, ui.dp(6), 0, 0);
-                if (section == Section.ARTISTS) title.setGravity(Gravity.CENTER);
                 cardView.addView(title, new LayoutParams(-1, -2));
                 if (landscape && host.referenceState()) {
                     String sampleSize = "kp-2000461".equals(item.id) ? "2 серии, 1,2 ГБ"
@@ -248,12 +244,13 @@ final class CollectionView extends LinearLayout {
                         cardView.addView(ui.text(sampleSize, 13, IosShelfUi.SUBTITLE, false));
                     }
                 }
-            } else {
+            } else if (!music) {
                 double fraction = item.duration > 0 ? (double) item.position / item.duration : 0;
                 if (fraction == 0 && host.referenceState()) fraction = IosReferenceData.progress(item, selectedShelf);
                 if (fraction > 0 && fraction < 1) addProgress(cardView, fraction);
             }
             if (!editing) {
+                IosShelfUi.pressScale(cardView, .97f);
                 cardView.setContentDescription(item.title);
                 cardView.setOnClickListener(v -> {
                     if (landscape && !item.media.isEmpty()) actions.play(item, items);
@@ -303,8 +300,11 @@ final class CollectionView extends LinearLayout {
         header.addView(title, titleBox);
         LinearLayout label = ui.row();
         label.addView(ui.headline("Треки", 24, Color.WHITE));
-        label.addView(ui.icon(editing ? "iconDragHandle" : "iconChevronRight", null,
-                20, 16, IosShelfUi.SUBTITLE, null));
+        if (!editing) label.addView(ui.icon("iconChevronRight", null, 20, 16, IosShelfUi.SUBTITLE, null));
+        if (editing) {
+            play.setAlpha(.4f);
+            header.addView(ui.icon("iconDragHandle", null, 20, 20, IosShelfUi.SUBTITLE, null));
+        }
         title.addView(label);
         title.addView(ui.text(selectedShelf == 0 ? "Моя волна по любимому" : tracks.size() + " треков",
                 15, IosShelfUi.SUBTITLE, false));
@@ -312,7 +312,6 @@ final class CollectionView extends LinearLayout {
         block.addView(header, new LayoutParams(-1, -2));
 
         HorizontalScrollView strip = ui.horizontalScroll();
-        if (editing) strip.setOnTouchListener((v, ev) -> true);
         LinearLayout row = ui.row();
         row.setGravity(Gravity.TOP);
         for (int start = 0; start < tracks.size(); start += 3) {
@@ -361,7 +360,15 @@ final class CollectionView extends LinearLayout {
     }
 
     private void addHeader(LinearLayout block, Section section) {
-        ui.heading(block, section.title, () -> openOrReorder(section), 16, 12, 24);
+        if (!editing) {
+            ui.heading(block, section.title, () -> openOrReorder(section), 16, 12, 24);
+            return;
+        }
+        LinearLayout header = ui.row();
+        header.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(12));
+        header.addView(ui.headline(section.title, 24, Color.WHITE), new LayoutParams(0, -2, 1));
+        header.addView(ui.icon("iconDragHandle", null, 20, 20, IosShelfUi.SUBTITLE, null));
+        block.addView(header, new LayoutParams(-1, -2));
     }
 
     private void openOrReorder(Section section) {
@@ -373,34 +380,151 @@ final class CollectionView extends LinearLayout {
                 .setItems(new String[]{"Выше", "Ниже"}, (dialog, selected) -> {
                     int index = order.indexOf(section);
                     moveSection(section, index + (selected == 0 ? -1 : 1));
+                    persistOrder();
                 }).show();
     }
 
-    private void enableSectionDrag(LinearLayout block, Section section) {
-        block.setOnLongClickListener(v -> v.startDragAndDrop(
-                ClipData.newPlainText("collection", section.id), new DragShadowBuilder(v), section, 0));
-        if (block.getChildCount() > 0) {
-            block.getChildAt(0).setOnLongClickListener(v -> block.performLongClick());
+    /** Keeps the touched block attached so its original cards, focus and horizontal scroll survive a swap. */
+    private final class ReorderBlock extends LinearLayout {
+        private final Section section;
+        private final int[] scrollLocation = new int[2];
+        private final Runnable lift = this::beginDrag;
+        private final Runnable frame = this::advanceDrag;
+        private float downX, downY, fingerY, grabOffset;
+        private long lastFrame;
+        private boolean moved, dragging;
+
+        ReorderBlock(Section section) {
+            super(host);
+            this.section = section;
+            setOrientation(VERTICAL);
+            setContentDescription("Изменить порядок: " + section.title);
+            setOnClickListener(v -> openOrReorder(section));
         }
-        block.setOnDragListener((v, event) -> {
-            if (!(event.getLocalState() instanceof Section)) return false;
-            if (event.getAction() == DragEvent.ACTION_DROP) {
-                moveSection((Section) event.getLocalState(), order.indexOf(section));
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent event) { return true; }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = event.getRawX();
+                    downY = fingerY = event.getRawY();
+                    grabOffset = event.getY();
+                    moved = false;
+                    postDelayed(lift, 300);
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    fingerY = event.getRawY();
+                    if (Math.max(Math.abs(downX - event.getRawX()), Math.abs(downY - fingerY)) > ui.dp(10)) {
+                        moved = true;
+                        if (!dragging) removeCallbacks(lift);
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (!dragging && !moved) performClick();
+                    endDrag();
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    endDrag();
+                    break;
             }
             return true;
-        });
+        }
+
+        private void beginDrag() {
+            if (!isAttachedToWindow() || !editing) return;
+            dragging = true;
+            getParent().requestDisallowInterceptTouchEvent(true);
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            setBackground(ui.capsule(0xf0191919, 16));
+            setTranslationZ(ui.dp(8));
+            animate().scaleX(1.02f).scaleY(1.02f).setDuration(150).start();
+            lastFrame = SystemClock.uptimeMillis();
+            advanceDrag();
+        }
+
+        private void advanceDrag() {
+            if (!dragging) return;
+            long now = SystemClock.uptimeMillis();
+            long deltaMs = Math.min(48, now - lastFrame);
+            lastFrame = now;
+            scroll.getLocationOnScreen(scrollLocation);
+            float y = fingerY - scrollLocation[1];
+            int zone = ui.dp(80);
+            float bottom = scroll.getHeight() - host.chromeClearance();
+            float edge = y < zone ? (y - zone) / zone : Math.max(0, (y - bottom + zone) / zone);
+            float speed = Math.max(-1f, Math.min(1f, edge)) * ui.dp(600);
+            if (speed != 0) scroll.scrollBy(0, Math.round(speed * deltaMs / 1000f));
+            float top = y + scroll.getScrollY() - grabOffset;
+            setTranslationY(top - getTop());
+            int index = order.indexOf(section);
+            float center = top + getHeight() / 2f;
+            if (!content.isLayoutRequested()) {
+                for (int step : STEPS) {
+                    int adjacent = index + step;
+                    if (adjacent < 0 || adjacent >= order.size()) continue;
+                    View other = content.findViewWithTag(order.get(adjacent));
+                    if ((center - other.getTop() - other.getHeight() / 2f) * step > 0) {
+                        moveSection(section, adjacent);
+                        break;
+                    }
+                }
+            }
+            postOnAnimation(frame);
+        }
+
+        private void endDrag() {
+            removeCallbacks(lift);
+            removeCallbacks(frame);
+            if (!dragging) return;
+            dragging = false;
+            persistOrder();
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+            animate().translationY(0).scaleX(1).scaleY(1).setDuration(300).withEndAction(() -> {
+                if (!dragging) {
+                    setBackground(null);
+                    setTranslationZ(0);
+                }
+            }).start();
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            super.onLayout(changed, left, top, right, bottom);
+            if (dragging && changed) {
+                scroll.getLocationOnScreen(scrollLocation);
+                setTranslationY(fingerY - scrollLocation[1] + scroll.getScrollY() - grabOffset - top);
+            }
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            removeCallbacks(lift);
+            removeCallbacks(frame);
+            if (dragging) persistOrder();
+            dragging = false;
+            super.onDetachedFromWindow();
+        }
     }
+
+    private static final int[] STEPS = {-1, 1};
 
     private void moveSection(Section section, int target) {
         int from = order.indexOf(section);
         if (from < 0 || from == target || target < 0 || target >= order.size()) return;
-        order.remove(from);
-        order.add(target, section);
-        drawShelf();
+        View active = content.findViewWithTag(section);
+        // Both the finger and the accessibility dialog move one neighbouring section at a time.
+        View other = content.findViewWithTag(order.get(target));
+        content.removeView(other);
+        content.addView(other, content.indexOfChild(active) + (target < from ? 1 : 0));
+        java.util.Collections.swap(order, from, target);
     }
 
     private void finishEditing() {
         if (!editing) return;
+        persistOrder();
+        editing = false;
+    }
+
+    private void persistOrder() {
         List<Section> persisted = getStoredOrder();
         int next = 0;
         for (int i = 0; i < persisted.size(); i++) {
@@ -408,7 +532,6 @@ final class CollectionView extends LinearLayout {
         }
         settings.edit().putString(orderKey(), String.join(",", persisted.stream().map(s -> s.id)
                 .toArray(String[]::new))).apply();
-        editing = false;
     }
 
     private List<Section> getOrder() {

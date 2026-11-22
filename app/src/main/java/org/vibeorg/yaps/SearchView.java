@@ -48,6 +48,8 @@ final class SearchView extends FrameLayout implements TextWatcher {
             {"Всё", "Можно смотреть"},
             {"Всё", "Книги", "Аудиокниги", "Комиксы", "Авторы", "Серии", "Сериалы", "Полки"}
     };
+    private static final String[] CAROUSEL_FILTERS = {"Вся музыка", "Исполнители", "Альбомы", "Плейлисты"};
+    private static final String[] CAROUSEL_TYPES = {"", "artist", "album", "playlist"};
     private static final String[][] SUBTYPES = {
             {},
             {"", "track", "album", "artist", "playlist"},
@@ -67,6 +69,8 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private final View back;
     private final FrameLayout compactPlayer;
     private final LinearLayout header;
+    private final GradientDrawable headerShade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0xe0000000, 0x93000000, 0x2c000000});
     private final LinearLayout content;
     private final ScrollView scroll;
     private String settledTerm;
@@ -77,6 +81,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private int category;
     private int filter;
     private boolean loading;
+    private boolean historyExpanded;
     private boolean keyboard;
     private boolean dismissOnDrag;
     private float downX;
@@ -94,10 +99,13 @@ final class SearchView extends FrameLayout implements TextWatcher {
         this.network = network;
         this.play = play;
         setTag("Поиск");
+        setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setBackgroundColor(Color.BLACK);
         addBackdrop(backdrop);
 
         header = ui.column();
+        headerShade.setAlpha(0);
+        header.setBackground(headerShade);
         scroll = new ScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(true);
@@ -109,10 +117,8 @@ final class SearchView extends FrameLayout implements TextWatcher {
         addView(header, new LayoutParams(-1, -2, Gravity.TOP));
         scroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> {
             if (header.getChildCount() != 0) {
-                GradientDrawable shade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                        new int[]{0xe0000000, 0x93000000, 0x2c000000});
-                shade.setAlpha(Math.round(255 * Math.min(1f, (float) y / ui.dp(24))));
-                header.setBackground(shade);
+                int alpha = Math.round(255 * Math.min(1f, (float) y / ui.dp(24)));
+                if (headerShade.getAlpha() != alpha) headerShade.setAlpha(alpha);
             }
         });
 
@@ -124,12 +130,9 @@ final class SearchView extends FrameLayout implements TextWatcher {
         leading.rightMargin = ui.dp(8);
         bar.addView(back, leading);
 
-        LinearLayout field = ui.row();
-        field.setId(R.id.search_focused_field);
-        field.setBackground(ui.glass());
-        field.setPadding(ui.dp(18), 0, ui.dp(18), 0);
         boolean lumen = DeveloperMenuView.settings(host).getBoolean("lumenInSearch", false);
-        BottomChromeView.addSearchGlyph(host, field, lumen, 0x99ffffff);
+        LinearLayout field = BottomChromeView.searchField(host, lumen, true);
+        field.setId(R.id.search_focused_field);
         query = new EditText(host);
         query.setId(R.id.search_query);
         query.setContentDescription("Поисковый запрос");
@@ -246,6 +249,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
         cancelLookup();
         settledTerm = null;
         String text = term();
+        if (!text.isEmpty()) historyExpanded = false;
         clear.setVisibility(query.length() == 0 ? GONE : VISIBLE);
         String normalized = Catalog.normalize(text);
         updateBar();
@@ -304,9 +308,10 @@ final class SearchView extends FrameLayout implements TextWatcher {
 
     private void draw() {
         header.removeAllViews();
-        header.setBackgroundColor(Color.TRANSPARENT);
+        headerShade.setAlpha(0);
         scroll.setPadding(0, 0, 0, 0);
         content.removeAllViews();
+        content.setGravity(Gravity.TOP);
         scroll.scrollTo(0, 0);
         if (Catalog.normalize(term()).isEmpty()) {
             drawZeroState();
@@ -338,8 +343,10 @@ final class SearchView extends FrameLayout implements TextWatcher {
         for (Catalog.Item item : matches) {
             if (category == 0 || domain(item) == category) section.add(item);
         }
-        if (category != 0 && (!section.isEmpty() || loading)) {
-            header.addView(ui.tabs(SUBFILTERS[category], filter, true, selected -> {
+        boolean hasFilters = carousels ? category == 1 : category != 0;
+        if (hasFilters && (!section.isEmpty() || loading)) {
+            String[] labels = carousels ? CAROUSEL_FILTERS : SUBFILTERS[category];
+            header.addView(ui.tabs(labels, filter, true, selected -> {
                 if (filter == selected) return;
                 filter = selected;
                 draw();
@@ -348,8 +355,10 @@ final class SearchView extends FrameLayout implements TextWatcher {
         scroll.setPadding(0, ui.dp(56 * header.getChildCount()), 0, 0);
         List<Catalog.Item> visible = new ArrayList<>();
         for (Catalog.Item item : section) {
-            if (filter == 0 || (category == 2 ? availableMovie(item)
-                    : SUBTYPES[category][filter].equals(item.type))) visible.add(item);
+            if (filter == 0 || (carousels ? CAROUSEL_TYPES[filter].equals(item.type)
+                    : category == 2 ? availableMovie(item) : SUBTYPES[category][filter].equals(item.type))) {
+                visible.add(item);
+            }
         }
         if (visible.isEmpty()) {
             if (loading) addSkeleton();
@@ -358,12 +367,18 @@ final class SearchView extends FrameLayout implements TextWatcher {
             addGrid(visible, true, false);
         } else {
             for (int i = 0; i < Math.min(visible.size(), RESULT_LIMIT); i++) {
-                addResultRow(visible.get(i), visible);
+                addResultRow(visible.get(i), visible, true);
             }
         }
     }
 
     boolean collapseExpandedSection() {
+        if (historyExpanded) {
+            historyExpanded = false;
+            draw();
+            updateBar();
+            return true;
+        }
         if (category == 0 || !DeveloperMenuView.settings(host).getBoolean("searchCarousels", false)) return false;
         category = 0;
         filter = 0;
@@ -460,7 +475,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
             getRootView().getWindowVisibleDisplayFrame(available);
             keyboard = getRootView().getHeight() - available.bottom > ui.dp(120);
         }
-        boolean compact = !keyboard && term().isEmpty();
+        boolean compact = !historyExpanded && !keyboard && term().isEmpty();
         int safeBottom = host.chromeClearance() - ui.dp(BottomChromeView.BAR_HEIGHT
                 + BottomChromeView.TAB_HEIGHT + BottomChromeView.GAP - BottomChromeView.DROP);
         int bottom = keyboard ? ui.dp(12) : Math.max(0, safeBottom - ui.dp(4))
@@ -468,6 +483,8 @@ final class SearchView extends FrameLayout implements TextWatcher {
         int side = ui.dp(compact ? 24 : 16);
         if (bar.getPaddingBottom() != bottom || bar.getPaddingLeft() != side) {
             bar.setPadding(side, 0, side, bottom);
+        }
+        if (content.getPaddingBottom() != bottom + ui.dp(72)) {
             content.setPadding(0, 0, 0, bottom + ui.dp(72));
         }
         back.setVisibility(compact ? GONE : VISIBLE);
@@ -496,43 +513,97 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private void drawZeroState() {
         List<Catalog.Item> found = recents.load();
         if (!found.isEmpty()) {
-            ui.heading(content, "Искали недавно", null, 8, 20);
+            if (historyExpanded) {
+                for (Catalog.Item item : found) addResultRow(item, found, false);
+                return;
+            }
             if (DeveloperMenuView.settings(host).getBoolean("searchCarousels", false)) {
-                addCarousel(found, false);
-                TextView clear = ui.text("Удалить историю", 15, IosShelfUi.DIM_TEXT, false);
-                clear.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
-                clear.setOnClickListener(v -> confirmClear());
-                content.addView(clear);
-            } else addGrid(found, false, true);
+                LinearLayout historyBar = ui.row();
+                LinearLayout leading = ui.column();
+                ui.heading(leading, "Искали недавно", () -> {
+                    hideIme();
+                    historyExpanded = true;
+                    draw();
+                    updateBar();
+                }, 8, 12);
+                historyBar.addView(leading, new LinearLayout.LayoutParams(0, -2, 1));
+                View erase = ui.icon("iconCross", "Удалить историю поиска", 40, 20,
+                        IosShelfUi.SUBTITLE, this::confirmClear);
+                LinearLayout.LayoutParams eraseFrame = new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40));
+                eraseFrame.rightMargin = ui.dp(6);
+                historyBar.addView(erase, eraseFrame);
+                content.addView(historyBar);
+                addCarousel(found.subList(0, Math.min(found.size(), SearchRecents.PREVIEW_LIMIT)), false);
+            } else {
+                ui.heading(content, "Искали недавно", null, 8, 20);
+                addGrid(found, false, true);
+            }
             return;
         }
-        addDiscovery("Что смотреть на выходных", "movie");
-        addDiscovery("Музыка для вас", "artist");
-        addDiscovery("Вам может понравиться", "book");
+        historyExpanded = false;
+        if (host.referenceState()) {
+            addDiscovery(2, "Что смотреть на выходных", "", IosReferenceData.weekend(true));
+            for (int domain : new int[]{1, 3}) {
+                List<Catalog.Item> items = new ArrayList<>();
+                if (domain == 1) items.add(IosReferenceData.aquarium());
+                for (Catalog.Item item : catalog.local()) {
+                    if ((domain == 1 ? "artist" : "book").equals(item.type)) items.add(item);
+                    if (items.size() >= SearchRecents.PREVIEW_LIMIT) break;
+                }
+                addDiscovery(domain, domain == 1 ? "Музыка для вас" : "Вам может понравиться", "", items);
+            }
+        } else {
+            for (int domain : new int[]{2, 1, 3}) {
+                Catalog.Shelf shelf = host.discoveryShelf(domain);
+                addDiscovery(domain, shelf.title, shelf.source, shelf.items);
+            }
+        }
     }
 
-    private void addDiscovery(String title, String kind) {
-        List<Catalog.Item> items = "movie".equals(kind)
-                ? IosReferenceData.weekend(host.referenceState()) : new ArrayList<>();
-        if (host.referenceState() && "artist".equals(kind)) items.add(IosReferenceData.aquarium());
-        for (Catalog.Item item : catalog.local()) {
-            if (!"movie".equals(kind) && kind.equals(item.type)
-                    && items.size() < SearchRecents.PREVIEW_LIMIT) items.add(item);
+    void refreshDiscovery() {
+        if (host.referenceState() || !isAttachedToWindow() || query.length() > 0 || !recents.load().isEmpty()) return;
+        int verticalOffset = scroll.getScrollY();
+        int[] horizontalOffsets = new int[4];
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (child instanceof HorizontalScrollView && child.getTag() instanceof Integer) {
+                horizontalOffsets[(int) child.getTag()] = child.getScrollX();
+            }
         }
+        content.removeAllViews();
+        drawZeroState();
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (!(child instanceof HorizontalScrollView) || !(child.getTag() instanceof Integer)) continue;
+            int offset = horizontalOffsets[(int) child.getTag()];
+            if (offset > 0) child.post(() -> child.scrollTo(offset, 0));
+        }
+        if (verticalOffset > 0) scroll.post(() -> {
+            if (query.length() == 0 && !historyExpanded) scroll.scrollTo(0, verticalOffset);
+        });
+    }
+
+    private void addDiscovery(int domain, String title, String source, List<Catalog.Item> items) {
         if (items.isEmpty()) return;
         content.setGravity(Gravity.TOP);
-        ui.heading(content, title, null, "movie".equals(kind) ? 8 : 24, 12, 24);
+        ui.heading(content, title, null, domain == 2 ? 8 : 24, source.isEmpty() ? 12 : 4, 24);
+        if (!source.isEmpty()) {
+            TextView attribution = ui.text(source, 13, IosShelfUi.SUBTITLE, false);
+            attribution.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(12));
+            content.addView(attribution, new LinearLayout.LayoutParams(-1, -2));
+        }
         HorizontalScrollView strip = ui.horizontalScroll();
+        strip.setTag(domain);
         LinearLayout row = ui.row();
         row.setGravity(Gravity.TOP);
         row.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(8));
         float window = getResources().getConfiguration().screenWidthDp;
-        int width = Math.max(68, Math.round("movie".equals(kind)
-                ? (window - 106) / 2f : (window - 56f) / 2f));
+        int width = domain == 1 ? Math.round(IosContentLayout.mediumMusicCard(window))
+                : Math.max(68, Math.round(domain == 2 ? (window - 106) / 2f : (window - 56f) / 2f));
         for (Catalog.Item item : items) {
             LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(ui.dp(width), -2);
             box.rightMargin = ui.dp(8);
-            row.addView(card(item, items, false), box);
+            row.addView(card(item, items, true, MusicCardView.Size.MEDIUM), box);
         }
         strip.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
         content.addView(strip, new LinearLayout.LayoutParams(-1, -2));
@@ -555,6 +626,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
             text.setGravity(Gravity.CENTER);
             label.addView(text);
             circle.addView(label, new LayoutParams(-1, -1));
+            circle.setContentDescription("Удалить историю поиска");
             circle.setOnClickListener(v -> confirmClear());
             grid.addView(circle, new LayoutParams(-1, -2));
         }
@@ -566,7 +638,9 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Удалить", (dialog, which) -> {
                     recents.clear();
+                    historyExpanded = false;
                     draw();
+                    updateBar();
                 }).show();
     }
 
@@ -599,13 +673,16 @@ final class SearchView extends FrameLayout implements TextWatcher {
     }
 
     private View card(Catalog.Item item, List<Catalog.Item> context, boolean remember) {
-        LinearLayout card = ui.column();
+        return card(item, context, remember, MusicCardView.Size.SMALL);
+    }
+
+    private View card(Catalog.Item item, List<Catalog.Item> context, boolean remember, MusicCardView.Size size) {
         boolean round = IosShelfUi.circular(item);
         float aspect = IosShelfUi.poster(item) || ("person".equals(item.type) && !round) ? 1.5f : 1f;
         AspectFrame artwork = new AspectFrame(aspect);
         View cover = ui.artwork(item, 200, (int) (200 * aspect));
         if (!"book".equals(item.type)) {
-            GradientDrawable shape = ui.capsule(0x14ffffff, round ? 250 : 8);
+            GradientDrawable shape = ui.capsule(0x14ffffff, round ? 250 : IosShelfUi.music(item) ? 12 : 8);
             shape.setStroke(Math.max(1, ui.dp(.66f)), 0x0fffffff);
             cover.setBackground(shape);
         }
@@ -618,6 +695,13 @@ final class SearchView extends FrameLayout implements TextWatcher {
             pin.setMargins(ui.dp(6), 0, 0, ui.dp(6));
             artwork.addView(button, pin);
         }
+        if (IosShelfUi.music(item)) {
+            MusicCardView music = new MusicCardView(host, artwork, item.title, item.subtitle, round, size);
+            IosShelfUi.pressScale(music, .97f);
+            music.setOnClickListener(view -> open(item, context, remember));
+            return music;
+        }
+        LinearLayout card = ui.column();
         card.addView(artwork, new LinearLayout.LayoutParams(-1, -2));
         TextView title = ui.text(item.title, 13, Color.WHITE, false);
         ui.lines(title, 2);
@@ -630,23 +714,25 @@ final class SearchView extends FrameLayout implements TextWatcher {
             subtitle.setPadding(0, 0, ui.dp(8), 0);
             card.addView(subtitle, new LinearLayout.LayoutParams(-1, -2));
         }
+        IosShelfUi.pressScale(card, .97f);
         card.setOnClickListener(view -> open(item, context, remember));
         return card;
     }
 
-    private void addResultRow(Catalog.Item item, List<Catalog.Item> context) {
+    private void addResultRow(Catalog.Item item, List<Catalog.Item> context, boolean remember) {
         content.setGravity(Gravity.TOP);
         LinearLayout result = ui.row();
         result.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
-        int width = category == 1 ? 80 : 76;
-        boolean tall = category != 1 && (IosShelfUi.poster(item)
+        boolean music = domain(item) == 1;
+        int width = music ? 80 : 76;
+        boolean tall = !music && (IosShelfUi.poster(item)
                 || ("person".equals(item.type) && !IosShelfUi.circular(item)));
         int height = tall ? 114 : width;
         FrameLayout artwork = new FrameLayout(host);
         artwork.addView(ui.artwork(item, width, height), new LayoutParams(-1, -1));
         if ("track".equals(item.type)) {
             View button = ui.icon("iconPlay", "Слушать " + item.title, 32, 16, Color.WHITE,
-                    () -> play(item, context, true));
+                    () -> play(item, context, remember));
             button.setBackground(ui.glass());
             LayoutParams pin = new LayoutParams(ui.dp(32), ui.dp(32), Gravity.BOTTOM | Gravity.LEFT);
             pin.setMargins(ui.dp(4), 0, 0, ui.dp(4));
@@ -654,7 +740,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
         }
         result.addView(artwork, new LinearLayout.LayoutParams(ui.dp(width), ui.dp(height)));
         LinearLayout captions = ui.column();
-        TextView title = ui.text(item.title, category == 1 ? 15 : 18, Color.WHITE, category != 1);
+        TextView title = ui.text(item.title, music ? 15 : 18, Color.WHITE, !music);
         ui.lines(title, 2);
         captions.addView(title);
         TextView detail = ui.text(item.subtitle, 13, IosShelfUi.SUBTITLE, false);
@@ -664,7 +750,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
         captionsBox.leftMargin = ui.dp(12);
         result.addView(captions, captionsBox);
         if ("movie".equals(item.type) || "series".equals(item.type) || "book".equals(item.type)
-                || "audiobook".equals(item.type) || category == 1) {
+                || "audiobook".equals(item.type) || music) {
             FrameLayout action = ui.icon(saveGlyph(item), "Сохранить " + item.title, 40, 20,
                     host.isSaved(item) ? 0xffa332ff : IosShelfUi.SUBTITLE, null);
             action.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -676,13 +762,12 @@ final class SearchView extends FrameLayout implements TextWatcher {
             });
             result.addView(action);
         }
-        result.setOnClickListener(v -> open(item, context, true));
+        result.setOnClickListener(v -> {
+            if ("track".equals(item.type)) play(item, context, remember);
+            else open(item, context, remember);
+        });
         content.addView(result);
-        View divider = new View(host);
-        divider.setBackgroundColor(IosShelfUi.DIVIDER);
-        LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(.5f)));
-        line.setMargins(ui.dp(16), 0, ui.dp(16), 0);
-        content.addView(divider, line);
+        ui.divider(content, 16, 16);
     }
 
     private String saveGlyph(Catalog.Item item) {

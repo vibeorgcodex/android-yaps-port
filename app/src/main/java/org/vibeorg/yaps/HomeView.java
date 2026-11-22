@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Paint;
@@ -128,11 +127,53 @@ public final class HomeView extends FrameLayout {
             feed.addView(recentStrip, recentLayout);
             if ("experiment".equals(recentlyMode)) recentStrip.setVisibility(GONE);
         }
+        if (host.isDemoMode()) {
+            Catalog.Shelf films = host.discoveryShelf(2);
+            Catalog.Shelf music = host.discoveryShelf(1);
+            Catalog.Shelf books = host.discoveryShelf(3);
+            List<Catalog.Item> mixed = new ArrayList<>();
+            Set<String> included = new HashSet<>();
+            List<Catalog.Shelf> shelves = Arrays.asList(films, music, books);
+            int length = 0;
+            for (Catalog.Shelf shelf : shelves) length = Math.max(length, shelf.items.size());
+            for (int rank = 0; rank < length; rank++) {
+                for (Catalog.Shelf shelf : shelves) {
+                    if (rank < shelf.items.size()) {
+                        Catalog.Item item = shelf.items.get(rank);
+                        if (included.add(item.key())) mixed.add(item);
+                    }
+                }
+            }
+            if (!mixed.isEmpty()) {
+                mixSection = new MixSection(mixed);
+                feed.addView(mixSection, new LinearLayout.LayoutParams(MATCH, WRAP));
+            }
+            addDiscovery(host.personalFilms(), 2);
+            addDiscovery(films, 2);
+            addDiscovery(music, 1);
+            addDiscovery(books, 3);
+        } else {
+            addRegularFeed(items);
+        }
+        addHeader("experiment".equals(recentlyMode) && recentStrip != null, recent);
+    }
+
+    private void addDiscovery(Catalog.Shelf shelf, int tab) {
+        if (shelf.items.isEmpty()) return;
+        addShelf(feed, shelf.title, shelf.items, tab, shelf.ranked);
+        if (!shelf.source.isEmpty()) {
+            TextView credit = label(shelf.source, 13, MUTED, false);
+            credit.setPadding(host.dp(16), 0, host.dp(16), host.dp(8));
+            if (!shelf.url.isEmpty()) credit.setOnClickListener(view -> host.openSource(shelf.url));
+            feed.addView(credit, new LinearLayout.LayoutParams(MATCH, WRAP));
+        }
+    }
+
+    private void addRegularFeed(List<Catalog.Item> items) {
         if (!items.isEmpty()) {
             mixSection = new MixSection(items);
             feed.addView(mixSection, new LinearLayout.LayoutParams(MATCH, WRAP));
         }
-
         List<Catalog.Item> movies = sample(items, filter(items, "movie", "series"),
                 "local-shelf-maid", "local-shelf-project", "local-shelf-drama");
         List<Catalog.Item> books = sample(items, filter(items, "book"),
@@ -140,6 +181,7 @@ public final class HomeView extends FrameLayout {
         List<Catalog.Item> artists = sample(items, filter(items, "artist"),
                 "local-shelf-fortuna", "local-shelf-prince", "local-shelf-lutik");
         List<Catalog.Item> tracks = filter(items, "track");
+        addDiscovery(host.personalFilms(), 2);
         addShelf(feed, "Кино для вас", movies, 2, false);
         addFavorites(feed);
         addShelf(feed, "Музыка для вас", artists, 1, false);
@@ -147,7 +189,6 @@ public final class HomeView extends FrameLayout {
         addShelf(feed, "Топ кино за месяц", movies, 2, true);
         addTracks(feed, tracks);
         addShelf(feed, "Топ книг за месяц", books, 3, true);
-        addHeader("experiment".equals(recentlyMode) && recentStrip != null, recent);
     }
 
     private List<Catalog.Item> sample(List<Catalog.Item> all, List<Catalog.Item> fallback, String... ids) {
@@ -238,14 +279,7 @@ public final class HomeView extends FrameLayout {
         lumenLayout.rightMargin = host.dp(64);
         toolbar.addView(lumen, lumenLayout);
 
-        FrameLayout profile = new FrameLayout(host);
-        profile.setContentDescription("Профиль");
-        profile.setFocusable(true);
-        profile.setOnClickListener(view -> host.showHomeProfile());
-        profile.addView(new Aura(), new LayoutParams(MATCH, MATCH));
-        View avatar = host.profileAvatar(20);
-        avatar.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        profile.addView(avatar, new LayoutParams(host.dp(40), host.dp(40), Gravity.CENTER));
+        FrameLayout profile = new IosShelfUi(host).profileButton(host::showHomeProfile);
         LayoutParams profileLayout = new LayoutParams(host.dp(48), host.dp(48),
                 Gravity.END | Gravity.CENTER_VERTICAL);
         profileLayout.rightMargin = host.dp(16);
@@ -253,25 +287,6 @@ public final class HomeView extends FrameLayout {
         addView(toolbar, new LayoutParams(MATCH, host.dp(HEADER_HEIGHT), Gravity.TOP));
         feedScroll.setOnScrollChangeListener((view, x, y, oldX, oldY) ->
                 headerShade.setAlpha(Math.min(.96f, Math.max(0f, y / (float) host.dp(24)))));
-    }
-
-    private final class Aura extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Aura() {
-            super(host);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(host.dp(2));
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-            paint.setShader(new LinearGradient(0, 0, w, 0,
-                    new int[] {0xffff5c4d, 0xffeb469f, 0xff8341ef, 0xff3f68f9},
-                    new float[] {0, .2656f, .75f, 1}, Shader.TileMode.CLAMP));
-        }
-        @Override protected void onDraw(Canvas canvas) {
-            canvas.drawCircle(getWidth() / 2f, getHeight() / 2f,
-                    getWidth() / 2f - host.dp(1), paint);
-        }
     }
 
     private ImageView asset(String key, ImageView.ScaleType scale) {
@@ -744,7 +759,7 @@ public final class HomeView extends FrameLayout {
             intro = host.getIntent().getBooleanExtra("qa_promo_intro", false)
                     || presentation.getBoolean("replayIntro", false);
             if (presentation.contains("replayIntro")) presentation.edit().remove("replayIntro").apply();
-            candidates = mixItems(items);
+            candidates = host.isDemoMode() ? new ArrayList<>(items) : mixItems(items);
             restoreDeck();
 
             pager = new MixPager(this);
@@ -1117,8 +1132,7 @@ public final class HomeView extends FrameLayout {
                 cover.setId(R.id.promo_reference_cream_soda);
             }
             if (book) {
-                BookCover frame = new BookCover(corner, host.dp(slot.height * 20 / 192));
-                frame.addView(cover, new LayoutParams(MATCH, MATCH));
+                BookFigure frame = new BookFigure(host, cover, corner);
                 card.addView(frame, new LayoutParams(MATCH, MATCH));
             } else {
                 card.addView(cover, new LayoutParams(MATCH, MATCH));
@@ -1137,7 +1151,8 @@ public final class HomeView extends FrameLayout {
                 if (settle != null) return;
                 if (center) {
                     area.intro = false;
-                    if ("station".equals(item.type)) host.openRecent(item);
+                    if ("track".equals(item.type)) host.playSearchResult(item, area.deck);
+                    else if ("station".equals(item.type)) host.openRecent(item);
                     else host.open(item);
                 } else {
                     advance(Integer.signum(slot.offset));
@@ -1192,6 +1207,7 @@ public final class HomeView extends FrameLayout {
             int inset = (measuredViewport - host.dp(width)) / 2;
             boolean artist = "artist".equals(item.type);
             boolean album = "album".equals(item.type) || "playlist".equals(item.type);
+            boolean track = "track".equals(item.type);
             boolean station = "station".equals(item.type);
             if (movie(item) || "book".equals(item.type)) {
                 TextView synopsis = label(promoSynopsis(item), 13, TEXT, false);
@@ -1204,18 +1220,18 @@ public final class HomeView extends FrameLayout {
                         WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 lp.topMargin = bottom + host.dp(12);
                 detail.addView(synopsis, lp);
-            } else if (album || artist || station) {
+            } else if (album || artist || station || track) {
                 LinearLayout caption = column();
                 if (station && artistWave(item)) caption.addView(promoCaption("Моя волна в стиле", MUTED, true));
                 caption.addView(promoCaption(item.title, TEXT, !album));
-                if (album) caption.addView(promoCaption(item.subtitle, MUTED, false));
+                if (album || track) caption.addView(promoCaption(item.subtitle, MUTED, false));
                 if (station && !artistWave(item)) caption.addView(promoCaption("Моя волна", MUTED, true));
                 LayoutParams lp = new LayoutParams(host.dp(width), WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 lp.topMargin = bottom + host.dp(8);
                 detail.addView(album ? withAlbumArtist(item, caption) : caption, lp);
             }
 
-            if (album && !area.intro) {
+            if (album && !area.intro && !host.isDemoMode()) {
                 TextView badge = label("Новое", 13, TEXT, true);
                 badge.setGravity(Gravity.CENTER);
                 badge.setBackground(rounded(0x80333333, 6));
@@ -1581,42 +1597,6 @@ public final class HomeView extends FrameLayout {
         }
     }
 
-    private final class BookCover extends FrameLayout {
-        private final float radius;
-        private final int spine;
-        private final Path contour = new Path();
-        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint shade = new Paint();
-
-        BookCover(float radius, int spine) {
-            super(host);
-            this.radius = host.dp(radius);
-            this.spine = spine;
-            shade.setShader(new LinearGradient(0, 0, Math.max(1, spine), 0,
-                    new int[] {0x00000000, 0x29000000, 0x14000000, 0x00000000},
-                    new float[] {0, .3462f, .7f, 1}, Shader.TileMode.CLAMP));
-            line.setColor(0x14ffffff);
-            line.setStrokeWidth(Math.max(1, host.dp(.66f)));
-            line.setStyle(Paint.Style.STROKE);
-        }
-
-        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-            contour.reset();
-            contour.addRoundRect(new RectF(0, 0, w, h),
-                    new float[] {0, 0, radius, radius, radius, radius, 0, 0}, Path.Direction.CW);
-        }
-
-        @Override protected void dispatchDraw(Canvas canvas) {
-            int checkpoint = canvas.save();
-            canvas.clipPath(contour);
-            canvas.drawColor(PANEL);
-            super.dispatchDraw(canvas);
-            canvas.drawRect(0, 0, spine, getHeight(), shade);
-            canvas.drawPath(contour, line);
-            canvas.restoreToCount(checkpoint);
-        }
-    }
-
     private String promoSynopsis(Catalog.Item item) {
         switch (item.id) {
             case "kp-4540126":
@@ -1764,11 +1744,12 @@ public final class HomeView extends FrameLayout {
         strip.setClipChildren(false);
         strip.setPadding(host.dp(16), 0, host.dp(16), 0);
         int viewport = Math.min(1100, getResources().getConfiguration().screenWidthDp);
-        int baseline = tab == 3 ? 136 : tab == 1 ? 168 : 148;
-        float width = Math.min(224, Math.max(80, baseline + (viewport - 402) / 2f));
+        int baseline = tab == 3 ? 136 : tab == 1 ? 173 : 148;
+        float width = tab == 1 ? IosContentLayout.mediumMusicCard(viewport)
+                : Math.min(224, Math.max(80, baseline + (viewport - 402) / 2f));
         float scale = width / baseline;
         List<Catalog.Item> display = new ArrayList<>(items);
-        if (ranked) display.sort(Comparator.comparingDouble((Catalog.Item item) -> item.authority).reversed());
+        if (ranked && !host.isDemoMode()) display.sort(Comparator.comparingDouble((Catalog.Item item) -> item.authority).reversed());
         int count = Math.min(display.size(), ranked ? 10 : 6);
         for (int index = 0; index < count; index++) {
             Catalog.Item item = display.get(index);
@@ -1778,35 +1759,47 @@ public final class HomeView extends FrameLayout {
             int height = host.dp(poster ? width * 1.5f : width);
             int lead = ranked ? host.dp(48 * scale) : 0;
             tile.setPadding(lead, 0, 0, 0);
+            boolean circle = "artist".equals(item.type);
+            View cover = artTile(item, circle ? width / 2 : 12);
             FrameLayout artwork = new FrameLayout(host);
             artwork.setClipChildren(false);
-            artwork.addView(artTile(item, tab == 1 ? width / 2 : 12), new LayoutParams(MATCH, MATCH));
+            if (tab == 1 && IosShelfUi.music(item)) {
+                artwork.addView(new MusicCardView(host, cover, item.title, item.subtitle, circle,
+                        MusicCardView.Size.MEDIUM), new LayoutParams(MATCH, WRAP));
+                tile.addView(artwork, new LinearLayout.LayoutParams(MATCH, WRAP));
+            } else {
+                artwork.addView(cover, new LayoutParams(MATCH, MATCH));
+                tile.addView(artwork, new LinearLayout.LayoutParams(MATCH, height));
+                TextView name = label(item.title, 13, TEXT, false);
+                name.setMaxLines(ranked && tab == 2 ? 1 : 2);
+                name.setEllipsize(TextUtils.TruncateAt.END);
+                name.setPadding(0, host.dp(8), host.dp(8), 0);
+                tile.addView(name, new LinearLayout.LayoutParams(MATCH, WRAP));
+                name.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+                if (tab == 3 && !item.subtitle.isEmpty()) {
+                    TextView author = label(item.subtitle, 13, MUTED, false);
+                    author.setMaxLines(1);
+                    author.setEllipsize(TextUtils.TruncateAt.END);
+                    author.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    tile.addView(author, new LinearLayout.LayoutParams(MATCH, WRAP));
+                }
+            }
             if (ranked) {
                 ImageView place = asset("topRank" + (index + 1), ImageView.ScaleType.FIT_CENTER);
-                LayoutParams lp = new LayoutParams(host.dp(152 * scale), host.dp(152 * scale),
+                LayoutParams rankBox = new LayoutParams(host.dp(152 * scale), host.dp(152 * scale),
                         Gravity.TOP | Gravity.LEFT);
-                lp.leftMargin = host.dp(-93 * scale);
-                lp.topMargin = height / 2 - host.dp(77 * scale);
-                artwork.addView(place, lp);
+                rankBox.leftMargin = host.dp(-93 * scale);
+                rankBox.topMargin = height / 2 - host.dp(77 * scale);
+                artwork.addView(place, rankBox);
             }
-            tile.addView(artwork, new LinearLayout.LayoutParams(MATCH, height));
-            TextView name = label(item.title, 13, TEXT, false);
-            name.setMaxLines(ranked && tab == 2 ? 1 : 2);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            name.setPadding(0, host.dp(8), host.dp(8), 0);
-            tile.addView(name, new LinearLayout.LayoutParams(MATCH, WRAP));
-            if (tab == 3 && !item.subtitle.isEmpty()) {
-                TextView author = label(item.subtitle, 13, MUTED, false);
-                author.setMaxLines(1);
-                author.setEllipsize(TextUtils.TruncateAt.END);
-                author.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-                tile.addView(author, new LinearLayout.LayoutParams(MATCH, WRAP));
-            }
-            suppressChildAccessibility(artwork, name);
+            artwork.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             tile.setContentDescription(ranked ? (index + 1) + ". " + item.title : item.title);
             tile.setFocusable(true);
             tile.setForeground(ripple());
-            tile.setOnClickListener(view -> host.open(item));
+            tile.setOnClickListener(view -> {
+                if ("track".equals(item.type)) host.playSearchResult(item, display);
+                else host.open(item);
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(host.dp(width) + lead, WRAP);
             lp.setMarginEnd(index == count - 1 ? 0 : host.dp(8));
             strip.addView(tile, lp);
