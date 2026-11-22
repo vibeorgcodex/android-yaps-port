@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Нарезка записи экрана</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f1;color:#222620;font:17px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:10vh auto;padding:24px}h1{font-size:clamp(30px,7vw,50px);line-height:1.07;letter-spacing:-.05em}
+input{max-width:100%;font:inherit}input::file-selector-button{font:inherit;padding:.6em 1em;border:0;border-radius:8px;background:#324c39;color:white;cursor:pointer}
+ol{padding-left:1.5em}li{margin:.7em 0}a{color:#265b39;text-underline-offset:.2em}small{display:block;color:#51554c}p:empty{display:none}
+</style>
+<main><h1>Нарезка записи экрана</h1><p>Выберите MP4 или MOV. Страница обработает видео на вашем устройстве и сохранит звук. Каждую часть можно скачать отдельно.</p>
+<input type="file" aria-label="Выбрать запись" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v">
+<p role="status" aria-live="polite"></p><ol></ol></main>
+<script type="module">
+import * as media from 'MEDIA_MODULE_URL';
+CUT_MODULE
+const input = document.querySelector('input');
+const status = document.querySelector('[role=status]');
+const list = document.querySelector('ol');
+const urls = [];
+function clock(t) {
+    const s = Math.floor(t);
+    return Math.floor(s/60) + ':' + String(s%60).padStart(2, '0');
+}
+input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    input.disabled = true;
+    for (const u of urls) URL.revokeObjectURL(u);
+    urls.length = 0;
+    list.replaceChildren();
+    status.textContent = 'Читаю дорожки…';
+    try {
+        await splitRecording(media, file, (blob, n, start, end) => {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            urls.push(link.href);
+            link.download = file.name.replace(/\.[^.]+$/, '') + '-part-' + String(n).padStart(3,'0') + '.mp4';
+            link.textContent = 'Скачать часть ' + n;
+            const detail = document.createElement('small');
+            detail.textContent = clock(start) + ' – ' + clock(end) + ' · ' + (blob.size / 1024**2).toFixed(1) + ' МиБ';
+            const item = document.createElement('li');
+            item.append(link, detail);
+            list.append(item);
+        }, (n,total) => { status.textContent = 'Часть ' + n + ' из ' + total + '…'; });
+        status.textContent = 'Готово. Фрагментов: ' + list.children.length + '.';
+    } catch (error) {
+        status.textContent = 'Не удалось завершить нарезку. ' + error.message;
+    } finally {
+        input.disabled = false;
+    }
+};
+</script></html>
