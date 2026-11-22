@@ -1,6 +1,5 @@
 package org.vibeorg.yaps;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -8,10 +7,6 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.RenderEffect;
-import android.graphics.RenderNode;
-import android.graphics.Shader;
-import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -33,7 +28,6 @@ final class BackdropSource extends FrameLayout {
     private Bitmap sample, blurred;
     private int[] pixels, previousPixels, scratch;
     private Canvas captureCanvas;
-    private Hardware hardware;
     private boolean sourceDirty = true;
     private boolean sampling;
     private final ViewTreeObserver.OnScrollChangedListener contentScrolled = () -> sourceDirty = true;
@@ -91,7 +85,6 @@ final class BackdropSource extends FrameLayout {
             getViewTreeObserver().removeOnPreDrawListener(prepareFrame);
             getViewTreeObserver().removeOnScrollChangedListener(contentScrolled);
         }
-        if (Build.VERSION.SDK_INT >= 31 && hardware != null) { hardware.release(); hardware = null; }
         sample = blurred = null;
         pixels = previousPixels = scratch = null;
         captureCanvas = null;
@@ -107,7 +100,7 @@ final class BackdropSource extends FrameLayout {
 
     @Override public void onDescendantInvalidated(View child, View target) {
         super.onDescendantInvalidated(child, target);
-        if (sampling || sourceDirty || glasses.isEmpty() || Build.VERSION.SDK_INT >= 31) return;
+        if (sampling || sourceDirty || glasses.isEmpty()) return;
         // Invalidation of a glass sibling (e.g. fading feedback) never enters this source.
         // A change between two distant glasses also cannot affect either blurred aperture.
         if (target.getWidth() == 0 || target.getHeight() == 0
@@ -132,7 +125,6 @@ final class BackdropSource extends FrameLayout {
         if (glasses.isEmpty() || !isShown()) return true;
         getLocationInWindow(origin);
         sampleArea.setEmpty();
-        boolean gpu = Build.VERSION.SDK_INT >= 31 && isHardwareAccelerated();
         for (int i = glasses.size() - 1; i >= 0; i--) {
             BottomChromeView.Glass glass = glasses.get(i);
             View target = glass.target;
@@ -155,10 +147,7 @@ final class BackdropSource extends FrameLayout {
         int pad = Math.round(RADIUS_DP * 3 * density);
         sampleArea.inset(-pad, -pad);
         if (!sampleArea.intersect(0, 0, getWidth(), getHeight())) return true;
-        if (Build.VERSION.SDK_INT >= 31 && gpu) {
-            if (hardware == null) { hardware = new Hardware(density * RADIUS_DP); invalidate(); }
-            hardware.resize(getWidth(), getHeight(), sampleArea);
-        } else captureSmallRegion();
+        captureSmallRegion();
         return true;
     }
 
@@ -198,48 +187,10 @@ final class BackdropSource extends FrameLayout {
         for (BottomChromeView.Glass glass : glasses) glass.target.invalidate();
     }
 
-    @Override protected void dispatchDraw(Canvas canvas) {
-        if (Build.VERSION.SDK_INT < 31 || hardware == null || !canvas.isHardwareAccelerated() || glasses.isEmpty()) {
-            super.dispatchDraw(canvas);
-            return;
-        }
-        Canvas recording = hardware.content.beginRecording(getWidth(), getHeight());
-        try { super.dispatchDraw(recording); } finally { hardware.content.endRecording(); }
-        canvas.drawRenderNode(hardware.content);
-    }
-
     void drawGlass(Canvas canvas, BottomChromeView.Glass glass) {
-        if (Build.VERSION.SDK_INT >= 31 && hardware != null && canvas.isHardwareAccelerated()) {
-            int save = canvas.save();
-            canvas.translate(-glass.sourceX, -glass.sourceY);
-            canvas.drawRenderNode(hardware.frost);
-            canvas.restoreToCount(save);
-        } else if (blurred != null) {
-            destination.set(previousArea);
-            destination.offset(-glass.sourceX, -glass.sourceY);
-            canvas.drawBitmap(blurred, null, destination, filter);
-        }
-    }
-
-    @TargetApi(31)
-    private static final class Hardware {
-        final RenderNode content = new RenderNode("Backdrop content");
-        final RenderNode frost = new RenderNode("Frosted region");
-        final Rect region = new Rect();
-        Hardware(float radius) {
-            content.setClipToBounds(false);
-            frost.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
-        }
-        void resize(int width, int height, Rect area) {
-            content.setPosition(0, 0, width, height);
-            if (region.equals(area) && frost.hasDisplayList()) return;
-            region.set(area);
-            frost.setPosition(area.left, area.top, area.right, area.bottom);
-            Canvas canvas = frost.beginRecording(area.width(), area.height());
-            canvas.translate(-area.left, -area.top);
-            canvas.drawRenderNode(content);
-            frost.endRecording();
-        }
-        void release() { content.discardDisplayList(); frost.discardDisplayList(); }
+        if (blurred == null) return;
+        destination.set(previousArea);
+        destination.offset(-glass.sourceX, -glass.sourceY);
+        canvas.drawBitmap(blurred, null, destination, filter);
     }
 }

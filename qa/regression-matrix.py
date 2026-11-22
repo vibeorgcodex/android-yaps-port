@@ -50,8 +50,13 @@ def run_scope(device, scope, output, dimensions):
             device.run('pull', frame[1], output.with_suffix('.png'), timeout=30)
         raise RuntimeError(f'{scope} failed, see {output.name}')
     row = {'transcript': output.name}
+    if scope == 'material':
+        for phase, remote in re.findall(r'(?m)^QA_MATERIAL_(BEFORE|AFTER)=(/[^\r\n]+/qa-material-[a-z]+\.png)$', transcript):
+            frame = output.with_name(f'{output.stem}-{phase.lower()}.png')
+            device.run('pull', remote, frame, timeout=30)
+            row[f'{phase.lower()}_frame'] = frame.name
     viewport = re.search(r'viewport_dp=(\d+)x(\d+)', transcript)
-    if scope in ('details', 'components', 'design', 'material', 'music-feed',
+    if scope in ('details', 'components', 'profile', 'design', 'material', 'music-feed',
                  'demo-enable', 'demo-return', 'import-ui', 'public-votes'):
         if not viewport:
             raise RuntimeError(f'{scope} measurement is missing')
@@ -89,7 +94,7 @@ def main():
     parser.add_argument('--test-apk', type=Path, required=True, help='expected installed instrumentation APK')
     parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
     parser.add_argument('--profiles', nargs='+', choices=('current', *PROFILES), default=list(PROFILES))
-    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, 'media-frames'), default=list(SCOPES))
+    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, 'profile', 'media-frames'), default=list(SCOPES))
     parser.add_argument('--rounds', type=int, default=3)
     parser.add_argument('--repeat-demo', action='store_true',
                         help='repeat the complete menu, profile and cold-restart route at each screen size')

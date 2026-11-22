@@ -2,7 +2,7 @@
   "variant": "debug",
   "status": "passed",
   "errors": 0,
-  "warnings": 60,
+  "warnings": 59,
   "by_id": {
     "ClickableViewAccessibility": 13,
     "DrawAllocation": 4,
@@ -13,7 +13,7 @@
     "SetTextI18n": 5,
     "UnusedAttribute": 1,
     "UnusedResources": 1,
-    "UseRequiresApi": 2,
+    "UseRequiresApi": 1,
     "ViewConstructor": 18
   }
 }

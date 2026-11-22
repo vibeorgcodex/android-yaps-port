@@ -18,6 +18,9 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -31,7 +34,9 @@ final class ChromeMaterialChecks {
         final View pill = new View(host);
         checkPalette(host);
         String fadeResult = checkGradient();
+        CountDownLatch initialCommit = new CountDownLatch(1);
         runner.runOnMainSync(() -> {
+            observeCommit(host, initialCommit);
             scene.setBackgroundColor(Color.BLACK);
             scene.addView(plane, new FrameLayout.LayoutParams(-1, -1));
             plane.addView(art, new FrameLayout.LayoutParams(-1, -1));
@@ -40,38 +45,52 @@ final class ChromeMaterialChecks {
             host.overlayRoot().addView(scene, new FrameLayout.LayoutParams(host.dp(216), host.dp(96), Gravity.CENTER));
         });
         try {
+            awaitCommit(initialCommit);
             double[] initial = sample(runner, host, scene, false);
             // Read the software material within the first pre-draw after the source changes.
             // PixelCopy below independently checks that the result reaches the real window.
             CountDownLatch frame = new CountDownLatch(1);
+            CountDownLatch changedCommit = new CountDownLatch(1);
             int[] firstPixel = new int[1];
-            boolean sampled = Build.VERSION.SDK_INT < 31 || !plane.isHardwareAccelerated();
             runner.runOnMainSync(() -> {
-                if (sampled) {
-                    plane.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-                        @Override public boolean onPreDraw() {
-                            plane.getViewTreeObserver().removeOnPreDrawListener(this);
-                            Bitmap image = Bitmap.createBitmap(pill.getWidth(), pill.getHeight(), Bitmap.Config.ARGB_8888);
-                            pill.getBackground().draw(new Canvas(image));
-                            firstPixel[0] = image.getPixel(image.getWidth()/4, image.getHeight()/2);
-                            frame.countDown();
-                            return true;
-                        }
-                    });
-                }
+                observeCommit(host, changedCommit);
+                plane.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                    @Override public boolean onPreDraw() {
+                        plane.getViewTreeObserver().removeOnPreDrawListener(this);
+                        Bitmap image = Bitmap.createBitmap(pill.getWidth(), pill.getHeight(), Bitmap.Config.ARGB_8888);
+                        pill.getBackground().draw(new Canvas(image));
+                        firstPixel[0] = image.getPixel(image.getWidth()/4, image.getHeight()/2);
+                        frame.countDown();
+                        return true;
+                    }
+                });
                 art.flipped = true;
                 art.invalidate();
             });
-            if (sampled && (!frame.await(10, TimeUnit.SECONDS)
-                    || Color.blue(firstPixel[0]) - Color.red(firstPixel[0]) < 60)) {
+            if (!frame.await(60, TimeUnit.SECONDS)
+                    || Color.blue(firstPixel[0]) - Color.red(firstPixel[0]) < 60) {
                 throw new AssertionError("First pre-draw retained the old backdrop " + Integer.toHexString(firstPixel[0]));
             }
+            awaitCommit(changedCommit);
             double[] changed = sample(runner, host, scene, true);
             return String.format(Locale.US,
                     "source before/after red-minus-blue %.1f/%.1f, maximum neighbouring stripe contrast %.1f/%.1f RGB; palette and %s",
                     initial[0], changed[0], initial[1], changed[1], fadeResult)
-                    + (sampled ? "; source update visible in the first pre-draw" : "; RenderEffect composed in the window");
+                    + "; source update visible in the first pre-draw and composed in the window"
+                    + "\nQA_MATERIAL_BEFORE=" + frameFile(host, false)
+                    + "\nQA_MATERIAL_AFTER=" + frameFile(host, true);
         } finally { runner.runOnMainSync(() -> host.overlayRoot().removeView(scene)); }
+    }
+
+    private static void observeCommit(MainActivity host, CountDownLatch commit) {
+        View decor = host.getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 29 && decor.isHardwareAccelerated()) {
+            decor.getViewTreeObserver().registerFrameCommitCallback(commit::countDown);
+        } else commit.countDown();
+    }
+
+    private static void awaitCommit(CountDownLatch commit) throws InterruptedException {
+        if (!commit.await(60, TimeUnit.SECONDS)) throw new AssertionError("No new hardware frame was submitted");
     }
 
     private static final class Pattern extends View {
@@ -93,6 +112,7 @@ final class ChromeMaterialChecks {
             throws InterruptedException {
         long limit = SystemClock.elapsedRealtime() + 15000;
         double delta = 0, contrast = 0;
+        Bitmap last = null;
         while (SystemClock.elapsedRealtime() < limit) {
             Rect frame = new Rect();
             runner.runOnMainSync(() -> {
@@ -107,6 +127,7 @@ final class ChromeMaterialChecks {
             PixelCopy.request(host.getWindow(), frame, image, code -> { status[0] = code; ready.countDown(); },
                     new Handler(Looper.getMainLooper()));
             if (!ready.await(8, TimeUnit.SECONDS) || status[0] != PixelCopy.SUCCESS) continue;
+            last = image;
             delta = 0; contrast = 0;
             int first = image.getWidth()/6, end = image.getWidth()/3, y = image.getHeight()/2;
             int min = 255, max = 0;
@@ -118,10 +139,26 @@ final class ChromeMaterialChecks {
             }
             delta /= end - first;
             contrast = max - min;
-            if ((flipped ? delta < -60 : delta > 60) && contrast < 45) return new double[]{delta,contrast};
+            if ((flipped ? delta < -60 : delta > 60) && contrast < 45) {
+                saveFrame(host, image, flipped);
+                return new double[]{delta,contrast};
+            }
             SystemClock.sleep(30);
         }
+        if (last != null) saveFrame(host, last, flipped);
         throw new AssertionError("Frost did not follow artwork. RGB delta=" + delta + ", stripe contrast=" + contrast);
+    }
+
+    private static File frameFile(MainActivity host, boolean flipped) {
+        return new File(host.getExternalFilesDir(null), flipped ? "qa-material-after.png" : "qa-material-before.png");
+    }
+
+    private static void saveFrame(MainActivity host, Bitmap frame, boolean flipped) {
+        try (FileOutputStream stream = new FileOutputStream(frameFile(host, flipped))) {
+            if (!frame.compress(Bitmap.CompressFormat.PNG, 100, stream)) throw new IOException("PNG encoding failed");
+        } catch (IOException error) {
+            throw new AssertionError("Cannot save composited glass frame", error);
+        }
     }
 
     private static String checkGradient() {

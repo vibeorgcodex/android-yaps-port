@@ -21,9 +21,36 @@ def registered(frame):
     return np.asarray(image.crop(crop).resize((402, 874), Image.Resampling.LANCZOS)), crop
 
 
+def track_chevron_gap(frame, first_cover_y):
+    # In the iPhone frame the left edge of «Треки» is x=68. Register the vertical
+    # band to the first track cover so changes in the preceding shelf heights are independent.
+    band = np.asarray(frame.convert("L"))[first_cover_y - 56:first_cover_y - 30]
+    letters = np.flatnonzero((band[:, 68:141] > 175).any(axis=0))
+    if not len(letters):
+        return None
+    last_letter_x = int(68 + letters[-1])
+    search_x = last_letter_x + 3
+    arrow = np.flatnonzero((band[:, search_x:] > 48).sum(axis=0) >= 2)
+    if not len(arrow):
+        return None
+    first_arrow_x = int(search_x + arrow[0])
+    return {"last_letter_x_pt": last_letter_x, "first_chevron_x_pt": first_arrow_x,
+            "gap_pt": first_arrow_x - last_letter_x}
+
+
+def track_heading_check(frame, first_cover_y):
+    # 11 pt between the final bright ink of «Треки» and the chevron in the archive.
+    reference_gap, tolerance = 11, 4
+    android = track_chevron_gap(frame, first_cover_y)
+    return {"ios_reference_gap_pt": reference_gap, "tolerance_pt": tolerance, "android": android,
+            "pass": android is not None and abs(android["gap_pt"] - reference_gap) <= tolerance}
+
+
 def tile_frames(frame, geometry_file=None):
     """Use the observed native tile widths/stride and y coordinates from this capture."""
     path = geometry_file or frame.with_name("android-geometry.json")
+    if geometry_file and not path.is_file():
+        raise FileNotFoundError(path)
     if path.exists():
         geometry = json.loads(path.read_text())
         views = geometry["screens"]["collection"]["views_px"]
@@ -175,7 +202,7 @@ def seeded_titles(frame, tiles, upgraded=False):
     return result
 
 
-def inspect(frame, tiles, allow_type_icons=False):
+def inspect(frame, tiles, allow_type_icons=False, check_heading=False):
     pixels, crop = registered(frame)
     boxes = {}
     for key, (x, y, right, bottom) in tiles.items():
@@ -206,12 +233,17 @@ def inspect(frame, tiles, allow_type_icons=False):
         if coastal:
             samples[name]["coastal_template"] = coastal
     counts = Counter(value["kind"] for value in samples.values())
-    return {"frame": frame.name, "frame_sha256": hashlib.sha256(frame.read_bytes()).hexdigest(),
+    report = {"frame": frame.name, "frame_sha256": hashlib.sha256(frame.read_bytes()).hexdigest(),
             "compositor_crop_px": crop, "viewport_pt": [402, 874], "samples": samples,
             "counts": {kind: counts[kind] for kind in ("texture_art", "known_cover", "type_symbol", "blank")},
             "artwork": counts["texture_art"] + counts["known_cover"], "allow_type_icons": allow_type_icons,
             "passed": sum(value["pass"] for value in samples.values()), "total": len(samples),
             "pass": all(value["pass"] for value in samples.values())}
+
+    if check_heading:
+        report["tracks_heading_chevron"] = track_heading_check(Image.fromarray(pixels.astype(np.uint8)), tiles["track-1"][1])
+        report["pass"] &= report["tracks_heading_chevron"]["pass"]
+    return report
 
 
 if __name__ == "__main__":
@@ -232,7 +264,7 @@ if __name__ == "__main__":
         result = calibrate()
     else:
         tiles, positions, measured_apk = tile_frames(args.frame, args.geometry)
-        result = inspect(args.frame, tiles, args.allow_type_icons)
+        result = inspect(args.frame, tiles, args.allow_type_icons, check_heading=positions == "native hierarchy")
         result["tile_positions"] = positions
         if measured_apk and args.apk and measured_apk != hashlib.sha256(args.apk.read_bytes()).hexdigest():
             raise ValueError("Geometry report is from a different installed APK")

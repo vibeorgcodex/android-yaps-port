@@ -88,7 +88,7 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             python qa/capture-android.py --profile reference --ordinary-navigation --tabs collection --require-fresh --require-offline --output evidence/ordinary-offline
-            python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --seeded-covers --apk apks/ProtoPlus.apk
+            python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --geometry evidence/ordinary-offline/android-geometry.json --seeded-covers --apk apks/ProtoPlus.apk
             adb shell settings put global animator_duration_scale 1
             python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/design --profiles reference --suites design material music-feed
             adb shell svc wifi enable

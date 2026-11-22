@@ -23,6 +23,7 @@ def module(name):
 
 frames = module("compare-ios-android")
 motion = module("check-visual-transitions")
+collection = module("check-collection-covers")
 # Logical coordinates in the supplied 402 × 874 pt iOS portrait frames.
 REGIONS = {"header": (0, 62, 402, 118), "body": (0, 118, 402, 714),
            "action_bar": (0, 714, 402, 774), "tab_bar": (0, 782, 402, 844)}
@@ -85,6 +86,13 @@ def compare(ref_root, captures, apk, measured):
         samples[state] = {"captured_utc": timestamp, "navigation": screen["navigation"], "geometry_checks": len(native),
                           "geometry_failures": {k: v for k, v in native.items() if not v["pass"]},
                           "anchors": localized, "pixels": pixels}
+        first_track = screen["views_px"].get("collection_first_track_cover")
+        if state == "collection" and first_track:
+            ios = collection.track_chevron_gap(motion.normalized(reference), 597)
+            check = collection.track_heading_check(motion.normalized(candidate, (402, 874)), first_track["bounds"][1])
+            if ios is None or ios["gap_pt"] != check["ios_reference_gap_pt"]:
+                raise ValueError("Unexpected iOS reference for the Collection tracks heading")
+            samples[state]["tracks_heading_chevron"] = {**check, "ios": ios}
     return {"measured_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "android_apk_sha256": measured["apk_sha256"], "android_api": measured["sdk"], "viewport_dp": [402, 874], "density_dpi": 160,
             "source_archive": ref_root.name, "os_chrome_masked_pt": {"top": 62, "bottom": 30},

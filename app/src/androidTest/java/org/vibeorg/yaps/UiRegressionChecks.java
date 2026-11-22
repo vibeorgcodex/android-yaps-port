@@ -46,11 +46,14 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
     String run(String scope) {
         Context target = runner.getTargetContext();
         Application application = (Application) target.getApplicationContext();
-        if ("demo-enable".equals(scope)) {
-            // Recover a previously interrupted rig. This prefix belongs to the QA account only.
+        if (!"demo-return".equals(scope)) {
+            // Only the restart scenario inherits a demo session. A failed demo test must not
+            // change the account (or empty the collection) used by unrelated checks.
             AppSession old = new AppSession(target, false, true);
             if (old.isDemo()) old.switchMode(false);
             new AppSession(target, false, true).pruneRetired();
+        }
+        if ("demo-enable".equals(scope)) {
             for (String base : new String[]{"library", "interface", "developer", "yaps.home"}) {
                 target.deleteSharedPreferences("regression_" + base);
             }
@@ -60,7 +63,9 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             runner.startActivitySync(new Intent(target, MainActivity.class)
                     .putExtra("qa_session", session)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-            await("Home is attached and accepts input", this::homeReady);
+            // A first Android 12 boot under CPU emulation can resume the activity tens of
+            // seconds before WindowManager gives it focus. Workload timing starts afterwards.
+            await("Home is attached and accepts input", this::homeReady, 90_000);
             long startCpu = android.os.Process.getElapsedCpuTime();
             long startWall = SystemClock.elapsedRealtime();
             long initialPss = android.os.Debug.getPss();
@@ -73,6 +78,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 case "demo-return": verifyColdDemo(); break;
                 case "details": details(); break;
                 case "components": components(); break;
+                case "profile": openAndMeasureProfile(); break;
                 case "music-feed": new MusicFeedChecks(host, runner, passed).run(); break;
                 case "material": passed.add(ChromeMaterialChecks.run(runner, host)); break;
                 case "public-votes":
@@ -169,9 +175,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             }
         }
         collectionReorder();
-        tapProfile();
-        checkProfileLayout();
-        captureProfileFrame();
+        openAndMeasureProfile();
         tapText("Настройки");
         await("shared settings navigation opens", () -> routeTag("Настройки"));
         tapText("Назад");
@@ -253,6 +257,12 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             recent.clear();
             for (int i = previous.size() - 1; i >= 0; i--) recent.remember(previous.get(i));
         }
+    }
+
+    private void openAndMeasureProfile() {
+        tapProfile();
+        checkProfileLayout();
+        captureProfileFrame();
     }
 
     private void checkProfileLayout() {
@@ -479,13 +489,13 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             return shown(hint) && text(activityRoot(), "Мои плейлисты") == null
                     && !text(activityRoot(), "Изменить порядок").isEnabled();
         });
-        tapText("Скачанное");
+        tapCollectionShelf("Скачанное");
         await("fresh downloads show the banner and empty hint underneath", () -> {
             View banner = text(activityRoot(), "Автоскачивание включено");
             View empty = text(activityRoot(), "Скачанного пока нет");
             return measured(banner) && measured(empty) && screenBounds(empty).top > screenBounds(banner).bottom;
         });
-        tapText("Любимое");
+        tapCollectionShelf("Любимое");
         tapId(R.id.tab_home);
         Catalog.Item book = read(() -> host.discoveryShelf(3).items.get(0));
         onMain(() -> host.toggleSaved(book));
@@ -506,6 +516,22 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                         && activityRoot().findViewWithTag(CollectionView.Section.BOOKS) == null);
         tapId(R.id.tab_home);
         await("empty collection test returns to Home", this::homeReady);
+    }
+
+    private void tapCollectionShelf(String label) {
+        await("visible collection tab " + label, () -> host.hasWindowFocus() && shown(text(activityRoot(), label)));
+        Rect bounds = read(() -> screenBounds(text(activityRoot(), label)));
+        int[] center = {bounds.centerX(), bounds.centerY()};
+        long down = SystemClock.uptimeMillis();
+        sendPointer(down, down, MotionEvent.ACTION_DOWN, center);
+        SystemClock.sleep(75);
+        sendPointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, center);
+        runner.waitForIdleSync();
+        await("collection tab selected after touch on " + label + " " + bounds.toShortString()
+                + " at " + center[0] + "," + center[1], () -> {
+            View tab = text(activityRoot(), label);
+            return tab != null && tab.isSelected();
+        });
     }
 
     private void checkEmptyHome() {
@@ -660,12 +686,25 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             visibility[i] = cover.getChildAt(i).getVisibility();
             cover.getChildAt(i).setVisibility(View.INVISIBLE);
         }
+        // The cover itself has an opaque #191919 base. Compare rendered white-stroke
+        // intensity with the interior on the same surface; alpha stays 255 on both.
         Bitmap line = Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888);
         try {
             Canvas sample = new Canvas(line);
+            sample.save();
             sample.translate(-w / 2f, 0);
             cover.draw(sample);
-            return Color.alpha(line.getPixel(0, 0)) >= 8 && Color.alpha(line.getPixel(0, h - 1)) <= 2;
+            sample.restore();
+            int base = Color.red(line.getPixel(0, h / 2));
+            int top = Color.red(line.getPixel(0, 0)) - base;
+            int bottom = Color.red(line.getPixel(0, h - 1)) - base;
+            line.eraseColor(Color.TRANSPARENT);
+            cover.draw(sample);
+            int upperSide = Color.red(line.getPixel(0, h / 4)) - base;
+            int lowerSide = Color.red(line.getPixel(0, h * 3 / 4)) - base;
+            passed.add("Poster stroke RGB delta over base " + base + ": top=" + top
+                    + ", quarter=" + upperSide + ", three_quarters=" + lowerSide + ", bottom=" + bottom);
+            return top >= 8 && upperSide > lowerSide && lowerSide >= 0 && Math.abs(bottom) <= 2;
         } finally {
             for (int i = 0; i < visibility.length; i++) cover.getChildAt(i).setVisibility(visibility[i]);
             line.recycle();
@@ -976,7 +1015,11 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
     }
 
     private void await(String name, BooleanSupplier test) {
-        long until = SystemClock.elapsedRealtime() + 22_000;
+        await(name, test, 22_000);
+    }
+
+    private void await(String name, BooleanSupplier test, long timeoutMs) {
+        long until = SystemClock.elapsedRealtime() + timeoutMs;
         while (SystemClock.elapsedRealtime() < until) {
             if (read(test::getAsBoolean)) { record(name); return; }
             SystemClock.sleep(80);

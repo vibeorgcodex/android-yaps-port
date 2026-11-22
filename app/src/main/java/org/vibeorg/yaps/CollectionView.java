@@ -311,7 +311,7 @@ final class CollectionView extends LinearLayout {
             play.setAlpha(.4f);
             header.addView(grip());
         }
-        title.addView(label);
+        title.addView(label, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         title.addView(ui.text(selectedShelf == 0 ? "Моя волна по любимому" : tracks.size() + " треков",
                 15, IosShelfUi.SUBTITLE, false));
         title.setOnClickListener(v -> openOrReorder(Section.TRACKS));

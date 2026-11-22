@@ -65,6 +65,8 @@ public final class MainActivity extends Activity {
 
     private final ExecutorService network = Executors.newFixedThreadPool(3);
     private final ExecutorService searchNetwork = Executors.newSingleThreadExecutor();
+    // A user-selected document must open even when every catalogue fetch is waiting on a provider.
+    private final ExecutorService imports = Executors.newSingleThreadExecutor();
     private final Artwork artwork = new Artwork();
     private static final class TabState {
         final ArrayDeque<View> stack = new ArrayDeque<>();
@@ -130,7 +132,7 @@ public final class MainActivity extends Activity {
         String libraryNamespace = session.name("library");
         boolean fresh = !getSharedPreferences(libraryNamespace, MODE_PRIVATE).contains("recent");
         library = new Library(this, catalog, libraryNamespace, !isDemoMode());
-        kinoImport = new KinopoiskImportFlow(this, catalog, library, network);
+        kinoImport = new KinopoiskImportFlow(this, catalog, library, imports);
         kinoShare = new KinopoiskShare(this, catalog, library, network);
         if (!isDemoMode() && (fresh || referenceCapture)) library.seedRecents(HomeFixture.recent(catalog));
         media = new MediaController(this, catalog, this::onPlaybackChanged);
@@ -342,6 +344,7 @@ public final class MainActivity extends Activity {
         if (media != null) media.close();
         network.shutdownNow();
         searchNetwork.shutdownNow();
+        imports.shutdownNow();
         artwork.close();
         super.onDestroy();
     }

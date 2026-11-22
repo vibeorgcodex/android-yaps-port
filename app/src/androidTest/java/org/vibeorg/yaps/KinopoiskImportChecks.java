@@ -1,13 +1,16 @@
 package org.vibeorg.yaps;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.app.UiAutomation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -67,17 +70,29 @@ final class KinopoiskImportChecks {
         int after = before == 9 ? 8 : 9;
         File file = new File(host.getCacheDir(), "kinopoisk-test-ratings.csv");
         Files.write(file.toPath(), (RATINGS + "1,47984,Фантомас,Fantômas,1964,film,,,," + after + ",,").getBytes(StandardCharsets.UTF_8));
+        UiAutomation automation = runner.getUiAutomation();
+        AccessibilityServiceInfo service = automation.getServiceInfo();
+        int originalFlags = service.flags;
+        service.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        automation.setServiceInfo(service);
         try {
             selectFile(runner, host, file);
+            String expected = "Фантомас · " + after + "/10";
+            int window = documentPreview(automation, expected);
+            check(host.importedRating(work) == before, "file preview does not persist a rating");
             click(runner, "Отмена");
-            runner.waitForIdleSync();
+            awaitDismissal(runner, host, window);
             check(host.importedRating(work) == before, "cancel keeps old rating");
             selectFile(runner, host, file);
+            documentPreview(automation, expected);
+            check(host.importedRating(work) == before, "reopened preview keeps the old rating");
             click(runner, "Импортировать");
             long deadline = SystemClock.uptimeMillis() + 10000;
             while (host.importedRating(work) != after && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(80);
             check(host.importedRating(work) == after, "confirmed SAF selection committed");
         } finally {
+            service.flags = originalFlags;
+            automation.setServiceInfo(service);
             Files.deleteIfExists(file.toPath());
         }
     }
@@ -94,6 +109,51 @@ final class KinopoiskImportChecks {
             runner.waitForIdleSync();
             check(monitor.getHits() == 1, "system picker requested");
         } finally { runner.removeMonitor(monitor); }
+    }
+
+    private static int documentPreview(UiAutomation automation, String expected) {
+        long deadline = SystemClock.uptimeMillis() + 10000;
+        boolean sawTitle = false;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AccessibilityNodeInfo root = automation.getRootInActiveWindow();
+            if (root != null) {
+                try {
+                    boolean title = containsText(root, "Импорт из Кинопоиска");
+                    sawTitle |= title;
+                    boolean row = containsText(root, expected);
+                    if (title && row) return root.getWindowId();
+                } finally {
+                    root.recycle();
+                }
+            }
+            SystemClock.sleep(80);
+        }
+        throw new AssertionError("Missing SAF preview " + expected + "; observed import title=" + sawTitle);
+    }
+
+    private static void awaitDismissal(Instrumentation runner, MainActivity host, int previewId) {
+        long deadline = SystemClock.uptimeMillis() + 10000;
+        boolean[] focused = {false};
+        boolean present = true;
+        while (SystemClock.uptimeMillis() < deadline) {
+            runner.runOnMainSync(() -> focused[0] = host.getWindow().getDecorView().hasWindowFocus());
+            present = false;
+            for (AccessibilityWindowInfo window : runner.getUiAutomation().getWindows()) {
+                present |= window.getId() == previewId;
+                window.recycle();
+            }
+            // Closing a modal can temporarily leave API 26 without an active accessibility root.
+            if (focused[0] && !present) return;
+            SystemClock.sleep(80);
+        }
+        throw new AssertionError("SAF cancellation: host focus=" + focused[0] + ", preview still present=" + present);
+    }
+
+    private static boolean containsText(AccessibilityNodeInfo root, String label) {
+        List<AccessibilityNodeInfo> matches = root.findAccessibilityNodeInfosByText(label);
+        boolean found = !matches.isEmpty();
+        for (AccessibilityNodeInfo match : matches) match.recycle();
+        return found;
     }
 
     static void click(Instrumentation runner, String label) {
