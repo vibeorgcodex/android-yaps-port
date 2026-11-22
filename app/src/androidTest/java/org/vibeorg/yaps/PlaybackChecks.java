@@ -14,8 +14,6 @@ import android.view.ViewGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import org.json.JSONException;
-
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.UUID;
@@ -31,26 +29,34 @@ final class PlaybackChecks {
         this.instrumentation = instrumentation;
     }
 
-    String run() throws JSONException {
+    String run() throws Exception {
         Context context = instrumentation.getTargetContext();
         Catalog catalog = new Catalog(context);
         String suffix = UUID.randomUUID().toString();
-        Catalog.Item audio = fixture(catalog, "demo-audio", suffix);
-        Catalog.Item video = fixture(catalog, "demo-video", suffix);
-        Catalog.Item book = fixture(catalog, "demo-reader", suffix);
+        Catalog.Item audio = fixture(catalog, "open-macleod-outfoxing");
+        Catalog.Item other = fixture(catalog, "open-holizna-funky");
+        Catalog.Item video = fixture(catalog, "open-film-sintel");
+        Catalog.Item book = fixture(catalog, "open-tolstoy-jump");
+        Catalog.Item reading = fixture(catalog, "open-reading-jump");
+        Catalog.Item film = fixture(catalog, "kp-42664");
         MainActivity activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                 .putExtra("qa_session", "regression").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         SharedPreferences library = activity.sessionPreferences("library");
         String oldRecents = library.getString("recent", "[]");
+        SharedPreferences positions = activity.sessionPreferences("media_positions");
+        positions.edit().remove(audio.key()).remove(other.key()).remove(reading.key())
+                .remove(video.key()).remove(film.key()).commit();
         try {
             await("Activity has focus for playback", activity::hasWindowFocus);
+            String inventory = PreviewSamples.verifyCatalog(activity, catalog);
             instrumentation.runOnMainSync(() -> {
                 media = new MediaController(activity, catalog, null);
                 media.play(audio);
             });
             await("AAC playback advances", () -> media.isPlaying() && media.positionMs() >= 600);
             int audioDuration = read(media::durationMs);
-            check(Math.abs(audioDuration - 30_000) <= 250, "AAC duration " + audioDuration);
+            check(Math.abs(audioDuration - PreviewSamples.durationMs(activity, audio.media, "audio")) <= 250,
+                    "AAC duration " + audioDuration);
             int pausedAt = pauseAndCheck();
 
             int audioSeek = 7000;
@@ -64,9 +70,13 @@ final class PlaybackChecks {
             await("AAC resumes near persisted seek", () -> media.isPlaying()
                     && media.positionMs() >= audioSeek && media.positionMs() < audioSeek + 3000);
             int resumedAt = read(media::positionMs);
-            Catalog.Item other = fixture(catalog, "demo-audio", suffix + "-next");
             checkQueueMovement(audio, other);
             checkOfflineMusic(suffix);
+            check(book.id.equals(reading.relatedId), "narration belongs to the selected print book");
+            instrumentation.runOnMainSync(() -> media.play(reading));
+            await("audiobook narration plays", () -> media.isPlaying() && media.positionMs() >= 500);
+            check(Math.abs(read(media::durationMs) - PreviewSamples.durationMs(activity, reading.media, "audio")) <= 250,
+                    "narration displays its decoded duration");
 
             instrumentation.runOnMainSync(() -> {
                 media.play(video);
@@ -74,7 +84,8 @@ final class PlaybackChecks {
             });
             await("H.264 playback advances", () -> media.isPlaying() && media.positionMs() >= 500);
             int videoDuration = read(media::durationMs);
-            check(Math.abs(videoDuration - 24_000) <= 250, "H.264 duration " + videoDuration);
+            check(Math.abs(videoDuration - PreviewSamples.durationMs(activity, video.media, "video")) <= 250,
+                    "H.264 duration " + videoDuration);
             int videoAt = pauseAndCheck();
             int videoSeek = Math.min(videoDuration - 500, videoAt + 10_000);
             instrumentation.runOnMainSync(() -> media.seek(videoSeek));
@@ -82,14 +93,14 @@ final class PlaybackChecks {
             int videoAfterSeek = read(media::positionMs);
             instrumentation.runOnMainSync(media::close);
 
-            // The film shown by the original app is a bundled loop with an independent movie clock.
-            Catalog.Item film = new Catalog.Item("qa-movie-" + suffix, "movie", "Кино", "", "", "", "", "");
-            checkPrototypeMovie(activity, catalog, film);
+            int filmDuration = checkMoviePreview(activity, catalog, film);
             Dialog[] reader = new Dialog[1];
             try {
                 instrumentation.runOnMainSync(() -> reader[0] = ReaderScreen.show(activity, catalog, book));
-                await("offline reader renders the fixture", () -> containsText(
-                        reader[0].getWindow().getDecorView(), "В вагоне было тихо."));
+                String fullText = OpenMedia.bookText(activity, book).trim();
+                check(fullText.length() > 2000, "complete story packaged");
+                await("offline reader renders Tolstoy from beginning to end", () -> containsText(
+                        reader[0].getWindow().getDecorView(), fullText));
                 checkReaderChrome(reader[0]);
             } finally {
                 if (reader[0] != null) instrumentation.runOnMainSync(reader[0]::dismiss);
@@ -97,18 +108,18 @@ final class PlaybackChecks {
             verifyMiniPlayer(activity, audio);
             checkMiniPager(activity, audio, other);
             return String.format(Locale.ROOT, "audio %d ms, paused at %d ms, resumed at %d ms, "
-                            + "video %d ms, seek %d → %d ms, offline reader rendered, "
-                            + "cyclic queue preserves pause and resets position, 5866 s film clock accepts ±10 s, "
+                            + "video %d ms, seek %d → %d ms, full text and matching audiobook played, "
+                            + "cyclic queue preserves pause, unavailable music is paused, "
+                            + "decoded film preview %d ms accepts ±10 s and plays past 29 s, "
                             + "reader hides and restores its controls, mini-player toggles playback, "
-                            + "left/right mini-player swipes preserve pause",
-                    audioDuration, pausedAt, resumedAt, videoDuration, videoAt, videoAfterSeek);
+                            + "left/right mini-player swipes preserve pause. %s",
+                    audioDuration, pausedAt, resumedAt, videoDuration, videoAt, videoAfterSeek, filmDuration, inventory);
         } finally {
             instrumentation.runOnMainSync(() -> {
                 if (media != null) media.close();
                 activity.finish();
             });
-            activity.sessionPreferences("media_positions").edit()
-                    .remove(audio.key()).remove(audio.key() + "-next").remove("movie:qa-movie-" + suffix)
+            positions.edit().remove(audio.key()).remove(other.key()).remove(reading.key()).remove(film.key())
                     .remove("track:qa-no-preview-" + suffix).remove(video.key()).remove("queue").commit();
             activity.sessionPreferences("reader").edit()
                     .remove("position:" + book.key()).commit();
@@ -116,9 +127,7 @@ final class PlaybackChecks {
         }
     }
 
-    private void checkMiniPager(MainActivity activity, Catalog.Item original, Catalog.Item neighbor) throws JSONException {
-        Catalog.Item first = Catalog.Item.fromJson(neighbor.toJson().put("title", "Первая запись"));
-        Catalog.Item second = Catalog.Item.fromJson(original.toJson().put("title", "Вторая запись"));
+    private void checkMiniPager(MainActivity activity, Catalog.Item second, Catalog.Item first) {
         instrumentation.runOnMainSync(() -> activity.playSearchResult(first, Arrays.asList(first, second)));
         await("queue opens in main mini-player", () -> hasControl(activity.findViewById(R.id.mini_player), "Пауза")
                 && containsText(activity.findViewById(R.id.mini_player), first.title));
@@ -176,18 +185,27 @@ final class PlaybackChecks {
     private void checkOfflineMusic(String suffix) {
         Catalog.Item unavailable = new Catalog.Item("qa-no-preview-" + suffix, "track", "Без превью",
                 "Исполнитель", "", "", "", "");
-        instrumentation.runOnMainSync(() -> media.play(unavailable));
-        await("unavailable music preview uses the prototype's silent time line", () -> media.isPlaying()
-                && media.positionMs() >= 400 && media.durationMs() == 29_999);
-        pauseAndCheck();
+        Dialog[] sheet = new Dialog[1];
         instrumentation.runOnMainSync(() -> {
-            media.seek(9300);
-            check(media.positionMs() == 9300, "unavailable track can seek on pause");
-            check(!media.stepTrack(1), "standalone track without a queue stays in place");
+            media.play(unavailable);
+            sheet[0] = media.showPlayer();
         });
+        try {
+            await("unavailable music explains the missing preview", () -> containsText(
+                    sheet[0].getWindow().getDecorView(), "Не удалось найти звуковое превью"));
+            instrumentation.runOnMainSync(() -> {
+                media.seek(9300);
+                check(!media.isPlaying() && media.positionMs() == 0 && media.durationMs() == 0,
+                        "missing preview cannot advance or seek");
+                check(!media.stepTrack(1), "standalone track without a queue stays in place");
+            });
+        } finally {
+            instrumentation.runOnMainSync(sheet[0]::dismiss);
+        }
     }
 
-    private void checkPrototypeMovie(MainActivity activity, Catalog catalog, Catalog.Item film) {
+    private int checkMoviePreview(MainActivity activity, Catalog catalog, Catalog.Item film) throws Exception {
+        int encodedDuration = PreviewSamples.durationMs(activity, OpenMedia.videoSource(film), "video");
         Dialog[] player = new Dialog[1];
         instrumentation.runOnMainSync(() -> {
             media = new MediaController(activity, catalog, null);
@@ -196,16 +214,24 @@ final class PlaybackChecks {
         });
         try {
             await("bundled trailer begins for catalogue film", () -> media.isPlaying() && media.positionMs() > 300);
-            check(read(media::durationMs) == 5_866_000, "fallback runtime matches 1:37:46");
-            int from = pauseAndCheck();
+            check(Math.abs(read(media::durationMs) - encodedDuration) <= 250, "player shows encoded preview duration");
+            pauseAndCheck();
+            instrumentation.runOnMainSync(() -> media.seek(1000));
+            await("initial film seek", () -> Math.abs(media.positionMs() - 1000) <= 250);
+            int from = read(media::positionMs);
             instrumentation.runOnMainSync(() -> {
                 View root = player[0].getWindow().getDecorView();
                 check(findControl(root, "Вперёд на 10 секунд").performClick(), "forward interaction");
             });
-            check(Math.abs(read(media::positionMs) - from - 10_000) <= 150, "forward moves the film clock");
+            await("forward seeks ten seconds of encoded film", () -> Math.abs(media.positionMs() - from - 10_000) <= 350);
             instrumentation.runOnMainSync(() -> findControl(player[0].getWindow().getDecorView(),
                     "Назад на 10 секунд").performClick());
-            check(Math.abs(read(media::positionMs) - from) <= 150, "rewind returns to the paused position");
+            await("rewind returns to paused frame", () -> Math.abs(media.positionMs() - from) <= 350);
+            instrumentation.runOnMainSync(() -> media.seek(28_000));
+            await("seek to preview's final seconds", () -> Math.abs(media.positionMs() - 28_000) <= 350);
+            instrumentation.runOnMainSync(media::toggle);
+            await("decoded playback past 29 seconds", () -> media.isPlaying() && media.positionMs() >= 29_000);
+            return encodedDuration;
         } finally {
             instrumentation.runOnMainSync(media::close);
         }
@@ -316,10 +342,10 @@ final class PlaybackChecks {
         return value[0];
     }
 
-    private static Catalog.Item fixture(Catalog catalog, String id, String suffix) throws JSONException {
+    private static Catalog.Item fixture(Catalog catalog, String id) {
         for (Catalog.Item item : catalog.local()) {
             if (id.equals(item.id)) {
-                return Catalog.Item.fromJson(item.toJson().put("id", id + "-" + suffix));
+                return item;
             }
         }
         throw new AssertionError("missing fixture " + id);

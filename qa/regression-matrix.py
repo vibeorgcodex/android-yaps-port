@@ -14,7 +14,7 @@ from pathlib import Path
 from android_smoke import Device, PACKAGE, PROFILES, measure
 
 RUNNER = PACKAGE + '.test/' + PACKAGE + '.LibraryChecks'
-SCOPES = ('demo', 'details', 'library', 'playback', 'load')
+SCOPES = ('demo', 'details', 'components', 'library', 'playback', 'import-ui', 'load')
 
 
 def digest(path):
@@ -45,10 +45,13 @@ def run_scope(device, scope, output, dimensions):
     marker = {'library': 'LibraryChecks', 'playback': 'PlaybackChecks'}.get(scope, scope)
     if run.returncode or not re.search(r'(?m)^PASS ' + re.escape(marker) + r'\b', transcript) \
             or not re.search(r'(?m)^INSTRUMENTATION_CODE: -1\s*$', transcript):
+        frame = re.search(r'(?m)^QA_FAILURE_FRAME=(/[^\r\n]+/qa-failed-[a-z-]+-\d+\.png)$', transcript)
+        if frame:
+            device.run('pull', frame[1], output.with_suffix('.png'), timeout=30)
         raise RuntimeError(f'{scope} failed, see {output.name}')
     row = {'transcript': output.name}
     viewport = re.search(r'viewport_dp=(\d+)x(\d+)', transcript)
-    if scope in ('details', 'demo-enable', 'demo-return'):
+    if scope in ('details', 'components', 'demo-enable', 'demo-return', 'import-ui'):
         if not viewport:
             raise RuntimeError(f'{scope} measurement is missing')
         w, h = map(int, viewport.groups())
@@ -158,7 +161,7 @@ def main():
                 w, h, density = select(profile)
                 dim = (round(w * 160 / density), round(h * 160 / density))
                 for suite in args.suites:
-                    if profile_index and (suite in ('library', 'playback') or suite == 'demo' and not args.repeat_demo):
+                    if profile_index and (suite in ('library', 'playback', 'import-ui') or suite == 'demo' and not args.repeat_demo):
                         continue
                     name = profile + '-' + suite
                     if suite == 'media-frames':

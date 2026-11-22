@@ -45,7 +45,7 @@ esac
 [[ ! -e "$output_dir" && ! -L "$output_dir" ]] || fail "Output path already exists: $output_dir"
 
 source_url=https://github.com/dimazhuravlev/plus-proto-app.git
-source_commit=17e51612cad7a95f4b4133875c9898fcf51cc5b3
+source_commit=44c5135b958609d22313bf7e31fbb0e9a225dc13
 app_id=com.dima.PlusProtoApp
 device_type=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro
 runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-0

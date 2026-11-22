@@ -49,15 +49,20 @@ final class MediaFrameChecks {
             video();
             audio(context);
             return "\nMEDIA_FRAME_DIR=" + directory.getAbsolutePath() + "\n" + evidence.toString();
+        } catch (Throwable failed) {
+            throw new AssertionError("Partial media capture\nMEDIA_FRAME_DIR=" + directory.getAbsolutePath()
+                    + "\n" + evidence, failed);
         } finally {
             runner.runOnMainSync(host::finish);
         }
     }
 
     private void reader() throws Exception {
-        // Catalogue books without a supplied full text use the same long local annotation as iOS.
-        Catalog.Item book = new Catalog.Item("qa-frame-book-" + run, "book", "Бредовая работа",
-                "Янис Варуфакис", "Книга", "", "", "");
+        Catalog.Item book = new Catalog(host).local().stream().filter(v -> "open-tolstoy-prisoner".equals(v.id))
+                .findFirst().orElseThrow(() -> new AssertionError("bundled full Russian book"));
+        host.sessionPreferences("reader").edit().remove("position:" + book.key()).commit();
+        String fullText = OpenMedia.bookText(host, book).trim();
+        require(fullText.length() > 10_000, "full story, including its ending");
         runner.runOnMainSync(() -> host.openRecent(book));
         Dialog dialog = (Dialog) member("readerDialog");
         View root = dialog.getWindow().getDecorView();
@@ -66,7 +71,7 @@ final class MediaFrameChecks {
         await("offline reader text, fresh position and visible controls", () ->
                 scroll.getScrollY() == 0 && scroll.canScrollVertically(1) && settled(root, "Закрыть")
                         && settled(root, "Закладки") && find(root, v -> v instanceof TextView
-                        && ((TextView) v).getText().toString().startsWith("Пиль")) != null);
+                        && ((TextView) v).getText().toString().trim().equals(fullText)) != null);
         frame("reader-before");
         runner.runOnMainSync(() -> gesture(dialog, .50f, .64f, .50f, .32f));
         await("reader scrolls and hides controls", () -> scroll.getScrollY() > host.dp(60)
@@ -75,7 +80,8 @@ final class MediaFrameChecks {
         await("reader restores controls above scrolled text", () -> scroll.getScrollY() > host.dp(60)
                 && settled(root, "Закрыть") && settled(root, "Закладки"));
         runner.runOnMainSync(() -> {
-            evidence.append("reader_scroll_px=").append(scroll.getScrollY())
+            evidence.append("reader_full_chars=").append(fullText.length())
+                    .append("\nreader_scroll_px=").append(scroll.getScrollY())
                     .append(" reader_window_px=").append(root.getWidth()).append('x').append(root.getHeight())
                     .append("\n");
             noteBounds("reader_close", control(root, "Закрыть"));
@@ -88,38 +94,57 @@ final class MediaFrameChecks {
 
     private void video() throws Exception {
         Catalog.Item film = new Catalog.Item("qa-frame-film-" + run, "movie", "Здесь был Юра", "", "", "", "", "");
+        int encodedDuration = PreviewSamples.durationMs(host, OpenMedia.videoSource(film), "video");
         runner.runOnMainSync(() -> host.openRecent(film));
         await("native film dialog and decoded playback", () -> !host.hasWindowFocus() && media.isPlaying()
-                && media.positionMs() >= 400 && media.durationMs() == 5_866_000);
+                && media.positionMs() >= 400 && Math.abs(media.durationMs() - encodedDuration) <= 250);
         Dialog dialog = existingPlayer();
         View root = dialog.getWindow().getDecorView();
-        // A slow emulator may have auto-hidden the controls before the first decoded-frame check.
+        // Start the same fresh chrome interval as the iOS recording. An already visible
+        // transport may be one frame from auto-hide by the time the compositor responds.
         runner.runOnMainSync(() -> {
-            if (!control(root, "Вперёд на 10 секунд").isShown()) gesture(dialog, .55f, .58f, .55f, .58f);
+            if (control(root, "Вперёд на 10 секунд").isShown()) gesture(dialog, .32f, .40f, .32f, .40f);
         });
-        await("visible film transport", () -> control(root, "Пауза").isShown()
-                && control(root, "Вперёд на 10 секунд").isShown());
+        await("movie controls are concealed before user reveals them", () -> !control(root, "Вперёд на 10 секунд").isShown());
+        runner.runOnMainSync(() -> gesture(dialog, .32f, .40f, .32f, .40f));
+        await("visible film transport", () -> fullyVisible(control(root, "Пауза"))
+                && fullyVisible(control(root, "Вперёд на 10 секунд")));
         frame("video-playing");
+        // Capturing a software compositor can take most of a short clip. Start the independent
+        // transport check near the beginning, with enough playback left to tap Pause.
         runner.runOnMainSync(() -> {
-            if (!control(root, "Пауза").isShown()) gesture(dialog, .55f, .58f, .55f, .58f);
-            control(root, "Пауза").performClick();
+            media.seek(1000);
+            if (!media.isPlaying()) media.play(film);
         });
-        await("film paused", () -> !media.isPlaying() && control(root, "Играть").isShown());
+        await("decoded film active before pressing Pause", () -> media.isPlaying() && media.positionMs() < 8000);
         runner.runOnMainSync(() -> {
-            int from = media.positionMs();
+            if (!control(root, "Пауза").isShown()) gesture(dialog, .32f, .40f, .32f, .40f);
+            require(control(root, "Пауза").performClick(), "Pause button accepted click");
+        });
+        await("decoded film stops on Pause", () -> !media.isPlaying());
+        runner.runOnMainSync(() -> {
+            if (!control(root, "Играть").isShown()) gesture(dialog, .32f, .40f, .32f, .40f);
+        });
+        await("paused film exposes Play", () -> control(root, "Играть").isShown());
+        runner.runOnMainSync(() -> media.seek(1000));
+        await("preview paused at first second", () -> Math.abs(media.positionMs() - 1000) <= 250);
+        int[] from = new int[1];
+        runner.runOnMainSync(() -> {
+            from[0] = media.positionMs();
             require(control(root, "Вперёд на 10 секунд").performClick(), "forward button");
-            int to = media.positionMs();
-            require(Math.abs(to - from - 10_000) < 150, "film seek changes movie clock by ten seconds");
-            evidence.append("film_seek_ms=").append(from).append(" -> ").append(to).append("\n");
         });
+        await("player seeks ten seconds of real film", () -> Math.abs(media.positionMs() - from[0] - 10_000) <= 350);
+        runner.runOnMainSync(() -> evidence.append("film_seek_ms=").append(from[0]).append(" -> ")
+                .append(media.positionMs()).append("\nfilm_preview_duration_ms=").append(encodedDuration).append("\n"));
         frame("video-seek");
         runner.runOnMainSync(dialog::dismiss);
         await("film closed", host::hasWindowFocus);
     }
 
     private void audio(Context context) throws Exception {
-        Catalog.Item fixture = new Catalog(context).local().stream().filter(v -> "demo-audio".equals(v.id))
-                .findFirst().orElseThrow(() -> new AssertionError("bundled AAC sample"));
+        Catalog.Item fixture = new Catalog(context).local().stream().filter(v -> "track".equals(v.type)
+                        && v.media.startsWith("asset:///media/open/"))
+                .findFirst().orElseThrow(() -> new AssertionError("bundled music preview"));
         Catalog.Item audio = Catalog.Item.fromJson(fixture.toJson().put("id", "qa-frame-audio-" + run));
         runner.runOnMainSync(() -> host.openRecent(audio));
         await("audio plays in mini-player", () -> host.hasWindowFocus() && media.isPlaying()
@@ -219,9 +244,17 @@ final class MediaFrameChecks {
 
     private static boolean settled(View root, String label) {
         View child = control(root, label);
-        if (child == null || !child.isShown() || child.getWidth() <= 0 || child.getHeight() <= 0) return false;
+        if (!fullyVisible(child)) return false;
         for (View v = child; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
-            if (v.getAlpha() < .99f || Math.abs(v.getTranslationY()) > 1) return false;
+            if (Math.abs(v.getTranslationY()) > 1) return false;
+        }
+        return true;
+    }
+
+    private static boolean fullyVisible(View target) {
+        if (target == null || !target.isShown() || target.getWidth() <= 0 || target.getHeight() <= 0) return false;
+        for (View v = target; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v.getAlpha() < .99f) return false;
         }
         return true;
     }

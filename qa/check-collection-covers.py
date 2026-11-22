@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 
 def registered(frame):
@@ -100,6 +100,35 @@ def calibrate():
     return {"cases": cases, "pass": all(v["pass"] for v in cases.values())}
 
 
+def seeded_titles(frame):
+    """Match the first four print covers and the two saved films following in-progress movies."""
+    observed, _ = registered(frame)
+    assets = Path(__file__).resolve().parents[1] / "app/src/main/assets/ios_visual"
+    rows = [
+        ("movie:yura", 16, 179, "collection/Yura.webp"),
+        ("movie:kp-447301", 197, 179, "collection/Inception.webp"),
+        ("movie:kp-5283168", 287, 179, "collection/PerfectDays.webp"),
+        ("book:gb-E_xrEAAAQBAJ", 16, 378, "collection/Orwell1984.webp"),
+        ("book:zamirovskaya-things", 106, 378, "images/mockBookZamirovskaya.jpg"),
+        ("book:fedorova-35-july", 197, 378, "images/mockBookFedorova.jpg"),
+        ("book:gb-wuiaEAAAQBAJ", 287, 378, "collection/MasterMargarita.webp"),
+    ]
+    result = {}
+    for identity, x, y, image in rows:
+        with Image.open(assets / image) as source:
+            rendered = np.asarray(ImageOps.fit(source.convert("RGB"), (83, 124), Image.Resampling.LANCZOS),
+                                  dtype=np.float32)[6:118, 6:77]
+        # A fractional-width tile can round one pixel in either direction across densities.
+        errors = []
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                patch = observed[y + 6 + dy:y + 118 + dy, x + 6 + dx:x + 77 + dx]
+                errors.append(float(np.abs(rendered - patch).mean()))
+        mae = min(errors)
+        result[identity] = {"source": image, "rgb_mae": round(mae, 2), "max_rgb_mae": 22, "pass": mae <= 22}
+    return result
+
+
 def inspect(frame, allow_type_icons=False):
     pixels, crop = registered(frame)
     boxes = {}
@@ -144,12 +173,18 @@ if __name__ == "__main__":
     parser.add_argument("frame", type=Path, nargs="?")
     parser.add_argument("--calibrate-known-cover", action="store_true")
     parser.add_argument("--apk", type=Path, help="record the SHA-256 of the captured APK")
+    parser.add_argument("--seeded-covers", action="store_true", help="verify real initial title artwork by catalog ID")
     parser.add_argument("--allow-type-icons", action="store_true",
                         help="regular offline session: accept the original media-type icon inside its gray tile")
     args = parser.parse_args()
     if args.calibrate_known_cover == bool(args.frame):
         parser.error("provide a frame or --calibrate-known-cover")
     result = calibrate() if args.calibrate_known_cover else inspect(args.frame, args.allow_type_icons)
+    if args.seeded_covers:
+        if args.allow_type_icons or not args.frame:
+            parser.error("--seeded-covers requires a capture and strict artwork checks")
+        result["bound_artwork"] = seeded_titles(args.frame)
+        result["pass"] &= all(row["pass"] for row in result["bound_artwork"].values())
     if args.apk:
         result["apk_sha256"] = hashlib.sha256(args.apk.read_bytes()).hexdigest()
     print(json.dumps(result, indent=2))

@@ -359,7 +359,9 @@ def measure(device, rounds, warm=False):
     context = load_context(device, warm)
     if not warm:
         device.shell('am', 'force-stop', PACKAGE)
-        device.shell('am', 'start', '-n', ACTIVITY, '--ei', 'qa_tab', '0')
+        launch = device.run('shell', 'am', 'start', '-W', '-n', ACTIVITY, '--ei', 'qa_tab', '0', timeout=75)
+        if 'Status: ok' not in launch:
+            raise AssertionError('Android did not finish starting the load-test activity: ' + launch)
     deadline = time.monotonic() + 55
     visible = {}
     while time.monotonic() < deadline:

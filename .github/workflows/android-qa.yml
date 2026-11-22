@@ -26,14 +26,24 @@ jobs:
           ./qa/check-catalog.sh
           python3 qa/check-ios-assets.py
           python3 qa/check-collection-covers.py --calibrate-known-cover
+          python3 qa/check-film-art.py
           python3 -m unittest discover -s qa -p 'test_*.py'
       - name: Build and lint
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleRelease :app:assembleDebugAndroidTest :app:lintDebug
+      - name: Decode and measure every bundled preview
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+          python3 qa/check-open-media.py --apk app/build/outputs/apk/release/app-release.apk --output open-media.json
       - name: Save the exact pair that will run on both devices
         run: |
           mkdir apks
+          cp open-media.json apks/
           cp app/build/outputs/apk/release/app-release.apk apks/ProtoPlus.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apks/checks.apk
+          python3 qa/verify-release.py apks/ProtoPlus.apk --tools "$ANDROID_HOME/build-tools/36.0.0" --output apks/package.json
           cd apks
           sha256sum ProtoPlus.apk checks.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
@@ -77,10 +87,10 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             python qa/capture-android.py --profile reference --ordinary-navigation --tabs collection --require-fresh --require-offline --output evidence/ordinary-offline
-            python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --allow-type-icons --apk apks/ProtoPlus.apk
+            python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --seeded-covers --apk apks/ProtoPlus.apk
             adb shell svc wifi enable
             adb shell svc data enable
-            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details library playback media-frames load --repeat-demo --settings-backdrop --rounds 2
+            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details components library playback import-ui media-frames load --repeat-demo --settings-backdrop --rounds 2
             python qa/capture-android.py --profile reference --tabs home collection --output evidence/screens
             python qa/check-home-reactions.py evidence/screens/home.png
             python qa/check-collection-covers.py evidence/screens/collection.png --apk apks/ProtoPlus.apk

@@ -41,6 +41,10 @@ public final class LibraryChecks extends Instrumentation {
         int resultCode = Activity.RESULT_OK;
         try {
             Catalog catalog = new Catalog(context);
+            DiscoveryChecks.run(context, catalog);
+            try { KinopoiskImportChecks.library(context, catalog, namespace + "-import"); }
+            finally { context.deleteSharedPreferences(namespace + "-import"); }
+            PersonalFilmChecks.run(context, catalog);
             Library library = new Library(context, catalog, namespace);
             check(library.recent().size() <= Library.RECENT_LIMIT, "initial recent cap");
             check(library.saved().size() == catalog.initialCollection().size(), "initial collection");
@@ -48,7 +52,7 @@ public final class LibraryChecks extends Instrumentation {
             checkCollection(library, context, catalog, namespace);
             checkDownloads(library, context, catalog, namespace);
             checkConcurrentUpdates(library, context, catalog, namespace);
-            report.putString("stream", "\nPASS LibraryChecks: history, collection, and downloads\n");
+            report.putString("stream", "\nPASS LibraryChecks: charts, freshness, ten offline books, history, collection, and downloads\n");
         } catch (Throwable error) {
             resultCode = Activity.RESULT_CANCELED;
             report.putString("stream", "\nFAIL LibraryChecks\n" + android.util.Log.getStackTraceString(error));
@@ -154,6 +158,41 @@ public final class LibraryChecks extends Instrumentation {
         check(!file.exists() && library.downloaded().isEmpty() && library.isSaved(demo), "removal deletes media and preserves favorite");
         check(library.saved().get(0).media.equals(demo.media), "favorite keeps its original source after removal");
         check(library.playable(demo).media.equals(demo.media), "removed download restores original playback source");
+        for (String id : Arrays.asList("open-film-spring", "open-macleod-outfoxing", "open-reading-after-ball")) {
+            Catalog.Item bundled = catalog.local().stream().filter(row -> row.id.equals(id)).findFirst().get();
+            check(library.canDownload(bundled), "nested bundled media is downloadable: " + id);
+            library.download(bundled);
+            File copy = new File(Uri.parse(library.playable(bundled).media).getPath());
+            try (android.content.res.AssetFileDescriptor original = context.getAssets().openFd(
+                    bundled.media.substring("asset:///".length()))) {
+                check(copy.length() == original.getLength() && copy.length() > 0, "complete uncompressed asset: " + id);
+            }
+            library.removeDownload(bundled);
+        }
+        Catalog.Item cold = item("cold-film-test", "movie");
+        check(library.canDownload(cold), "cold film offers its labeled preview for download");
+        String caption = OpenMedia.videoCaption(cold);
+        library.download(cold);
+        Catalog.Item cached = library.playable(cold);
+        check(OpenMedia.videoSource(cached).startsWith("file:") && OpenMedia.videoCaption(cached).equals(caption),
+                "downloaded demo preview retains its title and resolves to the private file");
+        check(new File(Uri.parse(OpenMedia.videoSource(cached)).getPath()).length() > 0, "downloaded video is readable");
+        context.getSharedPreferences(namespace, Context.MODE_PRIVATE).edit()
+                .remove("open-preview:" + cold.key()).commit();
+        check(OpenMedia.videoSource(library.playable(cold)).startsWith("asset:///media/open/videos/"),
+                "upgrade from an older download chooses the actual credited preview");
+        library.removeDownload(cold);
+        for (String invalid : Arrays.asList("asset:///media/open/audio/../videos/spring.mp4",
+                "asset:///media/open/audio/%2e%2e/spring.mp4", "asset:///media/open/books/book.txt",
+                "https://audio-ssl.itunes.apple.com.example.org/p.m4a", "https://is1-ssl.mzstatic.com/image.jpg",
+                "https://audio-ssl.itunes.apple.com:8443/p.m4a")) {
+            check(!library.canDownload(demo.withMedia(invalid)), "unsupported download URL: " + invalid);
+        }
+        for (String valid : Arrays.asList("https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview/p.m4a",
+                "https://video-ssl.itunes.apple.com/itunes-assets/Video/p.m4v?token=test",
+                "https://a1.mzstatic.com/video/p.mp4", "https://cdnt-preview.dzcdn.net/stream/10")) {
+            check(library.canDownload(demo.withMedia(valid)), "provider preview URL: " + valid);
+        }
         Catalog.Item missing = demo.withMedia("asset:///media/test-file-does-not-exist.m4a");
         expectRejected(library, missing);
         check(!library.isDownloaded(missing), "failed copy must not produce downloaded state");

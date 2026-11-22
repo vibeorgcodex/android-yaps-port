@@ -35,12 +35,21 @@ def check_collection_assets(directory, archive):
     provenance = Path(__file__).with_name("collection-cover-sources.tsv")
     with provenance.open(encoding="utf-8") as stream:
         sources = {row["key"]: row for row in csv.DictReader(stream, delimiter="\t")}
+    with Path(__file__).with_name("collection-poster-sources.tsv").open(encoding="utf-8") as stream:
+        posters = {row["image_key"]: row for row in csv.DictReader(stream, delimiter="\t")}
     index = (directory / "collection.tsv").read_text(encoding="utf-8").splitlines()
     seen = set()
     for row in index:
         key, filename, density = row.split("\t")
         assert key not in seen and density == "0" and filename.startswith("collection/"), key
         seen.add(key)
+        if key in posters:
+            poster = posters[key]
+            assert re.search(r"/blob/[0-9a-f]{40}/", poster["source"]), key
+            assert hashlib.sha256((directory / filename).read_bytes()).hexdigest() == poster["packaged_sha256"], key
+            with Image.open(directory / filename) as image:
+                assert image.height > image.width >= 100, poster["catalog_id"]
+            continue
         source = sources[key]
         bounds = tuple(int(source[field]) for field in ("left", "top", "right", "bottom"))
         with Image.open(directory / filename) as image:
@@ -64,8 +73,8 @@ def check_collection_assets(directory, archive):
                     difference = ImageChops.difference(reproduced.convert("RGB"), image.convert("RGB"))
                 mean = ImageStat.Stat(difference, alpha.point(lambda a: 255 if a == 255 else 0)).mean
                 assert max(mean) < 2, f"{key} does not match its encoded iOS artwork: {mean}"
-    assert seen == set(sources), "collection crop index and provenance differ"
-    print(f"Verified {len(seen)} collection artwork crops" + (" against the supplied iOS archive." if archive else "."))
+    assert seen == set(sources) | set(posters), "collection indices and provenance differ"
+    print(f"Verified {len(posters)} title posters and {len(sources)} collection artwork crops" + (" against the supplied iOS archive." if archive else "."))
 
 
 def check(reference, archive):

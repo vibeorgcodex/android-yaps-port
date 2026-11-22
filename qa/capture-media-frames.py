@@ -27,12 +27,17 @@ def main():
                             PACKAGE + '.test/' + PACKAGE + '.LibraryChecks', timeout=270)
         transcript.write_text(result + '\n', encoding='utf-8')
         location = re.search(r'(?m)^MEDIA_FRAME_DIR=(/[^\r\n]+/qa/media-frames-[0-9a-f-]+)$', result)
-        if not (location and re.search(r'(?m)^PASS media-frames\b', result)
-                and re.search(r'(?m)^INSTRUMENTATION_CODE: -1\s*$', result)):
+        completed = re.search(r'(?m)^PASS media-frames\b', result) and re.search(r'(?m)^INSTRUMENTATION_CODE: -1\s*$', result)
+        if not location:
             raise SystemExit(f'No completed media capture, see {transcript}')
+        available = set(device.shell('ls', location[1]).splitlines())
         for name in FILES:
             filename = name + '.png'
+            if not completed and filename not in available:
+                continue
             device.run('pull', location[1] + '/' + filename, args.output / filename)
+        if not completed:
+            raise SystemExit(f'Partial media capture, see {transcript}')
         print(result)
     return 0
 

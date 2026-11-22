@@ -151,8 +151,8 @@ def geometry(views, state, density, home_fixture):
             content = frame("main_content")
             poster_width = reference_poster_width(width)
             poster_height = math.floor(poster_width * 1.5 + 0.5)
-            if home_fixture == "archive":
-                # The supplied iOS capture opens on an artist wave rather than a movie.
+            if home_fixture in ("ordinary", "archive"):
+                # Both the seeded ordinary account and the supplied iOS capture open on the square artist wave.
                 square_width = 232 + (272 - 232) * min(1, max(0, (width - 375) / (528 - 375)))
                 hero_width = square_width
                 hero_height = math.floor(square_width + 0.5)
@@ -166,7 +166,7 @@ def geometry(views, state, density, home_fixture):
             measure("home_recent_top", row[1] - content[1], 56 + 8)
             measure("recent_first_left", recent[0] - chrome_left, 8)
             measure("recent_first_height", recent[3] - recent[1], 68)
-            measure("recent_first_width", recent[2] - recent[0], 68 if home_fixture == "archive" else 102)
+            measure("recent_first_width", recent[2] - recent[0], 68 if home_fixture in ("ordinary", "archive") else 102)
             measure("home_recent_to_mix", pager[1] - recent[3], 24)
             measure("promo_center_x", (poster[0] + poster[2]) / 2, chrome_left + width / 2)
             measure("promo_center_y", (poster[1] + poster[3]) / 2 - pager[1], center_y)
@@ -415,20 +415,27 @@ def check_fresh_namespace(device):
     return {"user": user, "verified_by": "no regression preferences or files before launch"}
 
 
-def open_ordinary_collection(device, options, screen):
-    launch = device.shell("am", "start", "-S", "-n", ACTIVITY, "--es", "qa_session", "regression")
-    if "Error:" in launch:
-        raise RuntimeError(launch)
-    time.sleep(options.delay)
-    home = wait_for_views(device, "home", options.wait_seconds)
-    if "recent_first_art" not in home:
-        raise ValueError("Ordinary seeded account with recent media did not open on Home")
-    device.capture_tile = home["tab_home_tile"]["bounds"]
-    screen["starting_home_px"] = screenshot(device, options.output / "ordinary-home.png")
-    left, top, right, bottom = home["tab_collection"]["bounds"]
+def open_ordinary_tab(device, options, screen, state, previous, selected):
+    if previous is None:
+        launch = device.shell("am", "start", "-S", "-n", ACTIVITY, "--es", "qa_session", "regression")
+        if "Error:" in launch:
+            raise RuntimeError(launch)
+        time.sleep(options.delay)
+        previous = wait_for_views(device, "home", options.wait_seconds)
+        selected = "home"
+        if "recent_first_art" not in previous:
+            raise ValueError("Ordinary seeded account with recent media did not open on Home")
+        device.capture_tile = previous["tab_home_tile"]["bounds"]
+        if state != "home" and not (options.output / "ordinary-home.png").exists():
+            screen["starting_home_px"] = screenshot(device, options.output / "ordinary-home.png")
+    if state == selected:
+        screen["navigation"] = {"from": "launcher" if state == "home" else f"tab_{selected}", "to": f"tab_{state}"}
+        return
+    target = f"tab_{state}"
+    left, top, right, bottom = previous[target]["bounds"]
     x, y = (left + right) // 2, (top + bottom) // 2
     device.shell("input", "tap", x, y)
-    screen["navigation"] = {"from": "tab_home", "tap_id": "tab_collection", "tap_px": [x, y]}
+    screen["navigation"] = {"from": f"tab_{selected}", "tap_id": target, "tap_px": [x, y]}
 
 
 def main():
@@ -448,7 +455,7 @@ def main():
     parser.add_argument("--home-fixture", choices=("archive", "mock-poster"), default="archive",
                         help="expected initial Home hero and first Recently item")
     parser.add_argument("--ordinary-navigation", action="store_true",
-                        help="cold-start the isolated ordinary profile and tap the Collection tab")
+                        help="cold-start the isolated ordinary profile on Home and tap the requested tab controls")
     parser.add_argument("--require-offline", action="store_true",
                         help="require Android to report no active default network before and after the route")
     parser.add_argument("--require-fresh", action="store_true",
@@ -460,8 +467,6 @@ def main():
         parser.error("--search-keyboard requires the home tab.")
     if options.reader and "books" not in options.tabs:
         parser.error("--reader requires the books tab.")
-    if options.ordinary_navigation and options.tabs != ["collection"]:
-        parser.error("--ordinary-navigation requires --tabs collection")
     if (options.require_offline or options.require_fresh) and not options.ordinary_navigation:
         parser.error("--require-offline and --require-fresh apply to --ordinary-navigation")
     if options.part2_swipes and not set(options.tabs).intersection(("books", "cinema", "music")):
@@ -492,13 +497,14 @@ def main():
                     result["fresh_namespace"] = check_fresh_namespace(device)
                 if options.require_offline:
                     result["network_before"] = offline_state(device)
+            previous, selected = None, None
             for state in options.tabs:
                 print(f"Capturing Android {state}", flush=True)
                 screen = {}
                 result["screens"][state] = screen
                 try:
                     if options.ordinary_navigation:
-                        open_ordinary_collection(device, options, screen)
+                        open_ordinary_tab(device, options, screen, state, previous, selected)
                     else:
                         launch = device.shell("am", "start", "-S", "-n", ACTIVITY,
                                               "--ei", "qa_tab", STATES.index(state))
@@ -507,9 +513,12 @@ def main():
                         time.sleep(options.delay)
                     views = wait_for_views(device, state, options.wait_seconds)
                     device.capture_tile = views[f"tab_{state}_tile"]["bounds"]
+                    previous, selected = views, state
+                    if options.reader and state == "books" or options.search_keyboard and state == "home":
+                        previous = None  # The closer for these optional routes can leave a dialog or keyboard active.
                     screen["views_px"] = views
                     screen["geometry"] = geometry(views, state, density, fixture)
-                    if state == "home" and options.home_fixture == "archive":
+                    if state == "home" and fixture == "archive":
                         screen["geometry"]["archive_cream_soda_selected"] = measurement(
                             int("promo_reference_cream_soda" in views), 1, 0
                         )
@@ -535,6 +544,7 @@ def main():
                             result["screens"]["search-keyboard"] = {"error": str(error)}
                             success = False
                 except (KeyError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+                    previous = None
                     screen["error"] = str(error)
                     success = False
                 report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

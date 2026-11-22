@@ -1,0 +1,55 @@
+{
+  "suites": [
+    "library",
+    "import-ui"
+  ],
+  "profiles": [
+    "current"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "current-library",
+      "transcript": "current-library.txt",
+      "pass": true,
+      "elapsed_s": 9.22
+    },
+    {
+      "name": "current-import-ui",
+      "transcript": "current-import-ui.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 3,
+      "instrumented_process": {
+        "cpu_ms": 11192,
+        "elapsed_ms": 26363,
+        "cpu_percent_of_one_core": 42.5,
+        "pss_start_kib": 34189,
+        "pss_end_kib": 46590
+      },
+      "pass": true,
+      "elapsed_s": 49.85
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "f3676828b653dbf3058518f297639f4e5a1410a1b0a7e7f103051d9ad00dd52c",
+      "compared_with": "/tmp/yaps-share-install/app.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "987de39328d5dd42298a799753a66493b16a23b6973cecaf71bbb09e00f27438",
+      "compared_with": "/tmp/yaps-share-install/checks.apk"
+    }
+  ]
+}

@@ -6,6 +6,9 @@ import android.app.Dialog;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -15,10 +18,14 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
@@ -61,6 +68,13 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 case "demo-enable": enableDemo(); break;
                 case "demo-return": verifyColdDemo(); break;
                 case "details": details(); break;
+                case "components": components(); break;
+                case "import-ui":
+                    KinopoiskImportChecks.ui(runner, host);
+                    passed.add("SAF document, cancellation and confirmed import");
+                    KinopoiskShareChecks.ui(runner, () -> host);
+                    passed.add("Android sharesheet, rotated draft, cancellation, saving and duplicate detection");
+                    break;
                 default: throw new IllegalArgumentException(scope);
             }
             String dimensions = read(() -> {
@@ -76,13 +90,189 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                     + load + "\n" + TextUtils.join("\n", passed);
         } catch (Throwable error) {
             throw new AssertionError("Completed " + passed.size() + " checks\n"
-                    + android.text.TextUtils.join("\n", passed), error);
+                    + android.text.TextUtils.join("\n", passed) + captureFailure(scope), error);
         } finally {
             runner.runOnMainSync(() -> {
                 if (host != null && !host.isDestroyed() && !host.isFinishing()) host.finish();
             });
             application.unregisterActivityLifecycleCallbacks(this);
         }
+    }
+
+    private String captureFailure(String scope) {
+        Bitmap frame = null;
+        try {
+            frame = runner.getUiAutomation().takeScreenshot();
+            File directory = runner.getTargetContext().getExternalFilesDir(null);
+            if (frame == null || directory == null) return "";
+            File file = new File(directory, "qa-failed-" + scope + "-" + SystemClock.uptimeMillis() + ".png");
+            try (FileOutputStream sink = new FileOutputStream(file)) {
+                if (frame.compress(Bitmap.CompressFormat.PNG, 100, sink)) return "\nQA_FAILURE_FRAME=" + file + "\n";
+            }
+        } catch (Exception captureError) {
+            return "\nFailure screenshot unavailable: " + captureError;
+        } finally {
+            if (frame != null) frame.recycle();
+        }
+        return "";
+    }
+
+    private void components() {
+        int[] tabs = {R.id.tab_home, R.id.tab_music, R.id.tab_cinema, R.id.tab_books, R.id.tab_collection};
+        require("five tab frames stay in LTR order", () -> {
+            int previous = -1;
+            for (int tab : tabs) {
+                Rect frame = screenBounds(byId(tab));
+                if (frame.left < previous || frame.width() == 0) return false;
+                previous = frame.right;
+            }
+            return true;
+        });
+        for (int tab : tabs) {
+            tapId(tab);
+            await("48dp profile button and 40dp portrait on " + host.getResources().getResourceEntryName(tab), () -> {
+                View avatar = text(activityRoot(), "Профиль");
+                if (!(avatar instanceof ViewGroup) || !byId(tab).isSelected()) return false;
+                ViewGroup button = (ViewGroup) avatar;
+                return button.getWidth() == host.dp(48) && button.getHeight() == host.dp(48)
+                        && button.getChildCount() == 2 && button.getChildAt(1).getWidth() == host.dp(40);
+            });
+        }
+        collectionReorder();
+        tapProfile();
+        tapText("Настройки");
+        await("shared settings navigation opens", () -> routeTag("Настройки"));
+        tapText("Назад");
+        await("settings back returns to profile", () -> routeTag("Профиль"));
+        tapText("Назад");
+        tapId(R.id.tab_home);
+
+        tap(() -> description(byId(R.id.main_content), "Музыка"), "Избранная музыка на Главной");
+        await("favorite shortcut pushes its list on Home", () ->
+                routeTag("Музыка") && byId(R.id.tab_home).isSelected() && !byId(R.id.tab_collection).isSelected());
+        tapId(R.id.tab_collection);
+        await("independent collection tab still has its own shelf", () ->
+                measured(text(activityRoot(), "Изменить порядок")));
+        tapId(R.id.tab_home);
+        await("return to Home tab restores the shortcut list", () -> routeTag("Музыка"));
+        tapText("Назад");
+        await("favorite list back returns to the Home feed", this::homeReady);
+
+        android.content.SharedPreferences dev = read(() -> DeveloperMenuView.settings(host));
+        boolean oldLayout = dev.getBoolean("searchCarousels", false);
+        SearchRecents recent = read(() -> new SearchRecents(host.sessionPreferences("interface")));
+        List<Catalog.Item> previous = recent.load();
+        try {
+            recent.clear();
+            dev.edit().putBoolean("searchCarousels", true).apply();
+            tapId(R.id.search_button);
+            await("empty search has three catalogue shelves", () -> {
+                if (!routeTag("Поиск")) return false;
+                for (int domain = 1; domain <= 3; domain++) {
+                    Catalog.Shelf shelf = host.discoveryShelf(domain);
+                    if (shelf.items.isEmpty() || text(activityRoot(), shelf.title) == null) return false;
+                }
+                return true;
+            });
+            require("music discovery uses a square cover and reserves caption below it", () -> {
+                MusicCardView card = musicCard(activityRoot());
+                if (card == null) return false;
+                View image = card.getChildAt(0), caption = card.getChildAt(1);
+                return image.getWidth() > 0 && image.getWidth() == image.getHeight()
+                        && caption.getTop() - image.getBottom() == host.dp(6)
+                        && caption.getHeight() >= host.dp(38);
+            });
+            android.widget.EditText field = read(() -> (android.widget.EditText) byId(R.id.search_query));
+            onMain(() -> {
+                field.setText("Кино");
+                field.setSelection(2);
+                ((SearchView) ((ViewGroup) byId(R.id.main_content)).getChildAt(0)).refreshDiscovery();
+            });
+            require("chart refresh preserves query, selection and focus", () ->
+                    "Кино".contentEquals(field.getText()) && field.getSelectionStart() == 2 && field.hasFocus());
+            onMain(() -> field.setText(""));
+            Catalog.Item selected = read(() -> host.discoveryShelf(3).items.get(0));
+            onMain(() -> {
+                android.view.inputmethod.InputMethodManager ime =
+                        host.getSystemService(android.view.inputmethod.InputMethodManager.class);
+                ime.hideSoftInputFromWindow(field.getWindowToken(), 0);
+            });
+            tapText(selected.title);
+            await("public chart book opens from search", () -> routeItem(selected));
+            require("opening a recommendation records the actual title", () ->
+                    !recent.load().isEmpty() && recent.load().get(0).key().equals(selected.key()));
+            onMain(host::onBackPressed);
+            await("return reveals populated history", () -> routeTag("Поиск")
+                    && measured(text(activityRoot(), "Искали недавно")));
+            tapText("Искали недавно");
+            await("full history displays the selected book", () ->
+                    measured(text(activityRoot(), selected.title)) && text(activityRoot(), "Искали недавно") == null);
+            tapText("Назад");
+            await("back from full history keeps the search sheet", () -> routeTag("Поиск")
+                    && measured(text(activityRoot(), "Удалить историю поиска")));
+            require("history listing did not reorder records", () ->
+                    recent.load().size() == 1 && selected.key().equals(recent.load().get(0).key()));
+        } finally {
+            dev.edit().putBoolean("searchCarousels", oldLayout).apply();
+            recent.clear();
+            for (int i = previous.size() - 1; i >= 0; i--) recent.remember(previous.get(i));
+        }
+    }
+
+    private void collectionReorder() {
+        android.content.SharedPreferences prefs = read(() -> host.sessionPreferences("interface"));
+        String key = "collection_sections.0";
+        String original = prefs.getString(key, null);
+        try {
+            tapText("Изменить порядок");
+            await("reorder mode shows Done", () -> measured(text(activityRoot(), "Готово")));
+            View source = read(() -> {
+                View section = activityRoot().findViewWithTag(CollectionView.Section.CINEMA);
+                ViewGroup sections = (ViewGroup) section.getParent();
+                return sections.getChildAt(0);
+            });
+            ViewGroup sections = (ViewGroup) source.getParent();
+            int[] start = read(() -> {
+                Rect rect = screenBounds(source);
+                return new int[]{rect.centerX(), rect.top + host.dp(18)};
+            });
+            int stop = read(() -> screenBounds(byId(R.id.action_bar)).top - host.dp(8));
+            int[] point = {start[0], start[1]};
+            long down = SystemClock.uptimeMillis();
+            sendPointer(down, down, MotionEvent.ACTION_DOWN, point);
+            try {
+                await("long press lifts the existing shelf", () -> source.getTranslationZ() > 0);
+                for (int i = 1; i <= 14; i++) {
+                    point[1] = Math.round(start[1] + (stop - start[1]) * i / 14f);
+                    sendPointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, point);
+                    SystemClock.sleep(24);
+                }
+                await("edge drag swaps shelves in place", () ->
+                        source.getParent() == sections && sections.indexOfChild(source) > 0);
+            } finally {
+                sendPointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, point);
+            }
+            await("released shelf settles with its original view and carousel", () ->
+                    source.getParent() == sections && source.getTranslationZ() == 0);
+            tapText("Готово");
+            require("reordered sections are saved", () -> prefs.contains(key)
+                    && !prefs.getString(key, "").startsWith(((CollectionView.Section) source.getTag()).id + ","));
+        } finally {
+            if (original == null) prefs.edit().remove(key).apply();
+            else prefs.edit().putString(key, original).apply();
+        }
+    }
+
+    private static MusicCardView musicCard(View node) {
+        if (node instanceof MusicCardView) return (MusicCardView) node;
+        if (node instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) node;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                MusicCardView card = musicCard(group.getChildAt(i));
+                if (card != null) return card;
+            }
+        }
+        return null;
     }
 
     private void enableDemo() {
@@ -121,17 +311,23 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         await("settings regains focus", () -> !developerVisible() && host.hasWindowFocus());
         onMain(() -> host.showTab(0));
         await("returned to Home", this::homeReady);
-        Catalog.Item book = fixture("demo-reader");
-        onMain(() -> host.open(book));
+        Catalog.Shelf books = read(() -> host.discoveryShelf(3));
+        Catalog.Item book = books.items.get(0);
+        String bookCard = (books.ranked ? "1. " : "") + book.title;
+        tap(() -> description(activityRoot(), bookCard), "recommended book " + book.title);
+        await("recommended tile opens the matching book", () -> routeItem(book));
         await("reading action is laid out", () -> measured(text(activityRoot(), "Читать")));
         tapText("Читать");
         await("reader opens above detail", () -> !host.hasWindowFocus());
         runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
         await("reader dismisses to detail", () -> host.hasWindowFocus() && routeItem(book));
         tapText("Назад");
+        await("reading adds a card to the Home hierarchy", () -> measured(byId(R.id.recent_first_art)));
+        onMain(() -> reveal(byId(R.id.recent_first_art)));
         await("first read creates a demo recent card", () -> shown(byId(R.id.recent_first_art))
                 && text(byId(R.id.recent_row), book.title) != null);
         onMain(() -> host.toggleSaved(marker("demo")));
+        host.sessionPreferences("reader").edit().putString("qa_expected_first_book", book.title).commit();
         require("demo favorite exists before restart", () -> host.isSaved(marker("demo")));
     }
 
@@ -139,7 +335,8 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         require("demo mode survives process death", host::isDemoMode);
         require("demo favorite survives process death", () -> host.isSaved(marker("demo")));
         require("normal favorite stays isolated after restart", () -> !host.isSaved(marker("normal")));
-        String bookTitle = fixture("demo-reader").title;
+        String bookTitle = host.sessionPreferences("reader").getString("qa_expected_first_book", "");
+        require("previous run recorded the book selected on Home", () -> !bookTitle.isEmpty());
         require("demo reading history survives process death", () -> text(byId(R.id.recent_row), bookTitle) != null);
         openSettingsDev();
         toggleDemo(false);
@@ -174,6 +371,21 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 && byId(R.id.recent_row) == null);
         require("promo carousel remains available", () -> shown(byId(R.id.promo_pager)));
         require("fresh demo has no stale mini-player", () -> !shown(byId(R.id.mini_player)));
+        for (int tab : new int[] {2, 1, 3}) {
+            require("cold-start shelf " + tab + " is visible, attributed and opens real titles", () -> {
+                Catalog.Shelf shelf = host.discoveryShelf(tab);
+                if (shelf.items.isEmpty() || shelf.source.isEmpty() || !measured(text(activityRoot(), shelf.title))) return false;
+                HashSet<String> unique = new HashSet<>();
+                for (Catalog.Item item : shelf.items) {
+                    if (!unique.add(item.key()) || item.title.trim().isEmpty() || item.id.startsWith("demo-")) return false;
+                }
+                String firstTitle = shelf.items.get(0).title;
+                View first = description(activityRoot(), (shelf.ranked ? "1. " : "") + firstTitle);
+                return measured(first) && first.isClickable() && !host.isSaved(shelf.items.get(0));
+            });
+        }
+        require("opening Home adds no recommendations to recent history", () ->
+                host.sessionPreferences("library").getString("recent", "[]").equals("[]"));
     }
 
     private void tapProfile() {
@@ -190,15 +402,19 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
     }
 
     private void details() {
-        String[][] examples = {{"demo-video", "Смотреть"}, {"demo-reader", "Читать"}, {"demo-audio", "Слушать"}};
+        passed.add(FilmFactsChecks.run(host));
+        String[][] examples = {{"open-film-sintel", "Смотреть"}, {"open-tolstoy-prisoner", "Читать"},
+                {"open-macleod-outfoxing", "Слушать"}};
         for (String[] example : examples) {
             Catalog.Item item = fixture(example[0]);
             String primary = example[1];
             onMain(() -> host.open(item));
-            await(item.type + " detail laid out", () -> routeItem(item)
-                    && measured(text(activityRoot(), item.title)) && measured(byId(R.id.save_button)));
-            await(item.type + " primary action measured", () -> measured(text(activityRoot(), primary)));
             int titleId = "movie".equals(item.type) ? R.id.detail_toolbar_title : R.id.detail_entity_title;
+            await(item.type + " detail route identifies " + item.key(), () -> routeItem(item));
+            await(item.type + " detail heading displays " + item.title, () -> measured(byId(titleId))
+                    && byId(titleId) instanceof TextView && item.title.contentEquals(((TextView) byId(titleId)).getText()));
+            await(item.type + " save action is available", () -> measured(byId(R.id.save_button)));
+            await(item.type + " primary action measured", () -> measured(text(activityRoot(), primary)));
             require(item.type + " heading inside content width",
                     () -> withinX(byId(titleId), byId(R.id.main_content)));
             require(item.type + " cover is center aligned and has the correct aspect class", () -> {
@@ -210,7 +426,9 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                     return false;
                 }
                 if ("movie".equals(item.type)) return Math.abs(cover.width() - header.width()) <= tolerance;
-                if ("book".equals(item.type)) return cover.height() > cover.width();
+                // The bundled print edition of «Кавказский пленник» has 384 × 540 px artwork.
+                if ("book".equals(item.type)) return byId(R.id.detail_cover) instanceof BookFigure
+                        && Math.abs(cover.width() - Math.round(cover.height() * 384f / 540)) <= tolerance;
                 return Math.abs(cover.width() - cover.height()) <= tolerance;
             });
             require(item.type + " action labels fit horizontally", () -> {
@@ -252,10 +470,123 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 tapId(R.id.tab_home);
                 await("returning to Home tab restores its detail", () -> routeItem(item));
             }
+            if ("book".equals(item.type)) {
+                checkBookCoverGeometry();
+                swipeBook(true);
+                await("swiping left centers the square audio edition", () -> {
+                    View audio = description(activityRoot(), "Аудиоверсия");
+                    return audio != null && audio.isSelected() && audio.getScaleX() == 1f
+                            && audio.getWidth() == audio.getHeight()
+                            && Math.abs(screenBounds(audio).centerX() - screenBounds(byId(R.id.detail_header)).centerX()) <= 1;
+                });
+                swipeBook(false);
+                await("swiping right restores the text edition and its action", () ->
+                        byId(R.id.detail_cover).isSelected() && byId(R.id.detail_cover).getScaleX() == 1f
+                                && measured(text(activityRoot(), "Читать")));
+            }
             tapText("movie".equals(item.type) ? "Закрыть" : "Назад");
             await(item.type + " returns to same Home", this::homeReady);
         }
+        checkFilmAndSeries();
         passed.add(PromoGestureChecks.run(runner, host));
+    }
+
+    private void swipeBook(boolean left) {
+        onMain(() -> reveal(byId(R.id.detail_header)));
+        Rect area = read(() -> {
+            Rect visible = new Rect();
+            if (!byId(R.id.detail_header).getGlobalVisibleRect(visible)) throw new AssertionError("book pager clipped");
+            return visible;
+        });
+        int startX = area.left + Math.round(area.width() * (left ? .78f : .22f));
+        int endX = area.left + Math.round(area.width() * (left ? .22f : .78f));
+        long down = SystemClock.uptimeMillis();
+        for (int step = 0; step <= 8; step++) {
+            int[] point = {startX + (endX - startX) * step / 8, area.centerY()};
+            sendPointer(down, SystemClock.uptimeMillis(), step == 0 ? MotionEvent.ACTION_DOWN
+                    : step == 8 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE, point);
+            SystemClock.sleep(20);
+        }
+    }
+
+    private void checkFilmAndSeries() {
+        Catalog.Item film = fixture("kp-42664");
+        onMain(() -> host.open(film));
+        await("family film has year, cast, crew, and preview action", () -> routeItem(film)
+                && measured(text(byId(R.id.movie_facts), "1973"))
+                && measured(text(byId(R.id.movie_cast), "Александр Демьяненко"))
+                && measured(text(byId(R.id.movie_crew), "Леонид Гайдай"))
+                && shown(byId(R.id.movie_preview)));
+        tap(() -> clickable(text(byId(R.id.movie_cast), "Александр Демьяненко")), "cast credit");
+        await("actor opens from the correct movie", () -> route() instanceof Catalog.Item
+                && "Александр Демьяненко".equals(((Catalog.Item) route()).title));
+        runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        await("actor returns to movie", () -> routeItem(film));
+        tapText("Закрыть");
+        await("movie closes", this::homeReady);
+
+        Catalog.Item show = fixture("kp-2000461");
+        onMain(() -> host.open(show));
+        await("series lists season one and two separate episode targets", () -> {
+            if (!routeItem(show) || !measured(text(byId(R.id.movie_seasons), "Сезон 1"))) return false;
+            ViewGroup scroller = (ViewGroup) byId(R.id.movie_episodes);
+            if (scroller == null || scroller.getChildCount() == 0) return false;
+            ViewGroup episodes = (ViewGroup) scroller.getChildAt(0);
+            return episodes.getChildCount() >= 2 && episodes.getChildAt(0).isClickable()
+                    && episodes.getChildAt(1).isClickable()
+                    && !TextUtils.equals(episodes.getChildAt(0).getContentDescription(), episodes.getChildAt(1).getContentDescription());
+        });
+        Catalog.Item episode = fixture("kp-2000461-s1e2");
+        onMain(() -> {
+            HorizontalScrollView strip = (HorizontalScrollView) byId(R.id.movie_episodes);
+            View tile = clickable(text(strip, episode.title));
+            reveal(tile);
+            strip.scrollTo(tile.getLeft(), 0);
+        });
+        tap(() -> clickable(text(byId(R.id.movie_episodes), episode.title)), "second episode");
+        await("second episode opens as the current player item", () -> {
+            if (host.hasWindowFocus()) return false;
+            String value = host.sessionPreferences("interface").getString("last_player", "");
+            try {
+                org.json.JSONObject playing = new org.json.JSONObject(value);
+                return episode.id.equals(playing.optString("id")) && episode.title.equals(playing.optString("title"));
+            } catch (org.json.JSONException ignored) {
+                return false;
+            }
+        });
+        runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        await("closing episode player restores the same series", () -> host.hasWindowFocus() && routeItem(show));
+        tapText("Закрыть");
+        await("series returns to Home", this::homeReady);
+    }
+
+    private void checkBookCoverGeometry() {
+        // SwiftUI's three reference figures have 12, 16 and 20 pt left spines respectively.
+        int[][] sizes = {{114, 12}, {159, 16}, {192, 20}};
+        for (int[] size : sizes) {
+            require("LTR book at " + size[0] + " dp has a dark left spine and rounded right corners", () -> {
+                int height = host.dp(size[0]);
+                int width = Math.round(height * 2f / 3);
+                View paper = new View(host);
+                paper.setBackgroundColor(Color.WHITE);
+                BookFigure cover = new BookFigure(host, paper);
+                cover.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+                cover.layout(0, 0, width, height);
+                Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                try {
+                    cover.draw(new Canvas(bitmap));
+                    int middle = Color.red(bitmap.getPixel(width / 2, height / 2));
+                    int spine = Color.red(bitmap.getPixel(Math.round(host.dp(size[1]) * .3462f), height / 2));
+                    return Color.alpha(bitmap.getPixel(1, 1)) > 200
+                            && Color.alpha(bitmap.getPixel(width - 2, 1)) < 32
+                            && middle - spine >= 16
+                            && Math.abs(middle - Color.red(bitmap.getPixel(host.dp(size[1]) + 1, height / 2))) <= 2;
+                } finally {
+                    bitmap.recycle();
+                }
+            });
+        }
     }
 
     private Catalog.Item fixture(String id) {
@@ -392,6 +723,19 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View found = text(group.getChildAt(i), label);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static View description(View view, String label) {
+        if (view == null || !view.isShown()) return null;
+        if (TextUtils.equals(label, view.getContentDescription())) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = description(group.getChildAt(i), label);
                 if (found != null) return found;
             }
         }
