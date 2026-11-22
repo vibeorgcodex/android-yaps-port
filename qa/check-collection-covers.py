@@ -21,6 +21,42 @@ def registered(frame):
     return np.asarray(image.crop(crop).resize((402, 874), Image.Resampling.LANCZOS)), crop
 
 
+def tile_frames(frame, geometry_file=None):
+    """Use the observed native tile widths/stride and y coordinates from this capture."""
+    path = geometry_file or frame.with_name("android-geometry.json")
+    if path.exists():
+        geometry = json.loads(path.read_text())
+        views = geometry["screens"]["collection"]["views_px"]
+        if "collection_first_movie_cover" in views:
+            sx, sy = 402 / geometry["width_px"], 874 / geometry["height_px"]
+            def rect(key):
+                x, y, r, b = views[key]["bounds"]
+                return [round(x*sx), round(y*sy), round(r*sx), round(b*sy)]
+            tiles = {}
+            for spec, section in (("movie", "film"), ("book", "book")):
+                first = rect(f"collection_first_{spec}_cover")
+                second = rect(f"collection_second_{spec}_cover")
+                stride = second[0] - first[0]
+                if first[2] <= first[0] or first[3] <= first[1] or stride < first[2] - first[0]:
+                    raise ValueError(f"Invalid native {spec} bounds: {first}, {second}")
+                for index in range(4):
+                    shift = index * stride
+                    tiles[f"{section}-{index+1}"] = [first[0]+shift, first[1], first[2]+shift, first[3]]
+            for n, ordinal in enumerate(("first", "second"), 1):
+                tiles[f"track-{n}"] = rect(f"collection_{ordinal}_track_cover")
+            if any(x < 0 or r > 402 or y < 0 or b > 874 for x, y, r, b in tiles.values()):
+                raise ValueError("Cover verification requires all ten observed tiles to fit the viewport")
+            return tiles, "native hierarchy", geometry.get("apk_sha256")
+        if geometry_file:
+            raise ValueError(f"Native collection cover positions are missing from {path}")
+    # Coordinates retained for archives made before the cover IDs were introduced.
+    tiles = {f"{kind}-{i}": [x, y, x+83, y+124]
+             for kind, y in (("film", 179), ("book", 378))
+             for i, x in enumerate((16, 106, 197, 287), 1)}
+    tiles.update({"track-1": [16, 597, 64, 645], "track-2": [16, 661, 64, 709]})
+    return tiles, "legacy 402x874 reference", None
+
+
 def type_symbol_iou(pixels, name, box):
     section = name.split("-")[0]
     icon = {"film": "iconTrailerOutline", "book": "iconBook", "track": "iconAlbum"}[section]
@@ -63,12 +99,12 @@ def coastal_reference():
     return tile.astype(float), lettering_signal(tile)
 
 
-def match_coastal(pixels, nominal_y):
+def match_coastal(pixels, nominal_y, nominal_x=16):
     reference, letters = coastal_reference()
     template_norm = np.linalg.norm(letters)
     best = None
     for y in range(nominal_y - 6, nominal_y + 7):
-        for x in range(14, 19):
+        for x in range(nominal_x - 2, nominal_x + 3):
             tile = pixels[y:y+48, x:x+48]
             signal = lettering_signal(tile)
             strength = np.linalg.norm(signal) / template_norm
@@ -100,52 +136,53 @@ def calibrate():
     return {"cases": cases, "pass": all(v["pass"] for v in cases.values())}
 
 
-def seeded_titles(frame, upgraded=False):
+def seeded_titles(frame, tiles, upgraded=False):
     """Match the first four print covers and the two saved films following in-progress movies."""
     observed, _ = registered(frame)
     assets = Path(__file__).resolve().parents[1] / "app/src/main/assets/ios_visual"
     rows = [
-        ("movie:yura", 16, 179, "collection/Yura.webp"),
-        ("movie:kp-447301", 197, 179, "collection/Inception.webp"),
-        ("movie:kp-5283168", 287, 179, "collection/PerfectDays.webp"),
-        ("book:gb-E_xrEAAAQBAJ", 16, 378, "collection/Orwell1984.webp"),
-        ("book:zamirovskaya-things", 106, 378, "images/mockBookZamirovskaya.jpg"),
-        ("book:fedorova-35-july", 197, 378, "images/mockBookFedorova.jpg"),
-        ("book:gb-wuiaEAAAQBAJ", 287, 378, "collection/MasterMargarita.webp"),
+        ("movie:yura", "film-1", "collection/Yura.webp"),
+        ("movie:kp-447301", "film-3", "collection/Inception.webp"),
+        ("movie:kp-5283168", "film-4", "collection/PerfectDays.webp"),
+        ("book:gb-E_xrEAAAQBAJ", "book-1", "collection/Orwell1984.webp"),
+        ("book:zamirovskaya-things", "book-2", "images/mockBookZamirovskaya.jpg"),
+        ("book:fedorova-35-july", "book-3", "images/mockBookFedorova.jpg"),
+        ("book:gb-wuiaEAAAQBAJ", "book-4", "collection/MasterMargarita.webp"),
     ]
     if upgraded:
         rows = [
-            ("movie:yura", 16, 179, "collection/Yura.webp"),
-            ("movie:kp-5283168", 287, 179, "collection/PerfectDays.webp"),
-            ("book:gb-AMoTDgAAQBAJ", 16, 378, "collection/LaPeste.webp"),
-            ("book:gb-5UhmEQAAQBAJ", 106, 378, "collection/AnnaKarenina.webp"),
-            ("book:gb-wuiaEAAAQBAJ", 197, 378, "collection/MasterMargarita.webp"),
-            ("book:gb-mAWwDQAAQBAJ", 287, 378, "collection/Sapiens.webp"),
+            ("movie:yura", "film-1", "collection/Yura.webp"),
+            ("movie:kp-5283168", "film-4", "collection/PerfectDays.webp"),
+            ("book:gb-AMoTDgAAQBAJ", "book-1", "collection/LaPeste.webp"),
+            ("book:gb-5UhmEQAAQBAJ", "book-2", "collection/AnnaKarenina.webp"),
+            ("book:gb-wuiaEAAAQBAJ", "book-3", "collection/MasterMargarita.webp"),
+            ("book:gb-mAWwDQAAQBAJ", "book-4", "collection/Sapiens.webp"),
         ]
     result = {}
-    for identity, x, y, image in rows:
+    for identity, key, image in rows:
+        x, y, right, bottom = tiles[key]
         with Image.open(assets / image) as source:
-            rendered = np.asarray(ImageOps.fit(source.convert("RGB"), (83, 124), Image.Resampling.LANCZOS),
-                                  dtype=np.float32)[6:118, 6:77]
+            rendered = np.asarray(ImageOps.fit(source.convert("RGB"), (right-x, bottom-y), Image.Resampling.LANCZOS),
+                                  dtype=np.float32)[6:-6, 6:-6]
         # A fractional-width tile can round one pixel in either direction across densities.
         errors = []
         for dy in range(-2, 3):
             for dx in range(-2, 3):
-                patch = observed[y + 6 + dy:y + 118 + dy, x + 6 + dx:x + 77 + dx]
+                patch = observed[y + 6 + dy:bottom - 6 + dy, x + 6 + dx:right - 6 + dx]
                 errors.append(float(np.abs(rendered - patch).mean()))
         mae = min(errors)
         result[identity] = {"source": image, "rgb_mae": round(mae, 2), "max_rgb_mae": 22, "pass": mae <= 22}
     return result
 
 
-def inspect(frame, allow_type_icons=False):
+def inspect(frame, tiles, allow_type_icons=False):
     pixels, crop = registered(frame)
     boxes = {}
-    for section, y in (("film", 179), ("book", 378)):
-        for index, x in enumerate((16, 106, 197, 287), 1):
-            boxes[f"{section}-{index}"] = [x + 7, y + 8, x + 72, y + 115]
-    for index, y in enumerate((597, 661), 1):
-        boxes[f"track-{index}"] = [21, y + 6, 59, y + 42]
+    for key, (x, y, right, bottom) in tiles.items():
+        if key.startswith("track-"):
+            boxes[key] = [x + 5, y + 6, right - 5, bottom - 6]
+        else:
+            boxes[key] = [x + 7, y + 8, right - 11, bottom - 9]
     samples = {}
     for name, (left, top, right, bottom) in boxes.items():
         rgb = pixels[top:bottom, left:right].reshape(-1, 3)
@@ -155,7 +192,7 @@ def inspect(frame, allow_type_icons=False):
         buckets = len(np.unique(rgb // 16, axis=0))
         texture = fraction >= .05 and contrast >= 10 and buckets >= 8
         symbol = type_symbol_iou(pixels, name, boxes[name])
-        coastal = match_coastal(pixels, 596 if name == "track-1" else 660) if name.startswith("track-") else None
+        coastal = match_coastal(pixels, tiles[name][1] - 1, tiles[name][0]) if name.startswith("track-") else None
         if symbol >= .65:
             kind = "type_symbol"
         elif coastal and coastal["pass"]:
@@ -180,6 +217,7 @@ def inspect(frame, allow_type_icons=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("frame", type=Path, nargs="?")
+    parser.add_argument("--geometry", type=Path, help="native android-geometry.json from this capture")
     parser.add_argument("--calibrate-known-cover", action="store_true")
     parser.add_argument("--apk", type=Path, help="record the SHA-256 of the captured APK")
     account = parser.add_mutually_exclusive_group()
@@ -190,11 +228,18 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.calibrate_known_cover == bool(args.frame):
         parser.error("provide a frame or --calibrate-known-cover")
-    result = calibrate() if args.calibrate_known_cover else inspect(args.frame, args.allow_type_icons)
+    if args.calibrate_known_cover:
+        result = calibrate()
+    else:
+        tiles, positions, measured_apk = tile_frames(args.frame, args.geometry)
+        result = inspect(args.frame, tiles, args.allow_type_icons)
+        result["tile_positions"] = positions
+        if measured_apk and args.apk and measured_apk != hashlib.sha256(args.apk.read_bytes()).hexdigest():
+            raise ValueError("Geometry report is from a different installed APK")
     if args.seeded_covers or args.upgraded_covers:
         if args.allow_type_icons or not args.frame:
             parser.error("--seeded-covers requires a capture and strict artwork checks")
-        result["bound_artwork"] = seeded_titles(args.frame, args.upgraded_covers)
+        result["bound_artwork"] = seeded_titles(args.frame, tiles, args.upgraded_covers)
         result["pass"] &= all(row["pass"] for row in result["bound_artwork"].values())
     if args.apk:
         result["apk_sha256"] = hashlib.sha256(args.apk.read_bytes()).hexdigest()

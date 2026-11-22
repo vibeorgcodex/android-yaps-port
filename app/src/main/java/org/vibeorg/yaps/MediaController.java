@@ -1353,11 +1353,7 @@ final class MediaController {
                 int[] pixels = new int[BLOCK * BLOCK];
                 int[] buffer = new int[pixels.length];
                 scaled.getPixels(pixels, 0, BLOCK, 0, 0, BLOCK, BLOCK);
-                // Three small box passes approximate the reference blur without a full-screen GPU layer.
-                for (int i = 0; i < 3; i++) {
-                    blur(pixels, buffer, true);
-                    blur(buffer, pixels, false);
-                }
+                SampledBackdrop.blur(pixels, buffer, BLOCK, BLOCK, 3);
                 coverShader = new BitmapShader(Bitmap.createBitmap(pixels, BLOCK, BLOCK, Bitmap.Config.ARGB_8888),
                         Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
                 coverPaint.setShader(coverShader);
@@ -1384,24 +1380,6 @@ final class MediaController {
                 coverShader.setLocalMatrix(backdropMatrix);
             }
 
-            private void blur(int[] input, int[] output, boolean horizontal) {
-                for (int y = 0; y < BLOCK; y++) {
-                    for (int x = 0; x < BLOCK; x++) {
-                        int red = 0;
-                        int green = 0;
-                        int blue = 0;
-                        for (int offset = -3; offset <= 3; offset++) {
-                            int column = horizontal ? Math.max(0, Math.min(BLOCK - 1, x + offset)) : x;
-                            int row = horizontal ? y : Math.max(0, Math.min(BLOCK - 1, y + offset));
-                            int sample = input[row * BLOCK + column];
-                            red += Color.red(sample);
-                            green += Color.green(sample);
-                            blue += Color.blue(sample);
-                        }
-                        output[y * BLOCK + x] = Color.rgb(red / 7, green / 7, blue / 7);
-                    }
-                }
-            }
         }
 
         private ImageButton icon(String name, String label, int size, int glyph, boolean glass, Runnable action) {

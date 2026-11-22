@@ -31,8 +31,13 @@ public final class IosAssets {
             "4505880", "4628187", "5143097", "545", "569", "612", "642", "652",
             "73228892", "75055", "997"));
     private static final Set<String> FILM_ART = new HashSet<>(Arrays.asList(
-            "42664", "46225", "42782", "77331", "8124", "89514",
-            "279102", "43970", "679486", "645118", "775276", "683999"));
+            "42664", "46225", "42782", "77331", "8124", "89514", "279102", "43970", "679486", "645118",
+            "775276", "683999", "326", "435", "448", "329", "2360", "381", "195334", "530",
+            "474", "476", "522", "301", "81314", "324", "355", "328", "4374", "111543",
+            "336", "2213", "346", "4871", "2950", "356", "349", "377", "345", "280172",
+            "4541", "444", "586397", "12244", "12198", "399", "408410", "470553", "519", "627",
+            "395", "371", "5167", "104938", "540", "5502", "3561", "469", "497", "403",
+            "7121", "361", "389", "3498", "342", "412474", "358", "5012", "535341"));
     private static final Set<String> MOVIE_STILLS = new HashSet<>(Arrays.asList(
             "2000461", "253245", "258687", "404900", "409424", "447301", "464963", "502838",
             "589290", "915196"));
@@ -126,6 +131,7 @@ public final class IosAssets {
             readIndex(context, "index.tsv", loaded);
             readIndex(context, "reference.tsv", loaded);
             readIndex(context, "collection.tsv", loaded);
+            readIndex(context, "home-albums.tsv", loaded);
             readIndex(context, "films.tsv", loaded);
             readIndex(context, "open.tsv", loaded);
             readIndex(context, "poetry.tsv", loaded);
@@ -199,6 +205,12 @@ public final class IosAssets {
             case "siberian-postpunk": return "vibeStationAltrockSapphire";
             case "balkan-breakcore": return "vibeStationEstradaClover";
             case "baroque-house": return "vibeStationEstradaTangerine";
+            case "dz-1261474": return "homeAlbum1261474";
+            case "dz-230048": return "homeAlbum230048";
+            case "dz-2795271": return "homeAlbum2795271";
+            case "dz-420206277": return "homeAlbum420206277";
+            case "dz-597350882": return "homeAlbum597350882";
+            case "dz-6899610": return "homeAlbum6899610";
             case "dz-387192917": return "promoHQMichelCover";
             case "dz-645570461": return "promoHQZolotoCover";
             case "dz-164994822": return "promoHQCreamCover";

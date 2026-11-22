@@ -15,4 +15,11 @@
     <item name="bottom_chrome" type="id"/>
     <item name="action_bar" type="id"/>
     <item name="tab_bar" type="id"/>
+    <item name="settings_page" type="id"/>
+    <item name="collection_first_movie_cover" type="id"/>
+    <item name="collection_second_movie_cover" type="id"/>
+    <item name="collection_first_book_cover" type="id"/>
+    <item name="collection_second_book_cover" type="id"/>
+    <item name="collection_first_track_cover" type="id"/>
+    <item name="collection_second_track_cover" type="id"/>
 </resources>

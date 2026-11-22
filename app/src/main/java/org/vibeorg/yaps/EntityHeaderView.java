@@ -1,6 +1,5 @@
 package org.vibeorg.yaps;
 
-import android.annotation.TargetApi;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -10,7 +9,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -32,15 +30,6 @@ final class EntityHeaderView extends FrameLayout {
             0, .009f, .036f, .082f, .147f, .232f, .332f, .443f,
             .557f, .668f, .768f, .853f, .918f, .964f, .991f, 1,
     };
-    private static final float[] MOVIE_TOP_ALPHA = {
-            .6f, .551f, .503f, .456f, .411f, .366f, .323f, .281f,
-            .24f, .201f, .164f, .128f, .093f, .06f, .029f, 0,
-    };
-    private static final float[] MOVIE_TOP_STOPS = {
-            0, .11742f, .21456f, .29442f, .36f, .41433f, .4604f, .50122f,
-            .53981f, .57916f, .6223f, .67223f, .73196f, .80449f, .89283f, 1,
-    };
-
     private final MainActivity host;
     private final boolean movie;
     private final boolean person;
@@ -49,7 +38,6 @@ final class EntityHeaderView extends FrameLayout {
     private final View art;
     private final View fade;
     private final View backdrop;
-    private final View movieTop;
     private final LinearLayout info;
     private float bookAspect;
 
@@ -123,7 +111,12 @@ final class EntityHeaderView extends FrameLayout {
             if (!IosAssets.artworkKey(item).isEmpty() || !item.image.isEmpty()) {
                 LinearLayout.LayoutParams artwork = new LinearLayout.LayoutParams(button, button);
                 artwork.rightMargin = host.dp(8);
-                summary.addView(host.art(item, person ? 20 : 6), artwork);
+                if ("book".equals(item.type)) {
+                    artwork.width = Math.round(button * 2 / 3f);
+                    summary.addView(new BookFigure(host, host.art(item, 0), 4), artwork);
+                } else {
+                    summary.addView(host.art(item, person ? 20 : 6), artwork);
+                }
             }
             summary.addView(caption, new LinearLayout.LayoutParams(-1, -2));
             marker = summary;
@@ -135,7 +128,6 @@ final class EntityHeaderView extends FrameLayout {
                 float scale = 1 - .3f * clamp(offset / host.dp(240));
                 marker.setScaleX(scale);
                 marker.setScaleY(scale);
-                toolbar.setBackgroundColor(Color.argb(Math.round(160 * clamp(offset / host.dp(120))), 0, 0, 0));
             } else {
                 View title = scroll.findViewById(R.id.detail_entity_title);
                 float titleTop = title == null ? 0 : ((View) title.getParent()).getTop();
@@ -144,8 +136,6 @@ final class EntityHeaderView extends FrameLayout {
                 marker.setTranslationY(host.dp(8) * (1 - reveal));
                 marker.setImportantForAccessibility(reveal == 0
                         ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-                toolbar.setBackgroundColor(Color.argb(Math.round(200 * clamp(
-                        (offset - titleTop + host.dp(122)) / host.dp(80))), 0, 0, 0));
             }
         };
         scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> update.run());
@@ -163,9 +153,7 @@ final class EntityHeaderView extends FrameLayout {
         this.host = host;
         movie = item.type.equals("movie") || item.type.equals("series") || item.type.equals("episode");
         person = item.type.equals("artist") || item.type.equals("person");
-        String role = item.subtitle.toLowerCase(Locale.ROOT);
-        filmPerson = item.type.equals("person") && (item.id.startsWith("person-")
-                || role.contains("актёр") || role.contains("режисс"));
+        filmPerson = isFilmPerson(item);
         book = item.type.equals("book");
         setClipChildren(false);
 
@@ -178,36 +166,40 @@ final class EntityHeaderView extends FrameLayout {
             }
             art = photo(hero, imageKey);
             addView(art);
-            View mirrored = photo(hero, imageKey);
-            mirrored.setScaleY(-1);
-            backdrop = blurred(mirrored, 50);
+            // Blend the photograph into its own colour, then into the page under the synopsis.
+            // The source may arrive after layout when a real provider still is available.
+            backdrop = new View(host);
+            backdrop.setForeground(ChromeFade.gradient(MainActivity.BG, false));
+            fade = new View(host);
             addView(backdrop);
-            fade = scrim(new float[]{0, 1, 1}, new float[]{0, .7f, 1}, 0);
             addView(fade);
-            movieTop = scrim(MOVIE_TOP_ALPHA, MOVIE_TOP_STOPS, 0);
-            addView(movieTop);
+            java.util.function.IntConsumer palette = tint -> {
+                backdrop.setBackgroundColor(tint);
+                fade.setBackground(ChromeFade.gradient(tint, false));
+            };
+            palette.accept(MainActivity.BG);
+            if (art instanceof ImageView) ArtworkColor.bind((ImageView) art, MainActivity.BG, palette);
         } else if (person) {
             art = personPhoto(item, imageKey);
             addView(art);
-            fade = scrim(SCRIM, null, 0);
+            fade = scrim(0);
             addView(fade);
             backdrop = null;
-            movieTop = null;
         } else {
-            backdrop = blurred(photo(item, imageKey), 50);
+            backdrop = BlurredArtwork.wrap(host, photo(item, imageKey), 50);
             addView(backdrop);
-            fade = scrim(SCRIM, null, .3f);
+            fade = scrim(.3f);
             addView(fade);
-            art = new CoverFace(photo(item, imageKey), book);
+            View face = photo(item, imageKey);
+            art = book ? new BookFigure(host, face) : new CoverFace(face);
             addView(art);
-            movieTop = null;
         }
 
         setId(R.id.detail_header);
         art.setId(R.id.detail_cover);
         bookAspect = book ? aspect(imageKey) : 1;
         if (book && imageKey.isEmpty() && !item.image.isEmpty()) {
-            View face = ((CoverFace) art).getChildAt(0);
+            View face = ((BookFigure) art).getChildAt(0);
             if (face instanceof ImageView) watchCoverAspect((ImageView) face);
         }
         info = new LinearLayout(host);
@@ -251,11 +243,9 @@ final class EntityHeaderView extends FrameLayout {
         if (movie) {
             int cover = Math.min(Math.round(width * 4f / 3f),
                     getResources().getDisplayMetrics().heightPixels);
-            int overlap = host.dp(101);
+            int overlap = Math.min(cover, host.dp(200));
             frame(art, width, cover, 0, 0);
-            frame(backdrop, width, cover, 0, cover);
-            frame(fade, width, cover + overlap, 0, cover - overlap);
-            frame(movieTop, width, host.dp(130), 0, 0);
+            frame(fade, width, overlap, 0, cover - overlap);
             infoTop = cover - host.dp(80);
         } else if (person) {
             int cover = Math.round(width * (filmPerson ? 1.25f : 1f));
@@ -267,7 +257,7 @@ final class EntityHeaderView extends FrameLayout {
             int coverTop = host.dp(106.5f * widthScale);
             int coverHeight = host.dp((book ? 324f : 247f) * widthScale);
             int coverWidth = Math.round(coverHeight * bookAspect);
-            ((CoverFace) art).radius = book ? coverHeight * 12f / 192f : host.dp(18f * widthScale);
+            if (!book) ((CoverFace) art).radius = host.dp(18f * widthScale);
             frame(art, coverWidth, coverHeight, (width - coverWidth) / 2, coverTop);
             infoTop = coverTop + coverHeight + host.dp(16);
         }
@@ -275,6 +265,12 @@ final class EntityHeaderView extends FrameLayout {
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         int height = infoTop + info.getMeasuredHeight();
         frame(info, width, info.getMeasuredHeight(), 0, infoTop);
+        if (movie) {
+            int cover = art.getLayoutParams().height;
+            // Even titles with no lead need space to blend the sampled colour back into the feed.
+            height = Math.max(height, cover + host.dp(40));
+            frame(backdrop, width, height - cover, 0, cover);
+        }
         if (!movie && !person) {
             int backgroundHeight = height + host.dp(52);
             frame(backdrop, width, backgroundHeight, 0, 0);
@@ -306,6 +302,12 @@ final class EntityHeaderView extends FrameLayout {
 
     private View photo(Catalog.Item item, String key) {
         return key.isEmpty() ? host.art(item, 0) : host.exactArtwork(key, 0);
+    }
+
+    static boolean isFilmPerson(Catalog.Item item) {
+        String role = item.subtitle.toLowerCase(Locale.ROOT);
+        return item.type.equals("person") && (item.id.startsWith("person-") || item.id.startsWith("credit-") || role.contains("актёр")
+                || role.contains("актер") || role.contains("актрис") || role.contains("режисс"));
     }
 
     private View personPhoto(Catalog.Item item, String key) {
@@ -434,33 +436,16 @@ final class EntityHeaderView extends FrameLayout {
         return description;
     }
 
-    private View blurred(View photo, int radiusDp) {
-        FrameLayout layer;
-        if (Build.VERSION.SDK_INT >= 31) {
-            layer = new FrameLayout(host);
-            applyBlur(layer, host.dp(radiusDp));
-        } else {
-            layer = new SampledBlur(photo, radiusDp);
-        }
-        layer.addView(photo, new LayoutParams(-1, -1));
-        return layer;
-    }
-
-    @TargetApi(31)
-    private static void applyBlur(View view, int pixels) {
-        view.setRenderEffect(RenderEffect.createBlurEffect(pixels, pixels, Shader.TileMode.CLAMP));
-    }
-
-    private View scrim(float[] opacity, float[] stops, float dim) {
-        int[] colors = new int[opacity.length];
+    private View scrim(float dim) {
+        int[] colors = new int[SCRIM.length];
         for (int i = 0; i < colors.length; i++) {
-            colors[i] = Color.argb(Math.round((dim + (1 - dim) * opacity[i]) * 255), 0, 0, 0);
+            colors[i] = Color.argb(Math.round((dim + (1 - dim) * SCRIM[i]) * 255), 0, 0, 0);
         }
         return new View(host) {
             private final Paint paint = new Paint();
             @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
                 paint.setShader(new LinearGradient(0, 0, 0, Math.max(h, 1),
-                        colors, stops, Shader.TileMode.CLAMP));
+                        colors, null, Shader.TileMode.CLAMP));
             }
 
             @Override protected void onDraw(Canvas canvas) {
@@ -470,38 +455,25 @@ final class EntityHeaderView extends FrameLayout {
     }
 
     private final class CoverFace extends FrameLayout {
-        private final boolean book;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path shape = new Path();
         private float radius;
 
-        CoverFace(View cover, boolean book) {
+        CoverFace(View cover) {
             super(host);
-            this.book = book;
             addView(cover, new LayoutParams(-1, -1));
         }
 
         @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
             shape.reset();
             RectF bounds = new RectF(0, 0, width, height);
-            float left = book ? 0 : radius;
-            shape.addRoundRect(bounds, new float[]{left, left, radius, radius, radius, radius, left, left},
-                    Path.Direction.CW);
+            shape.addRoundRect(bounds, radius, radius, Path.Direction.CW);
         }
 
         @Override protected void dispatchDraw(Canvas canvas) {
             int saved = canvas.save();
             canvas.clipPath(shape);
             super.dispatchDraw(canvas);
-            if (book) {
-                float spine = 20f * getHeight() / 192f;
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(Color.WHITE);
-                paint.setShader(new LinearGradient(0, 0, Math.max(1, spine), 0,
-                        new int[]{0x66000000, 0x24000000, Color.TRANSPARENT}, null, Shader.TileMode.CLAMP));
-                canvas.drawRect(0, 0, spine, getHeight(), paint);
-                paint.setShader(null);
-            }
             paint.setStyle(Paint.Style.STROKE);
             paint.setColor(0x14ffffff);
             paint.setStrokeWidth(1.34f * getResources().getDisplayMetrics().density);
@@ -510,44 +482,5 @@ final class EntityHeaderView extends FrameLayout {
         }
     }
 
-    /** Android 8–11 lack RenderEffect. Rebuild a small filtered texture when the cover changes. */
-    private final class SampledBlur extends FrameLayout {
-        private final View photo;
-        private final int radiusDp;
-        private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-        private Bitmap filtered;
-        private Drawable previous;
-        private int lastWidth;
-        private int lastHeight;
-        private final RectF output = new RectF();
-
-        SampledBlur(View photo, int radiusDp) {
-            super(host);
-            this.photo = photo;
-            this.radiusDp = radiusDp;
-        }
-
-        @Override protected void dispatchDraw(Canvas canvas) {
-            Drawable current = photo instanceof ImageView ? ((ImageView) photo).getDrawable() : null;
-            int width = getWidth();
-            int height = getHeight();
-            if (width == 0 || height == 0) return;
-            if (filtered == null || current != previous || width != lastWidth || height != lastHeight) {
-                int stride = Math.max(1, host.dp(8));
-                int w = Math.max(1, (width + stride - 1) / stride);
-                int h = Math.max(1, (height + stride - 1) / stride);
-                filtered = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                Canvas sampled = new Canvas(filtered);
-                sampled.scale(w / (float) width, h / (float) height);
-                super.dispatchDraw(sampled);
-                SampledBackdrop.blur(filtered, Math.max(1, radiusDp / 8));
-                previous = current;
-                lastWidth = width;
-                lastHeight = height;
-            }
-            output.set(0, 0, width, height);
-            canvas.drawBitmap(filtered, null, output, paint);
-        }
-    }
 
 }

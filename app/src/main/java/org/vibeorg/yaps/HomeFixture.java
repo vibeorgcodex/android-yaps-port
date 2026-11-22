@@ -23,14 +23,13 @@ import java.util.Map;
 final class HomeFixture {
     static final String CREAM_SODA = "artist-wave-5535442";
     static final String ZOLOTO = "artist-wave-248738922";
-    static final String AM = "dz-6899610";
     static final String PROJECT = "local-shelf-project";
     private static final String ROOT = "home_reference/";
 
     private static final Catalog.Item CREAM = station(5535442, "Cream Soda");
     private static final Catalog.Item ZOLOTO_WAVE = station(248738922, "ZOLOTO");
-    private static final Catalog.Item STROKES = album(101618, "Is This It", "The Strokes", "700f0375d5ac8570f16a2c7eb128303f", 283);
-    private static final Catalog.Item MATADOR = album(106308, "Matador At Fifteen", "Interpol", "6f32e755ee7d0534451309d4ea837c7f", 1652);
+    private static final Catalog.Item STROKES = album(101618, "Is This It", "The Strokes", "700f0375d5ac8570f16a2c7eb128303f", 569);
+    private static final Catalog.Item MATADOR = album(106308, "Matador At Fifteen", "Разные исполнители", "6f32e755ee7d0534451309d4ea837c7f", 108420982);
     private static final Catalog.Item ARCTIC = album(6899610, "AM", "Arctic Monkeys", "64e54e307bd5e2bdb27ffeb662fd910d", 1182);
     private static final Catalog.Item BOSNIAN = album(95104172, "Bosnian Rainbows", "Bosnian Rainbows", "718fe9a868eea0fb378c1ffe9163a176", 4628187);
     private static final Catalog.Item SINGLES = album(6709163, "The Singles 86-98", "Depeche Mode", "e73716d037ee24f1331a8c0332526590", 545);
@@ -121,10 +120,6 @@ final class HomeFixture {
         String digits = item.id.substring(prefix.length());
         if (!digits.matches("[0-9]+")) return null;
         return readImage(context, "wave-" + digits + ".png");
-    }
-
-    static Drawable amFallback(Context context) {
-        return readImage(context, "am-side.png");
     }
 
     private static Drawable readImage(Context context, String name) {

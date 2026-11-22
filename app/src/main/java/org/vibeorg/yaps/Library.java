@@ -38,6 +38,7 @@ final class Library {
     private static final long FILE_LIMIT = 64L * 1024 * 1024;
     private static final long LIBRARY_LIMIT = 256L * 1024 * 1024;
     private static final String RECENT = "recent";
+    private static final String HEARD = "music.heard";
     private static final String SAVED = "saved";
     private static final String HAS_KINO_IMPORT = "kinopoisk.hasImports";
     private static final String KINO_IMPORTED = "kinopoisk.imported";
@@ -83,6 +84,33 @@ final class Library {
     List<Catalog.Item> recent() {
         synchronized (state) {
             return items(load(RECENT), RECENT_LIMIT);
+        }
+    }
+
+    List<Catalog.Item> heard() {
+        synchronized (state) { return items(heardEntries(), 24); }
+    }
+
+    /** Existing profiles inherit the music from their old mixed history on first listen. */
+    private List<Entry> heardEntries() {
+        if (state.contains(HEARD)) return load(HEARD);
+        List<Entry> inherited = load(RECENT);
+        inherited.removeIf(entry -> !entry.item.type.equals("track") && !entry.item.type.equals("artist")
+                && !entry.item.type.equals("album") && !entry.item.type.equals("playlist"));
+        return inherited;
+    }
+
+    boolean recordHeard(Catalog.Item track) {
+        if (!track.type.equals("track")) return false;
+        synchronized (state) {
+            List<Entry> history = heardEntries();
+            String key = itemKey(track);
+            if (!history.isEmpty() && key.equals(itemKey(history.get(0).item))) return false;
+            history.removeIf(entry -> itemKey(entry.item).equals(key));
+            history.add(0, new Entry(key, persistentItem(track)));
+            if (history.size() > 24) history.subList(24, history.size()).clear();
+            store(HEARD, history);
+            return true;
         }
     }
 
@@ -197,7 +225,7 @@ final class Library {
 
     void clearRecent() {
         synchronized (state) {
-            state.edit().putString(RECENT, "[]").apply();
+            state.edit().putString(RECENT, "[]").putString(HEARD, "[]").apply();
         }
     }
 

@@ -66,8 +66,7 @@ final class DetailSections {
         for (String label : shelves.keySet()) {
             int viewport = content.getWidth() > 0 ? content.getWidth()
                     : host.getResources().getDisplayMetrics().widthPixels;
-            int width = Math.round(Math.max(104, Math.min(220, viewport /
-                    host.getResources().getDisplayMetrics().density / 3)));
+            int width = Math.round(viewport / host.getResources().getDisplayMetrics().density / 3);
             shelf(content, label, shelves.get(label), width, false, host::open);
         }
     }
@@ -79,10 +78,25 @@ final class DetailSections {
         LinearLayout strip = ui.row();
         strip.setGravity(Gravity.TOP);
         scroll.addView(strip, new HorizontalScrollView.LayoutParams(-2, -2));
-        content.addView(scroll);
+        int leading = content.getPaddingLeft();
+        int trailing = content.getPaddingRight();
+        content.setClipToPadding(false);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(leading, 0, trailing, 0);
+        LinearLayout.LayoutParams stripFrame = new LinearLayout.LayoutParams(-1, -2);
+        stripFrame.leftMargin = -leading;
+        stripFrame.rightMargin = -trailing;
+        content.addView(scroll, stripFrame);
+        float density = host.getResources().getDisplayMetrics().density;
+        float viewport = content.getWidth() > 0 ? content.getWidth() / density
+                : Math.min(1100, host.getResources().getConfiguration().screenWidthDp);
+        float leadingDp = leading / density;
+        int whole = Math.max(1, Math.round((viewport - leadingDp - IosContentLayout.PEEK) / (width + 8)));
+        float cardWidth = IosContentLayout.peekWidth(viewport, leadingDp, whole, 8);
+        width = Math.round(cardWidth);
         for (Catalog.Item entry : entries) {
-            int height = portraits || IosShelfUi.poster(entry) ? Math.round(width * 1.5f) : width;
-            LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(ui.dp(width), -2);
+            int height = Math.round((portraits || IosShelfUi.poster(entry)) ? cardWidth * 1.5f : cardWidth);
+            LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(ui.dp(cardWidth), -2);
             frame.rightMargin = ui.dp(8);
             strip.addView(card(entry, width, height, portraits, open), frame);
         }

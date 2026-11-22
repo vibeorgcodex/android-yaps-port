@@ -4,6 +4,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -19,6 +20,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 
 /** Common type, ink, and navigation dimensions for the catalog shelves and search. */
@@ -78,7 +80,7 @@ final class IosShelfUi {
         ImageView image = new ImageView(host);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         IosAssets.apply(image, name);
-        image.setColorFilter(ink);
+        image.setColorFilter(ink, PorterDuff.Mode.SRC_IN);
         target.addView(image, new FrameLayout.LayoutParams(dp(glyph), dp(glyph), Gravity.CENTER));
         if (description != null) target.setContentDescription(description);
         if (action != null) target.setOnClickListener(v -> action.run());
@@ -221,6 +223,40 @@ final class IosShelfUi {
         return scroll;
     }
 
+    HorizontalScrollView rail(int side, int bottom, BiConsumer<LinearLayout, Float> fill) {
+        return new Rail(side, bottom, fill);
+    }
+
+    /** Refit the row to the measured scroll window, including when the containing card is inset. */
+    private final class Rail extends HorizontalScrollView {
+        final LinearLayout row;
+        final BiConsumer<LinearLayout, Float> fill;
+        int builtWidth;
+
+        Rail(int side, int bottom, BiConsumer<LinearLayout, Float> fill) {
+            super(host);
+            this.fill = fill;
+            setHorizontalScrollBarEnabled(false);
+            setOverScrollMode(OVER_SCROLL_NEVER);
+            row = IosShelfUi.this.row();
+            row.setGravity(Gravity.TOP);
+            row.setPadding(dp(side), 0, dp(side), dp(bottom));
+            row.setClipToPadding(false);
+            row.setClipChildren(false);
+            addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int width = MeasureSpec.getSize(widthSpec);
+            if (width > 0 && builtWidth != width) {
+                builtWidth = width;
+                row.removeAllViews();
+                fill.accept(row, width / getResources().getDisplayMetrics().density);
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
+    }
+
     HorizontalScrollView horizontalScroll() {
         HorizontalScrollView scroll = new HorizontalScrollView(host);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -234,16 +270,43 @@ final class IosShelfUi {
     }
 
     void heading(LinearLayout container, String title, Runnable action, int top, int bottom, int lineHeight) {
-        LinearLayout row = row();
-        row.setPadding(dp(SIDE), dp(top), dp(SIDE), dp(bottom));
-        TextView heading = headline(title, 24, Color.WHITE);
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(heading, new LinearLayout.LayoutParams(-2, dp(lineHeight)));
-        if (action != null) {
-            row.addView(icon("iconChevronRight", null, 20, 16, SUBTITLE, null));
-            row.setOnClickListener(v -> action.run());
+        container.addView(sectionHeading(title, action, top, bottom, lineHeight),
+                new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    LinearLayout headingLabel(String title, boolean chevron) {
+        LinearLayout label = row();
+        TextView text = headline(title, 24, Color.WHITE);
+        text.setLetterSpacing(.015f);
+        text.setSingleLine();
+        text.setEllipsize(TextUtils.TruncateAt.END);
+        // A weighted wrap_content child preserves the glyph gap and gives up width on narrow screens.
+        label.addView(text, new LinearLayout.LayoutParams(-2, -2, 1));
+        if (android.os.Build.VERSION.SDK_INT >= 28) text.setAccessibilityHeading(true);
+        if (chevron) {
+            View arrow = icon("iconDropleft", null, 20, 20, SUBTITLE, null);
+            arrow.setScaleX(-1);
+            arrow.setTranslationY(dp(2));
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(20), dp(20));
+            size.leftMargin = dp(2);
+            label.addView(arrow, size);
         }
-        container.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return label;
+    }
+
+    LinearLayout sectionHeading(String title, Runnable action, int top, int bottom, int lineHeight) {
+        return sectionHeading(title, action != null, action, top, bottom, lineHeight);
+    }
+
+    LinearLayout sectionHeading(String title, boolean chevron, Runnable action, int top, int bottom, int lineHeight) {
+        LinearLayout box = row();
+        box.setClipToPadding(false);
+        box.setPadding(dp(SIDE), dp(top), dp(SIDE), dp(bottom));
+        LinearLayout label = headingLabel(title, chevron);
+        label.setMinimumHeight(dp(lineHeight));
+        box.addView(label, new LinearLayout.LayoutParams(-2, -2));
+        if (action != null) box.setOnClickListener(v -> action.run());
+        return box;
     }
 
     static boolean poster(Catalog.Item item) {
@@ -266,7 +329,7 @@ final class IosShelfUi {
         return new BookFigure(host, image(item, 0));
     }
 
-    private View image(Catalog.Item item, float radius) {
+    View image(Catalog.Item item, float radius) {
         return item.image.startsWith("asset:")
                 ? host.exactArtwork(item.image.substring("asset:".length()), radius)
                 : host.art(item, radius);

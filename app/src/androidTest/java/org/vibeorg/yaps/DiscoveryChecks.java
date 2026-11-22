@@ -21,6 +21,7 @@ final class DiscoveryChecks {
         JSONArray open = new JSONArray().put(new JSONObject().put("id", "open-tolstoy-after-ball")
                 .put("type", "book").put("title", "После бала").put("subtitle", "Лев Толстой"));
         try {
+            cinemaSections(catalog, prefs);
             DiscoveryCatalog source = new DiscoveryCatalog(prefs, films, open, new LinkedHashMap<>());
             JSONArray chart = new JSONArray().put(movie(1, "Кино для взрослых", "age18"))
                     .put(movie(2, "Без подтверждённого возраста", "")).put(movie(3, "Первый фильм", "age12"))
@@ -76,6 +77,22 @@ final class DiscoveryChecks {
 
     private static JSONObject feed(JSONArray entries) throws org.json.JSONException {
         return new JSONObject().put("feed", new JSONObject().put("entry", entries));
+    }
+
+    private static void cinemaSections(Catalog catalog, SharedPreferences prefs) {
+        Catalog.Item film = catalog.cinemaFeed().top.get(0);
+        long now = 10 * TimeUnit.DAYS.toMillis(1);
+        java.util.Map<String,java.util.List<Catalog.Item>> newRows = new LinkedHashMap<>();
+        newRows.put("top", java.util.Collections.singletonList(film));
+        newRows.put(CinemaFeed.SECTIONS[0][0], java.util.Collections.singletonList(film));
+        CinemaFeed.save(prefs, newRows, now);
+        newRows.put("top", java.util.Collections.emptyList());
+        CinemaFeed.save(prefs, newRows, now + 10);
+        check(CinemaFeed.saved(prefs, now + 10).get("top").get(0).id.equals(film.id),
+                "an unavailable collection retains its actual cached titles");
+        prefs.edit().putString("cinema." + CinemaFeed.SECTIONS[0][0], "broken").apply();
+        check(CinemaFeed.saved(prefs, now + 11).size() == 1, "invalid section isolated");
+        check(CinemaFeed.saved(prefs, now + TimeUnit.DAYS.toMillis(7)).isEmpty(), "seven-day source expiry");
     }
 
     private static void check(boolean valid, String description) {

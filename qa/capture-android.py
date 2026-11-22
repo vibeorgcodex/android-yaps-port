@@ -185,8 +185,15 @@ def geometry(views, state, density, home_fixture):
             else:
                 promo = "service_cinema_promo" if state == "cinema" else "service_books_promo"
                 cover = "service_movie_cover" if state == "cinema" else "service_book_cover"
-                size(promo, width, 520 if state == "cinema" else 334)
-                size(cover, 360 if state == "cinema" else 193, 445.952 if state == "cinema" else 290)
+                if state == "cinema":
+                    # Android's specified 24dp reveal on both sides changes the original 360pt film card.
+                    w = width - 2 * (24 + 8)
+                    design_height = w * 536 / 360
+                    size(promo, width, design_height - 16)
+                    size(cover, w, design_height * 416 / 500)
+                else:
+                    size(promo, width, 334)
+                    size(cover, 193, 290)
                 if promo in views:
                     measure("service_promo_top", frame(promo)[1] - frame("main_content")[1], 56 + 4)
     return checks

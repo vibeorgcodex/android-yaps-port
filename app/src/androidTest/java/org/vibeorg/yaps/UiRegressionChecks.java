@@ -65,10 +65,16 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             long startWall = SystemClock.elapsedRealtime();
             long initialPss = android.os.Debug.getPss();
             switch (scope) {
+                case "design":
+                    passed.add(ChromeScrollChecks.run(runner, host));
+                    passed.add(HomeFeedbackChecks.run(runner, host));
+                    break;
                 case "demo-enable": enableDemo(); break;
                 case "demo-return": verifyColdDemo(); break;
                 case "details": details(); break;
                 case "components": components(); break;
+                case "music-feed": new MusicFeedChecks(host, runner, passed).run(); break;
+                case "material": passed.add(ChromeMaterialChecks.run(runner, host)); break;
                 case "public-votes":
                     KinopoiskProfileChecks.contract();
                     KinopoiskProfileChecks.ui(runner, host);
@@ -125,6 +131,8 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
     }
 
     private void components() {
+        require("shared ranked book artwork, full author rows and 24dp music column peek",
+                () -> ShelfComponentChecks.shelves(host, activityRoot().getWidth()));
         int[] tabs = {R.id.tab_home, R.id.tab_music, R.id.tab_cinema, R.id.tab_books, R.id.tab_collection};
         require("five tab frames stay in LTR order", () -> {
             int previous = -1;
@@ -144,9 +152,26 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 return button.getWidth() == host.dp(48) && button.getHeight() == host.dp(48)
                         && button.getChildCount() == 2 && button.getChildAt(1).getWidth() == host.dp(40);
             });
+            if (tab == R.id.tab_books) {
+                require("book promo backlight continuously blends both directions at quarter, half and three quarters",
+                        () -> ShelfComponentChecks.bookGlow((ServiceSwipeStrip) byId(R.id.service_books_promo),
+                                (android.widget.FrameLayout) byId(R.id.service_book_glow)));
+            }
+            if (tab == R.id.tab_cinema) {
+                await("cinema width exposes 24dp of adjacent promo", () -> {
+                    ViewGroup strip = (ViewGroup) byId(R.id.service_cinema_promo);
+                    if (strip == null || strip.getChildCount() < 3) return false;
+                    View next = strip.getChildAt(2);
+                    Rect rect = screenBounds(next);
+                    return Math.abs(screenBounds(strip).right - rect.left - host.dp(24)) <= 2;
+                });
+                require("actual poster stroke fades to transparent at bottom", this::cinemaEdgeFades);
+            }
         }
         collectionReorder();
         tapProfile();
+        checkProfileLayout();
+        captureProfileFrame();
         tapText("Настройки");
         await("shared settings navigation opens", () -> routeTag("Настройки"));
         tapText("Назад");
@@ -180,6 +205,10 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                     if (shelf.items.isEmpty() || text(activityRoot(), shelf.title) == null) return false;
                 }
                 return true;
+            });
+            require("search discovery keeps a 24dp peek in resized constrained containers", () -> {
+                SearchView search = (SearchView) ((ViewGroup) byId(R.id.main_content)).getChildAt(0);
+                return ShelfComponentChecks.discovery(host, search);
             });
             require("music discovery uses a square cover and reserves caption below it", () -> {
                 MusicCardView card = musicCard(activityRoot());
@@ -226,6 +255,62 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         }
     }
 
+    private void checkProfileLayout() {
+        await("profile backdrop starts above the safe area and the back button stays below it", () -> {
+            View profile = activityRoot().findViewWithTag("Профиль");
+            if (!(profile instanceof ProfileView)) return false;
+            Rect frame = screenBounds(profile), back = screenBounds(text(profile, "Назад"));
+            return Math.abs(frame.top - screenBounds(byId(R.id.main_content)).top) <= 1
+                    && back.top - frame.top == host.entitySafeTop() && host.entitySafeTop() >= 0;
+        });
+        await("family widget keeps its 343:167 aspect and its three precisely placed invitation targets", () -> {
+            View title = text(activityRoot(), "Семейная группа");
+            if (title == null) return false;
+            ViewGroup panel = (ViewGroup) title.getParent().getParent();
+            ViewGroup tiles = (ViewGroup) panel.getChildAt(2);
+            if (tiles.getChildCount() != 3 || panel.getWidth() == 0) return false;
+            int w = panel.getWidth(), pad = host.dp(12), gap = host.dp(8);
+            float col = w - 2 * pad - gap;
+            int labels = Math.round(col * .6f);
+            float scale = (col - labels) / 124.4f;
+            return Math.abs(panel.getHeight() - w * 167f / 343f) <= 1
+                    && Math.abs(tiles.getLeft() - pad - gap - labels) <= 1
+                    && Math.abs(tiles.getChildAt(0).getTop() - 10.3f * scale) <= 1
+                    && Math.abs(tiles.getChildAt(2).getLeft() - 63.2f * scale) <= 1
+                    && "Добавить в семью".contentEquals(tiles.getChildAt(0).getContentDescription());
+        });
+    }
+
+    private void captureProfileFrame() {
+        View decor = host.getWindow().getDecorView();
+        int[] size = read(() -> new int[]{decor.getWidth(), decor.getHeight()});
+        if (size[0] != host.dp(402) || size[1] != host.dp(874)) return;
+        Bitmap image = Bitmap.createBitmap(size[0], size[1], Bitmap.Config.ARGB_8888);
+        java.util.concurrent.CountDownLatch copied = new java.util.concurrent.CountDownLatch(1);
+        int[] status = {-1};
+        onMain(() -> decor.postOnAnimation(() -> decor.postOnAnimation(() ->
+                android.view.PixelCopy.request(host.getWindow(), image, value -> {
+                    status[0] = value;
+                    copied.countDown();
+                }, new android.os.Handler(android.os.Looper.getMainLooper())))));
+        try {
+            if (!copied.await(15, java.util.concurrent.TimeUnit.SECONDS) || status[0] != android.view.PixelCopy.SUCCESS) {
+                throw new AssertionError("Could not capture presented profile frame: " + status[0]);
+            }
+            File directory = new File(host.getExternalFilesDir(null), "qa");
+            if (!directory.isDirectory() && !directory.mkdirs()) throw new AssertionError("Could not create " + directory);
+            File file = File.createTempFile("profile-", ".png", directory);
+            try (FileOutputStream output = new FileOutputStream(file)) {
+                if (!image.compress(Bitmap.CompressFormat.PNG, 100, output)) throw new AssertionError("PNG encoding failed");
+            }
+            record("QA_PROFILE_FRAME=" + file.getAbsolutePath());
+        } catch (java.io.IOException | InterruptedException error) {
+            throw new AssertionError(error);
+        } finally {
+            image.recycle();
+        }
+    }
+
     private void collectionReorder() {
         android.content.SharedPreferences prefs = read(() -> host.sessionPreferences("interface"));
         String key = "collection_sections.0";
@@ -240,15 +325,26 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             });
             ViewGroup sections = (ViewGroup) source.getParent();
             int[] start = read(() -> {
-                Rect rect = screenBounds(source);
-                return new int[]{rect.centerX(), rect.top + host.dp(18)};
+                Rect grip = screenBounds(source.findViewWithTag("collection_reorder_grip"));
+                return new int[]{grip.centerX(), grip.centerY()};
             });
             int stop = read(() -> screenBounds(byId(R.id.action_bar)).top - host.dp(8));
             int[] point = {start[0], start[1]};
+            final boolean[] sawNeighbourSlide = {false};
+            android.view.ViewTreeObserver.OnPreDrawListener traceMotion = () -> {
+                for (int i = 0; i < sections.getChildCount(); i++) {
+                    View neighbour = sections.getChildAt(i);
+                    if (neighbour != source && Math.abs(neighbour.getTranslationY()) > 1) sawNeighbourSlide[0] = true;
+                }
+                return true;
+            };
+            onMain(() -> sections.getViewTreeObserver().addOnPreDrawListener(traceMotion));
             long down = SystemClock.uptimeMillis();
             sendPointer(down, down, MotionEvent.ACTION_DOWN, point);
             try {
-                await("long press lifts the existing shelf", () -> source.getTranslationZ() > 0);
+                point[1] += host.dp(12);
+                sendPointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, point);
+                await("the drag handle lifts the existing shelf", () -> source.getTranslationZ() > 0);
                 for (int i = 1; i <= 14; i++) {
                     point[1] = Math.round(start[1] + (stop - start[1]) * i / 14f);
                     sendPointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, point);
@@ -259,6 +355,8 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             } finally {
                 sendPointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, point);
             }
+            await("neighbour slides into its slot during a drag", () -> sawNeighbourSlide[0]);
+            onMain(() -> sections.getViewTreeObserver().removeOnPreDrawListener(traceMotion));
             await("released shelf settles with its original view and carousel", () ->
                     source.getParent() == sections && source.getTranslationZ() == 0);
             tapText("Готово");
@@ -305,6 +403,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         require("Lumen leaves focus and route on demo Home", this::homeReady);
         require("Lumen cannot present developer menu in demo", () -> !developerVisible());
         require("normal favorite is isolated", () -> !host.isSaved(normal));
+        checkEmptyCollection();
 
         tapProfile();
         require("demo profile uses generic name", () -> text(activityRoot(), "Пользователь") != null);
@@ -371,6 +470,42 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         tapText("Демо-режим");
         await(enabled ? "entered demo at Home" : "exited demo at Home",
                 () -> homeReady() && host.isDemoMode() == enabled);
+    }
+
+    private void checkEmptyCollection() {
+        tapId(R.id.tab_collection);
+        await("fresh favorites show the centered empty state with no phantom playlist", () -> {
+            View hint = text(activityRoot(), "Здесь будет любимое");
+            return shown(hint) && text(activityRoot(), "Мои плейлисты") == null
+                    && !text(activityRoot(), "Изменить порядок").isEnabled();
+        });
+        tapText("Скачанное");
+        await("fresh downloads show the banner and empty hint underneath", () -> {
+            View banner = text(activityRoot(), "Автоскачивание включено");
+            View empty = text(activityRoot(), "Скачанного пока нет");
+            return measured(banner) && measured(empty) && screenBounds(empty).top > screenBounds(banner).bottom;
+        });
+        tapText("Любимое");
+        tapId(R.id.tab_home);
+        Catalog.Item book = read(() -> host.discoveryShelf(3).items.get(0));
+        onMain(() -> host.toggleSaved(book));
+        tapId(R.id.tab_collection);
+        await("first saved book replaces the empty state with a book shelf", () ->
+                activityRoot().findViewWithTag(CollectionView.Section.BOOKS) != null
+                        && text(activityRoot(), "Здесь будет любимое") == null);
+        tap(() -> text(activityRoot().findViewWithTag(CollectionView.Section.BOOKS), "Книги"), "saved books shelf");
+        tapText(book.title);
+        await("saved book opens from its collection list", () -> routeItem(book));
+        tapId(R.id.save_button);
+        require("book detail unsaves the last favorite", () -> !host.isSaved(book));
+        tapText("Назад");
+        await("back to the collection list reflects removal", () -> shown(text(activityRoot(), "Здесь пока пусто")));
+        tapText("Назад");
+        await("removing the last saved item restores empty favorites", () ->
+                shown(text(activityRoot(), "Здесь будет любимое"))
+                        && activityRoot().findViewWithTag(CollectionView.Section.BOOKS) == null);
+        tapId(R.id.tab_home);
+        await("empty collection test returns to Home", this::homeReady);
     }
 
     private void checkEmptyHome() {
@@ -516,6 +651,27 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         }
     }
 
+    private boolean cinemaEdgeFades() {
+        ViewGroup cover = (ViewGroup) byId(R.id.service_movie_cover);
+        int w = cover.getWidth(), h = cover.getHeight();
+        if (w < 1 || h < 2) return false;
+        int[] visibility = new int[cover.getChildCount()];
+        for (int i = 0; i < visibility.length; i++) {
+            visibility[i] = cover.getChildAt(i).getVisibility();
+            cover.getChildAt(i).setVisibility(View.INVISIBLE);
+        }
+        Bitmap line = Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888);
+        try {
+            Canvas sample = new Canvas(line);
+            sample.translate(-w / 2f, 0);
+            cover.draw(sample);
+            return Color.alpha(line.getPixel(0, 0)) >= 8 && Color.alpha(line.getPixel(0, h - 1)) <= 2;
+        } finally {
+            for (int i = 0; i < visibility.length; i++) cover.getChildAt(i).setVisibility(visibility[i]);
+            line.recycle();
+        }
+    }
+
     private void checkFilmAndSeries() {
         Catalog.Item film = fixture("kp-42664");
         onMain(() -> host.open(film));
@@ -524,8 +680,33 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 && measured(text(byId(R.id.movie_cast), "Александр Демьяненко"))
                 && measured(text(byId(R.id.movie_crew), "Леонид Гайдай"))
                 && shown(byId(R.id.movie_preview)));
+        require("cast shelf reaches the title edge with 24 dp of the next actor visible", () -> {
+            ViewGroup scroller = (ViewGroup) byId(R.id.movie_cast);
+            Rect frame = screenBounds(scroller);
+            if (frame.right != screenBounds(byId(R.id.detail_header)).right) return false;
+            ViewGroup cards = (ViewGroup) scroller.getChildAt(0);
+            for (int i = 0; i < cards.getChildCount(); i++) {
+                Rect card = screenBounds(cards.getChildAt(i));
+                if (card.left < frame.right && card.right > frame.right) {
+                    return Math.abs(frame.right - card.left - host.dp(24)) <= 3;
+                }
+            }
+            return screenBounds(cards.getChildAt(cards.getChildCount() - 1)).right <= frame.right;
+        });
         tap(() -> clickable(text(byId(R.id.movie_cast), "Александр Демьяненко")), "cast credit");
         await("actor opens from the correct movie", () -> route() instanceof Catalog.Item
+                && "Александр Демьяненко".equals(((Catalog.Item) route()).title));
+        await("nested actor exposes the tab bar and a filmography row", () ->
+                shown(byId(R.id.tab_bar)) && measured(text(activityRoot(), film.title)));
+        tapId(R.id.tab_music);
+        tapId(R.id.tab_home);
+        await("returning to the tab restores its movie person stack", () -> route() instanceof Catalog.Item
+                && "Александр Демьяненко".equals(((Catalog.Item) route()).title));
+        tapText(film.title);
+        await("filmography row opens a full-screen film above the actor", () -> routeItem(film)
+                && !shown(byId(R.id.tab_bar)));
+        tapText("Закрыть");
+        await("closing nested film dismisses one layer", () -> route() instanceof Catalog.Item
                 && "Александр Демьяненко".equals(((Catalog.Item) route()).title));
         runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
         await("actor returns to movie", () -> routeItem(film));
@@ -543,6 +724,13 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                     && episodes.getChildAt(1).isClickable()
                     && !TextUtils.equals(episodes.getChildAt(0).getContentDescription(), episodes.getChildAt(1).getContentDescription());
         });
+        tapText("Сезоны и эпизоды");
+        await("episode list keeps the bottom tabs", () -> routeTag(show.title) && shown(byId(R.id.tab_bar)));
+        tapId(R.id.tab_collection);
+        tapId(R.id.tab_home);
+        await("switching tabs restores the episode list", () -> routeTag(show.title) && shown(byId(R.id.tab_bar)));
+        runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        await("back from the episode list restores its series", () -> routeItem(show));
         Catalog.Item episode = fixture("kp-2000461-s1e2");
         onMain(() -> {
             HorizontalScrollView strip = (HorizontalScrollView) byId(R.id.movie_episodes);

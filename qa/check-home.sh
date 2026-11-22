@@ -17,3 +17,4 @@ build_dir=$(mktemp -d)
 trap 'rm -rf "$build_dir"' EXIT HUP INT TERM
 "${JAVAC:-$javac}" -d "$build_dir" app/src/main/java/org/vibeorg/yaps/HomePolicy.java qa/HomeParity.java
 "${JAVA:-$java}" -cp "$build_dir" org.vibeorg.yaps.HomeParity
+python3 qa/check-mix-content.py

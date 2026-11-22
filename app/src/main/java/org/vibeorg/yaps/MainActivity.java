@@ -15,6 +15,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.InputType;
@@ -89,9 +90,11 @@ public final class MainActivity extends Activity {
     private MediaController media;
     private SharedPreferences preferences;
     private SearchRecents searchRecents;
-    private FrameLayout screen;
+    private BackdropSource screen;
+    private ChromeFade toolbarFade;
     private LinearLayout toolbar;
     private LinearLayout movieBar;
+    private ChromeFade movieBarFade;
     private BottomChromeView chrome;
     private int safeBottom;
     private int safeTop;
@@ -108,6 +111,8 @@ public final class MainActivity extends Activity {
     private Catalog.Item readerItem;
     private Dialog readerDialog;
     private String lastRecordedPlayback = "";
+    private String lastHeard = "";
+    private int artistPlayRequest;
     private OnBackInvokedCallback backCallback;
 
     @Override protected void onCreate(Bundle savedState) {
@@ -155,7 +160,7 @@ public final class MainActivity extends Activity {
                 android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
                 int top = referenceTop(bars.top);
                 updateInsets(bars.left, top, bars.right, referenceBottom(bars.bottom));
-                content.setPadding(0, detailAtPhysicalTop(currentView) ? 0 : top, 0, ime.bottom);
+                content.setPadding(0, (detailAtPhysicalTop(currentView) || currentView instanceof ProfileView) ? 0 : top, 0, ime.bottom);
                 return WindowInsets.CONSUMED;
             }
             int bottom = insets.getStableInsetBottom();
@@ -163,27 +168,27 @@ public final class MainActivity extends Activity {
             int top = referenceTop(insets.getSystemWindowInsetTop());
             updateInsets(insets.getSystemWindowInsetLeft(), top,
                     insets.getSystemWindowInsetRight(), referenceBottom(bottom));
-            content.setPadding(0, detailAtPhysicalTop(currentView) ? 0 : top, 0, interpretedIme);
+            content.setPadding(0, (detailAtPhysicalTop(currentView) || currentView instanceof ProfileView) ? 0 : top, 0, interpretedIme);
             return insets.consumeSystemWindowInsets();
         });
 
         toolbar = row();
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(dp(16), 0, dp(16), 0);
-        screen = new FrameLayout(this);
+        screen = new BackdropSource(this);
         screen.setId(R.id.main_content);
         content.addView(screen, new LinearLayout.LayoutParams(-1, 0, 1));
-        chrome = new BottomChromeView(this, this::showTab, () ->
+        chrome = new BottomChromeView(this, screen, this::showTab, () ->
                 media.durationMs() > 0 ? (double) media.positionMs() / media.durationMs() : 0);
         root.addView(chrome, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        chrome.bindBackdrop(screen);
         movieBar = row();
         movieBar.setGravity(Gravity.CENTER_VERTICAL);
         movieBar.setVisibility(View.GONE);
-        GradientDrawable movieShade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x00000000, 0xb3000000, 0xff000000});
-        movieBar.setBackground(movieShade);
+        movieBarFade = new ChromeFade(this, false);
+        movieBarFade.setVisibility(View.GONE);
+        root.addView(movieBarFade, new FrameLayout.LayoutParams(-1, dp(180), Gravity.BOTTOM));
         root.addView(movieBar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        toolbarFade = ChromeFade.header(root, screen, dp(56));
         root.addView(toolbar, new FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP));
         setContentView(root);
         kinoImport.restore(savedState);
@@ -202,7 +207,9 @@ public final class MainActivity extends Activity {
                 if (collectionRoute != null) {
                     push(collectionSectionView(collectionRoute, tab == 0));
                 }
-                if (savedState.containsKey("detail")) {
+                if (savedState.containsKey("filmNavigation")) {
+                    restoreFilmNavigation(savedState.getParcelableArrayList("filmNavigation"));
+                } else if (savedState.containsKey("detail")) {
                     showDetail(Catalog.Item.fromJson(
                             new org.json.JSONObject(savedState.getString("detail"))));
                     if (currentView instanceof MovieDetailView) ((MovieDetailView) currentView).restorePosition(savedState);
@@ -246,11 +253,57 @@ public final class MainActivity extends Activity {
         if (readerDialog != null && readerDialog.isShowing() && readerItem != null) {
             outState.putString("reader", readerItem.toJson().toString());
         }
+        ArrayList<Bundle> filmPath = new ArrayList<>();
+        for (java.util.Iterator<View> it = backStack.descendingIterator(); it.hasNext();) {
+            appendFilmRoute(filmPath, it.next());
+        }
+        appendFilmRoute(filmPath, currentView);
+        if (!filmPath.isEmpty()) outState.putParcelableArrayList("filmNavigation", filmPath);
         if (currentView != null && currentView.getTag() instanceof Catalog.Item) {
             Catalog.Item item = (Catalog.Item) currentView.getTag();
             outState.putString("detail", item.toJson().toString());
             if (currentView instanceof MovieDetailView) ((MovieDetailView) currentView).savePosition(outState);
             if (currentView instanceof BookDetailView) ((BookDetailView) currentView).savePosition(outState);
+        }
+    }
+
+    private void appendFilmRoute(ArrayList<Bundle> path, View view) {
+        if (view == null) return;
+        Bundle frame = new Bundle();
+        if (view instanceof SeriesEpisodesView && !path.isEmpty()) {
+            ((SeriesEpisodesView) view).saveRoute(frame);
+        } else if (view.getTag() instanceof Catalog.Item) {
+            Catalog.Item item = (Catalog.Item) view.getTag();
+            if (!(view instanceof MovieDetailView) && (path.isEmpty() || !EntityHeaderView.isFilmPerson(item))) {
+                path.clear();
+                return;
+            }
+            frame.putString("item", item.toJson().toString());
+            if (view instanceof MovieDetailView) ((MovieDetailView) view).savePosition(frame);
+            else frame.putInt("personScroll", view.getScrollY());
+        } else {
+            path.clear();
+            return;
+        }
+        path.add(frame);
+    }
+
+    private void restoreFilmNavigation(ArrayList<Bundle> path) throws JSONException {
+        if (path == null) return;
+        Catalog.Item parent = null;
+        for (Bundle frame : path) {
+            if (frame.containsKey("episodeSeason") && currentView instanceof MovieDetailView) {
+                ((MovieDetailView) currentView).restoreEpisodeList(frame);
+            } else if (frame.containsKey("item")) {
+                Catalog.Item item = Catalog.Item.fromJson(new org.json.JSONObject(frame.getString("item")));
+                showDetail(item, parent != null && isVideo(parent) ? parent : null);
+                if (currentView instanceof MovieDetailView) ((MovieDetailView) currentView).restorePosition(frame);
+                else {
+                    View saved = currentView;
+                    saved.post(() -> saved.scrollTo(0, frame.getInt("personScroll")));
+                }
+                parent = item;
+            }
         }
     }
 
@@ -310,6 +363,12 @@ public final class MainActivity extends Activity {
 
     boolean referenceState() { return referenceCapture && !isDemoMode(); }
     boolean isDemoMode() { return session.isDemo(); }
+    CinemaFeed cinemaFeed() { return catalog.cinemaFeed(); }
+
+    List<Catalog.Item> topBooks() {
+        return ServiceView.rankedBooks(catalog.local(), feeds.getOrDefault(3, Collections.emptyList()));
+    }
+
     Catalog.Shelf discoveryShelf(int service) { return catalog.discoveryShelf(service); }
     SharedPreferences sessionPreferences(String name) { return session.preferences(name); }
 
@@ -368,6 +427,8 @@ public final class MainActivity extends Activity {
         safeBottom = bottom;
         safeTop = top;
         if (currentView instanceof ServiceView) extendServiceBackdrop(currentView);
+        if (currentView instanceof ProfileView) ((ProfileView) currentView).setTopInset(top);
+        toolbarFade.height(top + dp(56));
         chrome.setSafeBottom(bottom);
         FrameLayout.LayoutParams toolbarFrame = (FrameLayout.LayoutParams) toolbar.getLayoutParams();
         if (toolbarFrame.topMargin != top) {
@@ -375,6 +436,9 @@ public final class MainActivity extends Activity {
             toolbar.setLayoutParams(toolbarFrame);
         }
         movieBar.setPadding(dp(24), dp(12), dp(24), Math.max(dp(24), bottom));
+        ViewGroup.LayoutParams fade = movieBarFade.getLayoutParams();
+        int height = dp(52 + 12 + ChromeFade.BOTTOM_TAIL_DP) + Math.max(dp(24), bottom);
+        if (fade.height != height) { fade.height = height; movieBarFade.setLayoutParams(fade); }
     }
 
     public void showTab(int index) {
@@ -566,6 +630,12 @@ public final class MainActivity extends Activity {
         return view != null && view.getTag() instanceof Catalog.Item;
     }
 
+    FrameLayout overlayRoot() { return (FrameLayout) chrome.getParent(); }
+
+    void frostOverlay(View target, float radiusDp, int tint, int stroke) {
+        screen.glass(target, radiusDp, tint, stroke);
+    }
+
     int entitySafeTop() {
         return safeTop;
     }
@@ -588,6 +658,7 @@ public final class MainActivity extends Activity {
     }
 
     private void show(View view) {
+        if (currentView != view) artistPlayRequest++;
         screen.removeAllViews();
         if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
         FrameLayout.LayoutParams centered = new FrameLayout.LayoutParams(
@@ -598,7 +669,7 @@ public final class MainActivity extends Activity {
         boolean top = backStack.isEmpty();
         Object route = view.getTag();
         boolean search = "Поиск".equals(route) || "История поиска".equals(route);
-        boolean settingsPage = "Настройки".equals(route);
+        boolean settingsPage = view.getId() == R.id.settings_page;
         boolean overlay = "Профиль".equals(route) || settingsPage || "Онлайн-каталоги".equals(route);
         Catalog.Item detail = route instanceof Catalog.Item ? (Catalog.Item) route : null;
         boolean film = detail != null && isVideo(detail);
@@ -608,13 +679,21 @@ public final class MainActivity extends Activity {
         screen.addView(view, centered);
         extendServiceBackdrop(view);
         View content = (View) screen.getParent();
-        content.setPadding(0, detail == null ? safeTop : 0, 0, content.getPaddingBottom());
+        content.setPadding(0, detail == null && !(view instanceof ProfileView) ? safeTop : 0, 0, content.getPaddingBottom());
+        if (view instanceof ProfileView) ((ProfileView) view).setTopInset(safeTop);
+        chrome.followScroll(view);
+        toolbarFade.bind(view);
         currentView = view;
         destinations[tab].current = view;
-        chrome.setVisibility(search || overlay || film || view instanceof SeriesEpisodesView ? View.GONE : View.VISIBLE);
+        chrome.setVisibility(search || overlay || film ? View.GONE : View.VISIBLE);
         movieBar.setVisibility(film ? View.VISIBLE : View.GONE);
+        movieBarFade.setVisibility(movieBar.getVisibility());
+        movieBarFade.bind(film ? view : null);
         if (!film) movieBar.removeAllViews();
-        if (film) renderMovieBar(detail);
+        if (film) {
+            renderMovieBar(detail);
+            screen.bindGlassIn(movieBar);
+        }
         chrome.setTab(tab);
         renderToolbar(top || search || settingsPage || "Профиль".equals(route));
         if (android.os.Build.VERSION.SDK_INT >= 33) updateBackCallback(!top || tab != 0);
@@ -665,6 +744,11 @@ public final class MainActivity extends Activity {
                 ((HomeView) refreshed).restorePositionFrom((HomeView) previous);
             }
             previous = refreshed;
+        } else if (collectionDirty && previous.getTag(R.id.collection_route) instanceof String) {
+            int offset = previous.getScrollY();
+            View list = collectionSectionView((String) previous.getTag(R.id.collection_route), tab == 0);
+            list.post(() -> list.scrollTo(0, offset));
+            previous = list;
         }
         show(previous);
     }
@@ -672,6 +756,7 @@ public final class MainActivity extends Activity {
     private void renderToolbar(boolean hidden) {
         toolbar.removeAllViews();
         toolbar.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        toolbarFade.setVisibility(hidden ? View.GONE : View.VISIBLE);
         if (hidden) return;
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         boolean entity = detailAtPhysicalTop(currentView);
@@ -701,10 +786,12 @@ public final class MainActivity extends Activity {
                                             } else share(item);
                                         }).show()), 40, 4);
             }
+            screen.bindGlassIn(toolbar);
             return;
         }
         FrameLayout back = new IosShelfUi(this).backButton(this::goBack);
         toolbar.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        screen.bindGlassIn(toolbar);
         if (currentView.getTag() instanceof String && !"Профиль".equals(currentView.getTag())) {
             TextView heading = label((String) currentView.getTag(), 18, INK, true);
             heading.setSingleLine(true);
@@ -743,7 +830,8 @@ public final class MainActivity extends Activity {
         }
         if (referenceCapture || index == 4 || requestedFeeds[index]) return;
         Catalog.Keys keys = catalog.getKeys();
-        if (keys.kinopoisk.isEmpty() && keys.kinopoiskUnofficial.isEmpty() && keys.googleBooks.isEmpty()) return;
+        if (index != 1 && keys.kinopoisk.isEmpty() && keys.kinopoiskUnofficial.isEmpty() && keys.googleBooks.isEmpty()) return;
+        if (getSystemService(ConnectivityManager.class).getActiveNetwork() == null) return;
         requestedFeeds[index] = true;
         network.submit(() -> {
             List<Catalog.Item> online = catalog.liveFeed(index);
@@ -759,6 +847,7 @@ public final class MainActivity extends Activity {
                     ((HomeView) refreshed).restorePositionFrom((HomeView) root);
                     show(refreshed);
                 }
+                if (index == 3) refreshHome();
             });
         });
     }
@@ -832,9 +921,8 @@ public final class MainActivity extends Activity {
     }
 
     private List<Catalog.Item> ownPlaylists() {
-        if (isDemoMode()) return Collections.emptyList();
         List<Catalog.Item> own = new ArrayList<>();
-        for (Catalog.Item item : catalog.local()) {
+        for (Catalog.Item item : library.saved()) {
             if ("playlist".equals(item.type) && item.id.startsWith("own-")) own.add(item);
         }
         return own;
@@ -874,7 +962,7 @@ public final class MainActivity extends Activity {
             }
             if (!rated.isEmpty() && !shown.isEmpty()) ui.heading(content, "Буду смотреть", null, 16, 12);
         }
-        if (shown.isEmpty()) {
+        if (content.getChildCount() == 0 && shown.isEmpty()) {
             TextView empty = ui.text("Здесь пока пусто", 15, IosShelfUi.SUBTITLE, false);
             empty.setGravity(Gravity.CENTER_HORIZONTAL);
             content.addView(empty, new LinearLayout.LayoutParams(-1, -2));
@@ -1000,15 +1088,27 @@ public final class MainActivity extends Activity {
                 }
             });
             List<Catalog.Item> related = new ArrayList<>(catalog.related(full));
-            if (creditedFilm != null) {
+            boolean filmPerson = creditedFilm != null || EntityHeaderView.isFilmPerson(full);
+            if (filmPerson) {
                 for (Catalog.Item movie : FilmFacts.filmography(this, full, creditedFilm, catalog.local())) {
                     if (related.stream().noneMatch(entry -> entry.key().equals(movie.key()))) related.add(movie);
                 }
             }
             runOnUiThread(() -> {
-                if (isDestroyed() || related.isEmpty()) return;
+                if (isDestroyed()) return;
                 LinearLayout content = (LinearLayout) page.getChildAt(1);
-                new DetailSections(this).related(content, full, related);
+                if (filmPerson) {
+                    IosShelfUi ui = new IosShelfUi(this);
+                    LinearLayout works = ui.column();
+                    page.addView(works);
+                    int count = 0;
+                    for (Catalog.Item movie : related) {
+                        if (!isVideo(movie)) continue;
+                        CatalogResultRow.append(this, ui, works, movie, 2, () -> open(movie), null);
+                        count++;
+                    }
+                    if (count == 0) body(content, "Фильмов не нашлось");
+                } else if (!related.isEmpty()) new DetailSections(this).related(content, full, related);
             });
         });
     }
@@ -1289,6 +1389,7 @@ public final class MainActivity extends Activity {
     }
 
     void play(Catalog.Item item, List<Catalog.Item> children) {
+        artistPlayRequest++;
         chrome.setBook(null);
         if (isPlayable(item)) {
             Catalog.Item playable = library.playable(item);
@@ -1304,6 +1405,66 @@ public final class MainActivity extends Activity {
         }
     }
 
+    List<Catalog.Item> listeningHistory() { return library.heard(); }
+
+    void loadRelatedMusicians(Catalog.Item artist, java.util.function.Consumer<List<Catalog.Item>> ready) {
+        if (referenceCapture || getSystemService(ConnectivityManager.class).getActiveNetwork() == null) return;
+        network.execute(() -> {
+            List<Catalog.Item> entries = catalog.relatedMusicians(artist);
+            if (entries.size() >= 4) runOnUiThread(() -> {
+                if (!isDestroyed() && !switchingMode) ready.accept(entries);
+            });
+        });
+    }
+
+    void playArtistMix(Catalog.Item artist) {
+        if (playingContainer != null && playingContainer.key().equals(artist.key()) && media.current() != null) {
+            media.toggle();
+            return;
+        }
+        final int request = ++artistPlayRequest;
+        View origin = currentView;
+        List<Catalog.Item> offline = new ArrayList<>();
+        List<Catalog.Item> artistTracks = new ArrayList<>(catalog.bundledChildren(artist));
+        for (Catalog.Item item : catalog.local()) {
+            if (item.type.equals("track") && artist.title.equalsIgnoreCase(item.subtitle)) artistTracks.add(item);
+        }
+        for (Catalog.Item track : artistTracks) {
+            Catalog.Item source = library.playable(track);
+            if (source.media.startsWith("asset:///") || source.media.startsWith("file:")) offline.add(source);
+        }
+        if (!offline.isEmpty()) { playQueue(artist, offline, 0); return; }
+        for (Catalog.Item track : catalog.local()) {
+            if (track.type.equals("track") && track.media.startsWith("asset:///media/open/")) offline.add(track);
+        }
+        if (!offline.isEmpty()) Collections.rotate(offline, Math.floorMod(artist.id.hashCode(), offline.size()));
+        Runnable fallback = () -> {
+            if (isDestroyed() || switchingMode || request != artistPlayRequest || currentView != origin) return;
+            if (offline.isEmpty()) { message("Нет доступных записей"); return; }
+            message("Превью исполнителя недоступны. Играет офлайн-подборка");
+            playQueue(artist, offline, 0);
+        };
+        ConnectivityManager connectivity = getSystemService(ConnectivityManager.class);
+        NetworkCapabilities connection = connectivity == null ? null
+                : connectivity.getNetworkCapabilities(connectivity.getActiveNetwork());
+        if (connection == null) { fallback.run(); return; }
+        // Captive portals and queued provider calls must not leave an explicit Play action waiting.
+        origin.postDelayed(fallback, connection.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ? 8000 : 2000);
+        network.execute(() -> {
+            List<Catalog.Item> queue = new ArrayList<>();
+            for (Catalog.Item track : catalog.children(artist)) {
+                Catalog.Item source = library.playable(track);
+                if (!source.media.isEmpty()) queue.add(source);
+            }
+            runOnUiThread(() -> {
+                if (isDestroyed() || switchingMode || request != artistPlayRequest || currentView != origin) return;
+                origin.removeCallbacks(fallback);
+                if (queue.isEmpty()) fallback.run();
+                else playQueue(artist, queue, 0);
+            });
+        });
+    }
+
     void playChild(Catalog.Item parent, Catalog.Item child, List<Catalog.Item> children) {
         List<Catalog.Item> queue = playableItems(children);
         for (int i = 0; i < queue.size(); i++) {
@@ -1315,6 +1476,7 @@ public final class MainActivity extends Activity {
     }
 
     private void playQueue(Catalog.Item parent, List<Catalog.Item> queue, int index) {
+        artistPlayRequest++;
         chrome.setBook(null);
         Catalog.Item item = queue.get(index);
         if ((parent == null ? playingContainer == null : playingContainer != null
@@ -1412,7 +1574,16 @@ public final class MainActivity extends Activity {
         if (homeRoot instanceof HomeView) ((HomeView) homeRoot).updateStationMotion();
         TabState music = destinations[1];
         View musicRoot = music.stack.isEmpty() ? music.current : music.stack.peekLast();
-        if (musicRoot instanceof ServiceView) ((ServiceView) musicRoot).updatePlayback(item, playing);
+        boolean heardChanged = false;
+        if (playing && item != null && "track".equals(item.type) && !item.key().equals(lastHeard)) {
+            lastHeard = item.key();
+            heardChanged = library.recordHeard(item);
+        }
+        if (musicRoot instanceof ServiceView) {
+            ServiceView musicScreen = (ServiceView) musicRoot;
+            musicScreen.updatePlayback(item, playing);
+            if (heardChanged) musicScreen.refreshListeningHistory();
+        }
         if (item != null && playing && !media.isQueueStep() && !item.key().equals(lastRecordedPlayback)) {
             lastRecordedPlayback = item.key();
             if (playingContainer != null && "station".equals(playingContainer.type)) library.record(playingContainer);
@@ -1471,6 +1642,7 @@ public final class MainActivity extends Activity {
                         .setNegativeButton("Отмена", null)
                         .setPositiveButton("Очистить", (dialog, which) -> {
                             library.clearRecent();
+                            lastHeard = "";
                             homeDirty = true;
                             searchRecents.clear();
                             message("История очищена");
@@ -1529,7 +1701,8 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, -2);
         frame.bottomMargin = dp(6);
         card.setLayoutParams(frame);
-        card.addView(art(item, 10), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        View thumbnail = "book".equals(item.type) ? new BookFigure(this, art(item, 0)) : art(item, 10);
+        card.addView(thumbnail, new LinearLayout.LayoutParams(dp("book".equals(item.type) ? 32 : 48), dp(48)));
         LinearLayout text = column();
         LinearLayout.LayoutParams details = new LinearLayout.LayoutParams(0, -2, 1);
         details.leftMargin = dp(10);

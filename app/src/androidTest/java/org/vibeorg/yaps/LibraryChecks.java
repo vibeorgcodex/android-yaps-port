@@ -49,6 +49,7 @@ public final class LibraryChecks extends Instrumentation {
             Library library = new Library(context, catalog, namespace);
             check(library.recent().size() <= Library.RECENT_LIMIT, "initial recent cap");
             check(library.saved().size() == catalog.initialCollection().size(), "initial collection");
+            checkListeningHistory(library, context, catalog, namespace);
             checkHistory(library, context, catalog, namespace);
             checkCollection(library, context, catalog, namespace);
             checkDownloads(library, context, catalog, namespace);
@@ -88,6 +89,20 @@ public final class LibraryChecks extends Instrumentation {
             report.putString("stream", "\nFAIL " + scope + "\n" + android.util.Log.getStackTraceString(error));
         }
         finish(resultCode, report);
+    }
+
+    private static void checkListeningHistory(Library library, Context context, Catalog catalog, String namespace) {
+        Catalog.Item old = item("track-17", "track"), now = item("track-18", "track");
+        library.seedRecents(Arrays.asList(old, item("gb-2", "book")));
+        check(library.heard().size() == 1 && library.heard().get(0).id.equals(old.id), "inherits only music from old history");
+        check(library.recordHeard(now) && !library.recordHeard(now), "same track cannot duplicate a listening event");
+        check(!library.recordHeard(item("film-t1", "movie")), "films never become listened tracks");
+        for (int n = 0; n < Library.RECENT_LIMIT + 2; n++) library.record(item("other-book-" + n, "book"));
+        check(new Library(context, catalog, namespace).heard().size() == 2 && library.heard().get(0).id.equals(now.id),
+                "music history survives process restart and mixed history eviction");
+        check(library.recordHeard(old) && library.heard().get(0).id.equals(old.id), "replayed track rises to first position");
+        library.clearRecent();
+        check(library.heard().isEmpty(), "clearing history removes listened items");
     }
 
     private static void checkHistory(Library library, Context context, Catalog catalog, String namespace) {

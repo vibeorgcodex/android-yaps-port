@@ -1,5 +1,6 @@
 package org.vibeorg.yaps;
 
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,6 +28,7 @@ final class SeriesEpisodesView extends LinearLayout {
     private final ListView list;
     private final IntConsumer selection;
     private List<Catalog.Item> episodes;
+    private int selectedSeason;
 
     SeriesEpisodesView(MainActivity host, Catalog.Item parent, SortedMap<Integer,List<Catalog.Item>> source,
                        int selectedSeason, IntConsumer selection) {
@@ -50,7 +52,8 @@ final class SeriesEpisodesView extends LinearLayout {
         list = new ListView(host);
         list.setDivider(null);
         list.setVerticalScrollBarEnabled(false);
-        list.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(24));
+        list.setPadding(ui.dp(16), 0, ui.dp(16), host.chromeClearance() + ui.dp(16));
+        list.setClipToPadding(false);
         list.setOnItemClickListener((view, cell, index, id) -> host.playChild(parent, episodes.get(index), episodes));
         addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
         select(selectedSeason);
@@ -63,7 +66,19 @@ final class SeriesEpisodesView extends LinearLayout {
         return count + " " + form;
     }
 
+    void saveRoute(Bundle frame) {
+        frame.putInt("episodeSeason", selectedSeason);
+        frame.putInt("episodeFirst", list.getFirstVisiblePosition());
+        View first = list.getChildAt(0);
+        frame.putInt("episodeTop", first == null ? 0 : first.getTop());
+    }
+
+    void restoreList(Bundle frame) {
+        list.setSelectionFromTop(frame.getInt("episodeFirst"), frame.getInt("episodeTop"));
+    }
+
     private void select(int number) {
+        selectedSeason = number;
         episodes = seasons.get(number);
         selection.accept(number);
         filters.removeAllViews();

@@ -293,19 +293,19 @@ final class BookDetailView extends ScrollView {
     private void addShelf(String title, List<Catalog.Item> items) {
         if (items.isEmpty()) return;
         ui.heading(sections, title, null, 24, 12);
-        HorizontalScrollView shelf = ui.horizontalScroll();
-        LinearLayout row = ui.row();
-        row.setPadding(ui.dp(16), 0, ui.dp(8), ui.dp(8));
-        shelf.addView(row);
-        for (Catalog.Item item : items) {
-            int width = "book".equals(item.type) ? 106 : 159;
-            View figure = ui.artwork(item, width, 159);
-            figure.setContentDescription(item.title);
-            figure.setOnClickListener(v -> host.open(item));
-            LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(ui.dp(width), ui.dp(159));
-            box.rightMargin = ui.dp(8);
-            row.addView(figure, box);
-        }
+        HorizontalScrollView shelf = ui.rail(16, 8, (row, viewport) -> {
+            int whole = "book".equals(items.get(0).type) ? 3 : 2;
+            float width = IosContentLayout.shelfCard(viewport, whole, 8, 190);
+            for (Catalog.Item item : items) {
+                float height = "book".equals(item.type) ? width * 1.5f : width;
+                View figure = ui.artwork(item, Math.round(width), Math.round(height));
+                figure.setContentDescription(item.title);
+                figure.setOnClickListener(v -> host.open(item));
+                LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(ui.dp(width), ui.dp(height));
+                box.rightMargin = ui.dp(8);
+                row.addView(figure, box);
+            }
+        });
         sections.addView(shelf);
     }
 

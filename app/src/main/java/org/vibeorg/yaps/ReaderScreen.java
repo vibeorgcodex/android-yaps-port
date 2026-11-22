@@ -85,7 +85,7 @@ final class ReaderScreen {
     private LinearLayout toolbar;
     private LinearLayout bottomBar;
     private LinearLayout mini;
-    private View scrim;
+    private ChromeFade scrim;
     private View lowerScrim;
     private TextView title;
     private TextView author;
@@ -173,8 +173,7 @@ final class ReaderScreen {
 
         Uri wikiSource = Uri.parse(book.source);
         Uri source = isWikisourceArticle(wikiSource) ? wikiSource : Uri.parse(book.url);
-        scrim = new View(activity);
-        root.addView(scrim, new FrameLayout.LayoutParams(-1, dp(80), Gravity.TOP));
+        scrim = ChromeFade.header(root, scroll, dp(97));
         lowerScrim = new View(activity);
         root.addView(lowerScrim, new FrameLayout.LayoutParams(-1, dp(hasMusic ? 232 : 172), Gravity.BOTTOM));
         buildToolbar(source);
@@ -224,6 +223,7 @@ final class ReaderScreen {
             FrameLayout.LayoutParams slot = (FrameLayout.LayoutParams) toolbar.getLayoutParams();
             slot.topMargin = Math.max(dp(49), insets.getSystemWindowInsetTop());
             toolbar.setLayoutParams(slot);
+            scrim.height(chromeShown ? slot.height + slot.topMargin : 0);
             FrameLayout.LayoutParams footer = (FrameLayout.LayoutParams) bottomBar.getLayoutParams();
             footer.bottomMargin = Math.max(dp(32), bottom + dp(8));
             bottomBar.setLayoutParams(footer);
@@ -293,7 +293,7 @@ final class ReaderScreen {
         chapter.addView(kind);
         ImageView chevron = new ImageView(activity);
         IosAssets.apply(chevron, "iconChevronRight");
-        chevron.setColorFilter(0x80ffffff);
+        chevron.setColorFilter(IosShelfUi.SUBTITLE, android.graphics.PorterDuff.Mode.SRC_IN);
         chapter.addView(chevron, new LinearLayout.LayoutParams(dp(16), dp(16)));
         chapter.setMinimumHeight(dp(24));
         chapter.setOnClickListener(v -> move(0));
@@ -473,9 +473,8 @@ final class ReaderScreen {
         }
         if (chromeShown == show && toolbar.getVisibility() == (show ? View.VISIBLE : View.INVISIBLE)) return;
         chromeShown = show;
-        FrameLayout.LayoutParams top = (FrameLayout.LayoutParams) scrim.getLayoutParams();
-        top.height = dp(show ? 153 : 80);
-        scrim.setLayoutParams(top);
+        FrameLayout.LayoutParams bar = (FrameLayout.LayoutParams) toolbar.getLayoutParams();
+        scrim.height(show ? bar.height + bar.topMargin : 0);
         boolean animate = root.isLaidOut() && android.animation.ValueAnimator.areAnimatorsEnabled();
         for (View part : new View[]{toolbar, lowerScrim, bottomBar}) {
             part.animate().cancel();
@@ -769,15 +768,8 @@ final class ReaderScreen {
         remaining.setTextColor(night ? 0x80ffffff : 0x80292416);
         content.setTextColor(night ? 0xccffffff : INK);
         for (ImageButton button : icons) button.setColorFilter(button == miniPlay ? Color.WHITE : main);
-        scrim.setBackground(gradient(GradientDrawable.Orientation.TOP_BOTTOM, page));
-        lowerScrim.setBackground(gradient(GradientDrawable.Orientation.BOTTOM_TOP, page));
-    }
-
-    private GradientDrawable gradient(GradientDrawable.Orientation direction, int color) {
-        int[] colors = {color, color, color & 0x00ffffff};
-        GradientDrawable drawable = new GradientDrawable(direction, colors);
-        if (Build.VERSION.SDK_INT >= 29) drawable.setColors(colors, new float[]{0, .12981f, 1});
-        return drawable;
+        scrim.setBackground(ChromeFade.gradient(page, true));
+        lowerScrim.setBackground(ChromeFade.gradient(page, false));
     }
 
     private int scrollRange() {

@@ -2,7 +2,6 @@ package org.vibeorg.yaps;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -11,7 +10,6 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
-import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
@@ -21,7 +19,6 @@ import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -46,14 +43,6 @@ final class BottomChromeView extends FrameLayout {
     };
     private static final String[] LUMEN_PHRASES = {"Обсудить кино…", "Посоветовать музыку…", "Найти книгу…"};
     private static final String[] PHRASES = {"Послушать...", "Посмотреть...", "Почитать...", "Найти..."};
-    private static final float[] UNDERLAY_STOPS = {
-            0, .1123f, .2050f, .2812f, .3439f, .3960f, .4406f, .4807f,
-            .5193f, .5594f, .6040f, .6561f, .7188f, .7950f, .8877f, 1
-    };
-    private static final float[] UNDERLAY_SHARES = {
-            1, .9633f, .9200f, .8700f, .8133f, .7533f, .6878f, .6178f,
-            .5456f, .4711f, .3933f, .3156f, .2356f, .1567f, .0778f, 0
-    };
     private static final float[][] GLYPH_BOUNDS = {
             {7.468f, 0, 32.532f, 31.249f}, {3.75f, 3.75f, 32.5f, 32.5f},
             {11.25f, 5.625f, 28.75f, 28.75f}, {0, 7.5f, 28.75f, 32.5f}, {4, 4, 32, 32}
@@ -68,8 +57,8 @@ final class BottomChromeView extends FrameLayout {
     private final LinearLayout action;
     private final LinearLayout chromeColumn;
     private final TabRow tabs;
-    private final Underlay underlay;
-    private View backdrop;
+    private final ChromeFade underlay;
+    private final BackdropSource backdrop;
     private final DoubleSupplier progress;
     private final TabButton[] tabButtons = new TabButton[TITLES.length];
     private Catalog.Item playback;
@@ -82,8 +71,6 @@ final class BottomChromeView extends FrameLayout {
     private String[] phrases = PHRASES;
     private FrameLayout mini;
     private Catalog.Item peekItem;
-    private final ViewTreeObserver.OnScrollChangedListener onBackdropScroll = this::scheduleBackdrop;
-    private final ViewTreeObserver.OnGlobalLayoutListener onBackdropLayout = this::scheduleBackdrop;
     private final Runnable rotatePlaceholder = new Runnable() {
         @Override public void run() {
             if (!isAttachedToWindow() || getWindowVisibility() != VISIBLE || getVisibility() != VISIBLE) {
@@ -100,17 +87,18 @@ final class BottomChromeView extends FrameLayout {
         }
     };
 
-    BottomChromeView(MainActivity host, IntConsumer select, DoubleSupplier progress) {
+    BottomChromeView(MainActivity host, BackdropSource backdrop, IntConsumer select, DoubleSupplier progress) {
         super(host);
         this.host = host;
         this.progress = progress;
+        this.backdrop = backdrop;
         setId(R.id.bottom_chrome);
         setClipChildren(false);
         setClipToPadding(false);
 
-        underlay = new Underlay(host);
+        underlay = new ChromeFade(host, false);
         underlay.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        addView(underlay, new LayoutParams(-1, host.dp(140), Gravity.BOTTOM));
+        addView(underlay, new LayoutParams(-1, host.dp(BAR_HEIGHT + TAB_HEIGHT + GAP + ChromeFade.BOTTOM_TAIL_DP), Gravity.BOTTOM));
         chromeColumn = new LinearLayout(host);
         chromeColumn.setOrientation(LinearLayout.VERTICAL);
         chromeColumn.setLayoutDirection(LAYOUT_DIRECTION_LTR);
@@ -149,32 +137,13 @@ final class BottomChromeView extends FrameLayout {
         int bottom = Math.max(0, inset - host.dp(DROP));
         if (bottom != chromeColumn.getPaddingBottom()) {
             chromeColumn.setPadding(0, 0, 0, bottom);
-            underlay.invalidate();
+            ViewGroup.LayoutParams frame = underlay.getLayoutParams();
+            frame.height = bottom + host.dp(BAR_HEIGHT + TAB_HEIGHT + GAP + ChromeFade.BOTTOM_TAIL_DP);
+            underlay.setLayoutParams(frame);
         }
     }
 
-    void bindBackdrop(View content) {
-        backdrop = content;
-        scheduleBackdrop();
-    }
-
-    private void scheduleBackdrop() {
-        if (isShown() && !hasBackdropRequest) {
-            hasBackdropRequest = true;
-            postDelayed(captureOnce, 140);
-        }
-    }
-
-    private boolean hasBackdropRequest;
-    private final Runnable captureOnce = this::captureBackdrop;
-
-    private void captureBackdrop() {
-        hasBackdropRequest = false;
-        if (backdrop != null && isShown() && getWindowVisibility() == VISIBLE) {
-            underlay.capture(backdrop, action);
-            for (int i = 0; i < action.getChildCount(); i++) action.getChildAt(i).invalidate();
-        }
-    }
+    void followScroll(View route) { underlay.bind(route); }
 
     void setTab(int index) {
         for (int i = 0; i < tabButtons.length; i++) tabButtons[i].activate(i == index);
@@ -215,22 +184,11 @@ final class BottomChromeView extends FrameLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        ViewTreeObserver observer = getViewTreeObserver();
-        observer.addOnScrollChangedListener(onBackdropScroll);
-        observer.addOnGlobalLayoutListener(onBackdropLayout);
-        scheduleBackdrop();
         schedulePlaceholder();
     }
 
     @Override protected void onDetachedFromWindow() {
         removeCallbacks(rotatePlaceholder);
-        removeCallbacks(captureOnce);
-        hasBackdropRequest = false;
-        ViewTreeObserver observer = getViewTreeObserver();
-        if (observer.isAlive()) {
-            observer.removeOnScrollChangedListener(onBackdropScroll);
-            observer.removeOnGlobalLayoutListener(onBackdropLayout);
-        }
         super.onDetachedFromWindow();
     }
 
@@ -326,10 +284,7 @@ final class BottomChromeView extends FrameLayout {
     }
 
     private void bindFrost(View target, Glass glass) {
-        glass.backdrop = underlay;
-        glass.target = target;
-        target.setBackground(glass);
-        target.setClipToOutline(true);
+        backdrop.bind(target, glass);
     }
 
     private void addActionChild(View view, int width, int weight) {
@@ -589,7 +544,9 @@ final class BottomChromeView extends FrameLayout {
                 boolean tall = host.isVideo(peekItem) || "book".equals(peekItem.type);
                 int width = host.dp(tall ? 20 : 24);
                 int height = host.dp(tall ? 28 : 24);
-                peek.addView(host.art(peekItem, "artist".equals(peekItem.type) ? 12 : 3),
+                View image = "book".equals(peekItem.type) ? new BookFigure(host, host.art(peekItem, 0), 3)
+                        : host.art(peekItem, "artist".equals(peekItem.type) ? 12 : 3);
+                peek.addView(image,
                         new LayoutParams(width, height, Gravity.CENTER));
                 addView(peek, new LayoutParams(host.dp(40), host.dp(40)));
             } else tile.peeking = false;
@@ -676,116 +633,6 @@ final class BottomChromeView extends FrameLayout {
         }
     }
 
-    private static final class Underlay extends View {
-        private final Paint paint = new Paint();
-        private final Paint sampler = new Paint(Paint.FILTER_BITMAP_FLAG);
-        private final RectF display = new RectF();
-        private final int[] sourcePosition = new int[2];
-        private final int[] layerPosition = new int[2];
-        private final Rect fadeArea = new Rect();
-        private final RectF pillArea = new RectF();
-        private final int[] pillPosition = new int[2];
-        private Bitmap snapshot, frosted;
-        private int[] input, horizontal;
-        private int sampleTop, sampleHeight;
-        private final float pixelsPerSample;
-
-        Underlay(Context context) {
-            super(context);
-            pixelsPerSample = context.getResources().getDisplayMetrics().density * 5;
-        }
-        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-            if (h <= 0) return;
-            int[] colors = new int[UNDERLAY_SHARES.length];
-            for (int i = 0; i < colors.length; i++) colors[i] = Math.round(230 * UNDERLAY_SHARES[i]) << 24;
-            paint.setShader(new LinearGradient(0, h, 0, 0, colors, UNDERLAY_STOPS, Shader.TileMode.CLAMP));
-            display.set(0, 0, w, h);
-            snapshot = null;
-        }
-
-        void capture(View content, View action) {
-            if (getWidth() <= 0 || getHeight() <= 0 || !content.isAttachedToWindow()) return;
-            content.getLocationInWindow(sourcePosition);
-            getLocationInWindow(layerPosition);
-            action.getLocationInWindow(pillPosition);
-            // Capture the action bar and the fade below it with one traversal of the content tree.
-            sampleTop = Math.min(layerPosition[1], pillPosition[1]);
-            sampleHeight = getHeight() + layerPosition[1] - sampleTop;
-            int width = Math.max(1, Math.round(getWidth() / pixelsPerSample));
-            int height = Math.max(1, Math.round(sampleHeight / pixelsPerSample));
-            if (snapshot == null || snapshot.getWidth() != width || snapshot.getHeight() != height) {
-                snapshot = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                frosted = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                input = new int[width * height];
-                horizontal = new int[input.length];
-            }
-            fadeArea.set(0, Math.round((layerPosition[1] - sampleTop) * (float) height / sampleHeight),
-                    width, height);
-            snapshot.eraseColor(Color.BLACK);
-            Canvas canvas = new Canvas(snapshot);
-            canvas.scale((float) width / getWidth(), (float) height / sampleHeight);
-            canvas.translate(sourcePosition[0] - layerPosition[0], sourcePosition[1] - sampleTop);
-            try {
-                content.draw(canvas);
-            } catch (RuntimeException unsupportedLayer) {
-                snapshot = null;
-                return;
-            }
-            snapshot.getPixels(input, 0, width, 0, 0, width, height);
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int i = y * width + x;
-                    horizontal[i] = blurred(input, i, 1, x, width);
-                }
-            }
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int i = y * width + x;
-                    input[i] = Color.BLACK | blurred(horizontal, i, width, y, height);
-                }
-            }
-            frosted.setPixels(input, 0, width, 0, 0, width, height);
-            for (int y = fadeArea.top; y < height; y++) {
-                int alpha = Math.min(255, Math.round(255f * (y - fadeArea.top)
-                        / Math.max(1, fadeArea.height() - 1) * 1.6f));
-                for (int x = 0; x < width; x++) {
-                    int i = y * width + x;
-                    input[i] = (alpha << 24) | (input[i] & 0xffffff);
-                }
-            }
-            snapshot.setPixels(input, 0, width, 0, 0, width, height);
-            invalidate();
-        }
-
-        void drawPill(Canvas canvas, View target) {
-            if (frosted == null || snapshot == null || !target.isAttachedToWindow()) return;
-            target.getLocationInWindow(pillPosition);
-            float left = layerPosition[0] - pillPosition[0];
-            float top = sampleTop - pillPosition[1];
-            pillArea.set(left, top, left + getWidth(), top + sampleHeight);
-            canvas.drawBitmap(frosted, null, pillArea, sampler);
-        }
-
-        private static int blurred(int[] pixels, int index, int stride, int axis, int size) {
-            int red = 0;
-            int green = 0;
-            int blue = 0;
-            for (int offset = -2; offset <= 2; offset++) {
-                int clamped = Math.max(0, Math.min(size - 1, axis + offset)) - axis;
-                int value = pixels[index + stride * clamped];
-                red += Color.red(value);
-                green += Color.green(value);
-                blue += Color.blue(value);
-            }
-            return (red / 5 << 16) | (green / 5 << 8) | blue / 5;
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            if (snapshot != null) canvas.drawBitmap(snapshot, fadeArea, display, sampler);
-            canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
-        }
-    }
-
     static final class Glass extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
@@ -794,8 +641,11 @@ final class BottomChromeView extends FrameLayout {
         private float opacity;
         private float stroke;
         private final SharedPreferences settings;
-        private Underlay backdrop;
-        private View target;
+        BackdropSource backdrop;
+        View target;
+        int sourceX, sourceY;
+        View.OnAttachStateChangeListener attachment;
+        Integer customTint, customStroke;
         Glass(Context context, float radius, float opacity, float stroke) {
             settings = context instanceof MainActivity ? DeveloperMenuView.settings((MainActivity) context) : null;
             this.radius = radius;
@@ -805,16 +655,16 @@ final class BottomChromeView extends FrameLayout {
         }
         @Override public void draw(Canvas canvas) {
             rect.set(getBounds());
-            if (backdrop != null) backdrop.drawPill(canvas, target);
+            if (backdrop != null) backdrop.drawGlass(canvas, this);
             paint.setStyle(Paint.Style.FILL);
             int dim = settings == null ? 40 : settings.getInt("glassDim", 40);
-            paint.setColor(Math.round(255 * Math.min(80, Math.max(0, dim)) / 100f) << 24);
+            paint.setColor(customTint != null ? customTint : Math.round(255 * Math.min(80, Math.max(0, dim)) / 100f) << 24);
             canvas.drawRoundRect(rect, radius * density, radius * density, paint);
-            paint.setColor(0x1affffff);
+            paint.setColor(customTint != null ? Color.TRANSPARENT : 0x1affffff);
             canvas.drawRoundRect(rect, radius * density, radius * density, paint);
             float half = stroke * density / 2;
             rect.inset(half, half);
-            paint.setColor((Math.round(opacity * 255) << 24) | 0xffffff);
+            paint.setColor(customStroke != null ? customStroke : (Math.round(opacity * 255) << 24) | 0xffffff);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(stroke * density);
             canvas.drawRoundRect(rect, radius * density - half, radius * density - half, paint);

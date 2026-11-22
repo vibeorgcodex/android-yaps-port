@@ -36,6 +36,7 @@ final class MovieDetailView extends ScrollView {
     private boolean expanded;
     private Catalog.Item lastEpisode;
     private int preferredSeason;
+    private Bundle restoredEpisodeList;
 
     MovieDetailView(MainActivity host, Catalog catalog, Executor worker, Catalog.Item seed) {
         super(host);
@@ -69,6 +70,7 @@ final class MovieDetailView extends ScrollView {
                 render();
                 host.updateMovieActions(MovieDetailView.this);
                 post(() -> scrollTo(0, offset));
+                if (restoredEpisodeList != null && isAttachedToWindow()) restoreEpisodeList(restoredEpisodeList);
             });
         });
     }
@@ -137,6 +139,7 @@ final class MovieDetailView extends ScrollView {
         page.addView(EntityHeaderView.movie(host, facts.item, facts));
         LinearLayout content = ui.column();
         content.setPadding(ui.dp(16), 0, ui.dp(16), 0);
+        content.setClipToPadding(false);
         page.addView(content);
         if (!seasons.isEmpty()) episodes(content);
         preview(content);
@@ -224,6 +227,19 @@ final class MovieDetailView extends ScrollView {
         }
     }
 
+    void restoreEpisodeList(Bundle frame) {
+        if (seasons.isEmpty()) {
+            restoredEpisodeList = frame;
+            return;
+        }
+        restoredEpisodeList = null;
+        int season = frame.getInt("episodeSeason", selectedSeason);
+        SeriesEpisodesView destination = new SeriesEpisodesView(host, facts.item, seasons,
+                seasons.containsKey(season) ? season : selectedSeason, this::selectSeason);
+        host.push(destination);
+        destination.restoreList(frame);
+    }
+
     private void episodes(LinearLayout content) {
         sections.heading(content, "Сезоны и эпизоды", () ->
                 host.push(new SeriesEpisodesView(host, facts.item, seasons, selectedSeason, this::selectSeason)));
@@ -233,6 +249,8 @@ final class MovieDetailView extends ScrollView {
         content.addView(controls);
         HorizontalScrollView scroller = ui.horizontalScroll();
         scroller.setId(R.id.movie_episodes);
+        scroller.setClipToPadding(false);
+        scroller.setPadding(ui.dp(16), 0, ui.dp(16), 0);
         LinearLayout strip = ui.row();
         scroller.addView(strip);
         if (numbers.size() > 1) {
@@ -242,6 +260,7 @@ final class MovieDetailView extends ScrollView {
         } else controls.addView(ui.text("Сезон " + selectedSeason, 15, MainActivity.SUBTLE, true));
         LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, -2);
         frame.topMargin = ui.dp(12);
+        frame.leftMargin = frame.rightMargin = -ui.dp(16);
         content.addView(scroller, frame);
         episodeStrip(strip);
     }
@@ -259,7 +278,7 @@ final class MovieDetailView extends ScrollView {
     private void episodeStrip(LinearLayout strip) {
         strip.removeAllViews();
         List<Catalog.Item> episodes = seasons.get(selectedSeason);
-        int width = Math.max(144, Math.min(244, Math.round((viewportDp() - 32) * .55f)));
+        int width = Math.round(IosContentLayout.shelfCard(viewportDp(), 1, 8, 244));
         // The full season is available in the virtualized list. Keep the title carousel bounded.
         for (Catalog.Item episode : episodes.subList(0, Math.min(12, episodes.size()))) {
             LinearLayout.LayoutParams card = new LinearLayout.LayoutParams(ui.dp(width), -2);

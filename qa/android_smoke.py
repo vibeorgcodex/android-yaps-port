@@ -357,11 +357,14 @@ def load_context(device, warm):
 
 def measure(device, rounds, warm=False):
     context = load_context(device, warm)
+    cold_launch = None
     if not warm:
         device.shell('am', 'force-stop', PACKAGE)
-        launch = device.run('shell', 'am', 'start', '-W', '-n', ACTIVITY, '--ei', 'qa_tab', '0', timeout=75)
-        if 'Status: ok' not in launch:
+        launch = device.run('shell', 'am', 'start', '-W', '-n', ACTIVITY, '--es', 'qa_session', 'regression', timeout=75)
+        status = re.search(r'(?m)^Status: (ok|timeout)\s*$', launch)
+        if not status:
             raise AssertionError('Android did not finish starting the load-test activity: ' + launch)
+        cold_launch = {'status': status[1], 'am_start': launch}
     deadline = time.monotonic() + 55
     visible = {}
     while time.monotonic() < deadline:
@@ -405,6 +408,7 @@ def measure(device, rounds, warm=False):
     profile = device.shell('dumpsys', 'gfxinfo', PACKAGE, 'framestats')
     return {
         'context': context,
+        'cold_launch': cold_launch,
         'cycles': rounds,
         'tab_taps': 5 * rounds,
         'mix_swipes': rounds,

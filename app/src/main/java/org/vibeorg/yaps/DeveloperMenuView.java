@@ -118,12 +118,13 @@ final class DeveloperMenuView {
         TextView title = ui.text("Девменю", 20, INK, true);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         header.addView(closeButton(dialog::dismiss), new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)));
-        sheet.addView(header);
+        LinearLayout pinned = ui.column();
+        pinned.addView(header);
         LinearLayout segmented = segments();
         LinearLayout.LayoutParams tabsFrame = new LinearLayout.LayoutParams(-1, -2);
         tabsFrame.topMargin = ui.dp(12);
         tabsFrame.bottomMargin = ui.dp(12);
-        sheet.addView(segmented, tabsFrame);
+        pinned.addView(segmented, tabsFrame);
         scroll = new ScrollView(host);
         tabs = choices(segmented, TABS, selected -> {
             tab = selected;
@@ -132,7 +133,17 @@ final class DeveloperMenuView {
         });
 
         scroll.setVerticalScrollBarEnabled(false);
-        sheet.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        FrameLayout body = new FrameLayout(host);
+        sheet.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        scroll.setClipToPadding(false);
+        body.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        ChromeFade navigationShade = ChromeFade.header(body, scroll, 0);
+        body.addView(pinned, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        pinned.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            if (b - t == ob - ot) return;
+            navigationShade.height(b - t);
+            scroll.setPadding(0, b - t, 0, 0);
+        });
         content = ui.column();
         content.setPadding(0, 0, 0, ui.dp(24));
         scroll.addView(content);

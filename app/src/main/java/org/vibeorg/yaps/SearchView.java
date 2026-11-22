@@ -69,8 +69,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private final View back;
     private final FrameLayout compactPlayer;
     private final LinearLayout header;
-    private final GradientDrawable headerShade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xe0000000, 0x93000000, 0x2c000000});
+    private final ChromeFade headerShade;
     private final LinearLayout content;
     private final ScrollView scroll;
     private String settledTerm;
@@ -101,11 +100,11 @@ final class SearchView extends FrameLayout implements TextWatcher {
         setTag("Поиск");
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setBackgroundColor(Color.BLACK);
-        addBackdrop(backdrop);
+        BackdropSource results = new BackdropSource(host);
+        addView(results, new LayoutParams(-1, -1));
+        addBackdrop(results, backdrop);
 
         header = ui.column();
-        headerShade.setAlpha(0);
-        header.setBackground(headerShade);
         scroll = new ScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(true);
@@ -113,15 +112,9 @@ final class SearchView extends FrameLayout implements TextWatcher {
         scroll.setOverScrollMode(OVER_SCROLL_NEVER);
         content = ui.column();
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
-        addView(scroll, new LayoutParams(-1, -1));
+        results.addView(scroll, new LayoutParams(-1, -1));
+        headerShade = ChromeFade.header(this, scroll, ui.dp(56));
         addView(header, new LayoutParams(-1, -2, Gravity.TOP));
-        scroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> {
-            if (header.getChildCount() != 0) {
-                int alpha = Math.round(255 * Math.min(1f, (float) y / ui.dp(24)));
-                if (headerShade.getAlpha() != alpha) headerShade.setAlpha(alpha);
-            }
-        });
-
         bar = ui.row();
         bar.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(12));
         back = ui.icon("iconDropleft", "Назад", 60, 24, Color.WHITE, close);
@@ -168,10 +161,11 @@ final class SearchView extends FrameLayout implements TextWatcher {
         trailing.leftMargin = ui.dp(8);
         bar.addView(compactPlayer, trailing);
         addView(bar, new LayoutParams(-1, -2, Gravity.BOTTOM));
+        results.bindGlassIn(bar);
         compactPlayer.setVisibility(GONE);
     }
 
-    private void addBackdrop(View source) {
+    private void addBackdrop(BackdropSource results, View source) {
         if (source != null && source.getWidth() > 0 && source.getHeight() > 0) {
             int stride = Build.VERSION.SDK_INT >= 31 ? 2 : Math.max(1, ui.dp(8));
             int width = Math.max(1, source.getWidth() / stride);
@@ -189,11 +183,11 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 float radius = ui.dp(50);
                 background.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
             }
-            addView(background, new LayoutParams(-1, -1));
+            results.addView(background, new LayoutParams(-1, -1));
         }
         View dim = new View(host);
         dim.setBackgroundColor(0x99000000);
-        addView(dim, new LayoutParams(-1, -1));
+        results.addView(dim, new LayoutParams(-1, -1));
     }
 
     void focusQuery() {
@@ -308,7 +302,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
 
     private void draw() {
         header.removeAllViews();
-        headerShade.setAlpha(0);
+        headerShade.setVisibility(GONE);
         scroll.setPadding(0, 0, 0, 0);
         content.removeAllViews();
         content.setGravity(Gravity.TOP);
@@ -352,6 +346,8 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 draw();
             }), new LinearLayout.LayoutParams(-1, ui.dp(56)));
         }
+        headerShade.setVisibility(VISIBLE);
+        headerShade.height(ui.dp(56 * header.getChildCount()));
         scroll.setPadding(0, ui.dp(56 * header.getChildCount()), 0, 0);
         List<Catalog.Item> visible = new ArrayList<>();
         for (Catalog.Item item : section) {
@@ -388,7 +384,6 @@ final class SearchView extends FrameLayout implements TextWatcher {
 
     private void drawCarousels() {
         content.setGravity(Gravity.TOP);
-        int width = carouselWidth();
         if (matches.isEmpty()) {
             for (int group = 1; group <= 3; group++) {
                 View title = new View(host);
@@ -396,23 +391,27 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 LinearLayout.LayoutParams titleFrame = new LinearLayout.LayoutParams(ui.dp(96), ui.dp(16));
                 titleFrame.setMargins(ui.dp(16), ui.dp(14), 0, ui.dp(18));
                 content.addView(title, titleFrame);
-                LinearLayout row = carouselRow();
-                int height = group == 1 ? width : Math.round(width * 1.5f);
-                for (int j = 0; j < 5; j++) {
-                    LinearLayout card = ui.column();
-                    View cover = new View(host);
-                    cover.setBackground(ui.capsule(0x16ffffff, 8));
-                    card.addView(cover, new LinearLayout.LayoutParams(-1, ui.dp(height)));
-                    for (float share : new float[]{.8f, .55f}) {
-                        View bar = new View(host);
-                        bar.setBackground(ui.capsule(0x16ffffff, 4));
-                        LinearLayout.LayoutParams barFrame = new LinearLayout.LayoutParams(
-                                ui.dp(width * share), ui.dp(12));
-                        barFrame.topMargin = ui.dp(4);
-                        card.addView(bar, barFrame);
+                boolean square = group == 1;
+                addSmallRail((row, viewport) -> {
+                    float width = IosContentLayout.shelfCard(viewport, 4, 8, 120);
+                    float height = square ? width : width * 1.5f;
+                    int placeholders = Math.round((viewport - 16 - IosContentLayout.PEEK) / (width + 8)) + 1;
+                    for (int j = 0; j < placeholders; j++) {
+                        LinearLayout card = ui.column();
+                        View cover = new View(host);
+                        cover.setBackground(ui.capsule(0x16ffffff, 8));
+                        card.addView(cover, new LinearLayout.LayoutParams(-1, ui.dp(height)));
+                        for (float share : new float[]{.8f, .55f}) {
+                            View bar = new View(host);
+                            bar.setBackground(ui.capsule(0x16ffffff, 4));
+                            LinearLayout.LayoutParams barFrame = new LinearLayout.LayoutParams(
+                                    ui.dp(width * share), ui.dp(12));
+                            barFrame.topMargin = ui.dp(4);
+                            card.addView(bar, barFrame);
+                        }
+                        addCarouselTile(row, card, width);
                     }
-                    addCarouselTile(row, card, width);
-                }
+                });
             }
             return;
         }
@@ -432,38 +431,27 @@ final class SearchView extends FrameLayout implements TextWatcher {
         }
     }
 
-    private int carouselWidth() {
-        float window = getWidth() > 0 ? getWidth() / getResources().getDisplayMetrics().density
-                : getResources().getConfiguration().screenWidthDp;
-        // Four 86-point cards on the reference 402-point screen, with a 10-point leading edge of the fifth.
-        return Math.max(1, Math.round((window - 58) / 4));
+    private void addSmallRail(BiConsumer<LinearLayout, Float> fill) {
+        HorizontalScrollView rail = ui.rail(16, 4, fill);
+        content.addView(rail, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    private LinearLayout carouselRow() {
-        HorizontalScrollView strip = ui.horizontalScroll();
-        LinearLayout row = ui.row();
-        row.setGravity(Gravity.TOP);
-        row.setPadding(ui.dp(16), 0, ui.dp(8), ui.dp(4));
-        strip.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
-        content.addView(strip, new LinearLayout.LayoutParams(-1, -2));
-        return row;
-    }
-
-    private void addCarouselTile(LinearLayout row, View child, int width) {
+    private void addCarouselTile(LinearLayout row, View child, float width) {
         LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(ui.dp(width), -2);
         frame.rightMargin = ui.dp(8);
         row.addView(child, frame);
     }
 
     private void addCarousel(List<Catalog.Item> items, boolean remember) {
-        int width = carouselWidth();
-        LinearLayout row = carouselRow();
-        for (int i = 0; i < Math.min(RESULT_LIMIT, items.size()); i++) {
-            Catalog.Item item = items.get(i);
-            View tile = card(item, items, remember);
-            tile.setMinimumHeight(ui.dp(width * (IosShelfUi.poster(item) ? 1.5f : 1f) + 54));
-            addCarouselTile(row, tile, width);
-        }
+        addSmallRail((row, viewport) -> {
+            float width = IosContentLayout.shelfCard(viewport, 4, 8, 120);
+            for (int i = 0; i < Math.min(RESULT_LIMIT, items.size()); i++) {
+                Catalog.Item item = items.get(i);
+                View tile = card(item, items, remember);
+                tile.setMinimumHeight(ui.dp(width * (IosShelfUi.poster(item) ? 1.5f : 1f) + 54));
+                addCarouselTile(row, tile, width);
+            }
+        });
     }
 
     private void updateBar() {
@@ -592,21 +580,18 @@ final class SearchView extends FrameLayout implements TextWatcher {
             attribution.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(12));
             content.addView(attribution, new LinearLayout.LayoutParams(-1, -2));
         }
-        HorizontalScrollView strip = ui.horizontalScroll();
+        HorizontalScrollView strip = discoveryRail(items);
         strip.setTag(domain);
-        LinearLayout row = ui.row();
-        row.setGravity(Gravity.TOP);
-        row.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(8));
-        float window = getResources().getConfiguration().screenWidthDp;
-        int width = domain == 1 ? Math.round(IosContentLayout.mediumMusicCard(window))
-                : Math.max(68, Math.round(domain == 2 ? (window - 106) / 2f : (window - 56f) / 2f));
-        for (Catalog.Item item : items) {
-            LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(ui.dp(width), -2);
-            box.rightMargin = ui.dp(8);
-            row.addView(card(item, items, true, MusicCardView.Size.MEDIUM), box);
-        }
-        strip.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
         content.addView(strip, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    HorizontalScrollView discoveryRail(List<Catalog.Item> items) {
+        return ui.rail(16, 8, (row, viewport) -> {
+            float width = IosContentLayout.mediumMusicCard(viewport);
+            for (Catalog.Item item : items) {
+                addCarouselTile(row, card(item, items, true, MusicCardView.Size.MEDIUM), width);
+            }
+        });
     }
 
     private void addGrid(List<Catalog.Item> items, boolean remember, boolean clearTile) {
@@ -721,58 +706,9 @@ final class SearchView extends FrameLayout implements TextWatcher {
 
     private void addResultRow(Catalog.Item item, List<Catalog.Item> context, boolean remember) {
         content.setGravity(Gravity.TOP);
-        LinearLayout result = ui.row();
-        result.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
-        boolean music = domain(item) == 1;
-        int width = music ? 80 : 76;
-        boolean tall = !music && (IosShelfUi.poster(item)
-                || ("person".equals(item.type) && !IosShelfUi.circular(item)));
-        int height = tall ? 114 : width;
-        FrameLayout artwork = new FrameLayout(host);
-        artwork.addView(ui.artwork(item, width, height), new LayoutParams(-1, -1));
-        if ("track".equals(item.type)) {
-            View button = ui.icon("iconPlay", "Слушать " + item.title, 32, 16, Color.WHITE,
-                    () -> play(item, context, remember));
-            button.setBackground(ui.glass());
-            LayoutParams pin = new LayoutParams(ui.dp(32), ui.dp(32), Gravity.BOTTOM | Gravity.LEFT);
-            pin.setMargins(ui.dp(4), 0, 0, ui.dp(4));
-            artwork.addView(button, pin);
-        }
-        result.addView(artwork, new LinearLayout.LayoutParams(ui.dp(width), ui.dp(height)));
-        LinearLayout captions = ui.column();
-        TextView title = ui.text(item.title, music ? 15 : 18, Color.WHITE, !music);
-        ui.lines(title, 2);
-        captions.addView(title);
-        TextView detail = ui.text(item.subtitle, 13, IosShelfUi.SUBTITLE, false);
-        ui.lines(detail, 2);
-        captions.addView(detail);
-        LinearLayout.LayoutParams captionsBox = new LinearLayout.LayoutParams(0, -2, 1);
-        captionsBox.leftMargin = ui.dp(12);
-        result.addView(captions, captionsBox);
-        if ("movie".equals(item.type) || "series".equals(item.type) || "book".equals(item.type)
-                || "audiobook".equals(item.type) || music) {
-            FrameLayout action = ui.icon(saveGlyph(item), "Сохранить " + item.title, 40, 20,
-                    host.isSaved(item) ? 0xffa332ff : IosShelfUi.SUBTITLE, null);
-            action.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-            action.setOnClickListener(v -> {
-                boolean saved = host.toggleSaved(item);
-                ImageView image = (ImageView) action.getChildAt(0);
-                IosAssets.apply(image, saveGlyph(item));
-                image.setColorFilter(saved ? 0xffa332ff : IosShelfUi.SUBTITLE);
-            });
-            result.addView(action);
-        }
-        result.setOnClickListener(v -> {
-            if ("track".equals(item.type)) play(item, context, remember);
-            else open(item, context, remember);
-        });
-        content.addView(result);
-        ui.divider(content, 16, 16);
-    }
-
-    private String saveGlyph(Catalog.Item item) {
-        if (domain(item) == 2) return host.isSaved(item) ? "iconBookmarkFilled" : "iconBookmark";
-        return host.isSaved(item) ? "iconLiked" : "iconLike";
+        Runnable playTrack = () -> play(item, context, remember);
+        CatalogResultRow.append(host, ui, content, item, domain(item),
+                "track".equals(item.type) ? playTrack : () -> open(item, context, remember), playTrack);
     }
 
     private void open(Catalog.Item item, List<Catalog.Item> context, boolean remember) {

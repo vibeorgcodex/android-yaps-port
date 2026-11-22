@@ -1,0 +1,164 @@
+package org.vibeorg.yaps;
+
+import android.animation.ValueAnimator;
+import android.app.Instrumentation;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+
+/** Taps the actual mix controls in the isolated QA profile and observes their compositor alpha. */
+final class HomeFeedbackChecks {
+    static String run(Instrumentation runner, MainActivity host) {
+        Catalog catalog = new Catalog(host);
+        List<Catalog.Item> local = catalog.local();
+        int albums = 0;
+        for (Catalog.Item item : HomeFixture.mix(local, local)) {
+            if ("album".equals(item.type)) {
+                checkAlbum(host, item);
+                albums++;
+            }
+        }
+        // Check every bundled seed even when the randomized current deck contains fewer albums.
+        for (Catalog.Item item : local) {
+            if ("album".equals(item.type)) checkAlbum(host, item);
+        }
+
+        runner.runOnMainSync(() -> host.showTab(0));
+        View button = availableReaction(runner, host);
+        ViewGroup pair = (ViewGroup) button.getParent();
+        View root = host.getWindow().getDecorView();
+        awaitDraws(runner, root);
+        List<Float> sampled = new ArrayList<>();
+        ViewTreeObserver.OnDrawListener sample = () -> {
+            if (pair.isAttachedToWindow()) sampled.add(pair.getAlpha());
+        };
+        String message = onUi(runner, () -> {
+            if (!(button.getBackground() instanceof BottomChromeView.Glass)) {
+                throw new AssertionError("Positive reaction has no backdrop material");
+            }
+            root.getViewTreeObserver().addOnDrawListener(sample);
+            if (!button.performClick() || pair.animate().getDuration() != PromoFeedbackCopy.FADE_MS) {
+                throw new AssertionError("Actual reaction did not schedule its 800 ms fade");
+            }
+            TextView receipt = host.findViewById(R.id.promo_receipt);
+            if (receipt == null || receipt.length() == 0 || !(receipt.getBackground() instanceof BottomChromeView.Glass)) {
+                throw new AssertionError("Missing informative glass toast");
+            }
+            return receipt.getText().toString();
+        });
+        await(() -> onUi(runner, () -> pair.getParent() == null), "Completed reaction did not leave the page");
+        runner.runOnMainSync(() -> root.getViewTreeObserver().removeOnDrawListener(sample));
+        boolean partial = sampled.stream().anyMatch(a -> a > 0f && a < 1f);
+        if (ValueAnimator.areAnimatorsEnabled() && !partial) {
+            throw new AssertionError("No intermediate reaction alpha on an animation-enabled device: " + sampled);
+        }
+        View pager = onUi(runner, () -> host.findViewById(R.id.promo_pager));
+        onUi(runner, () -> pager.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+        View next = availableReaction(runner, host);
+        ViewGroup nextPair = (ViewGroup) next.getParent();
+        View dismiss = nextPair.getChildAt(0);
+        String old = onUi(runner, () -> String.valueOf(host.findViewById(R.id.promo_center_art).getContentDescription()));
+        String disliked = onUi(runner, () -> {
+            if (!(dismiss.getBackground() instanceof BottomChromeView.Glass) || !dismiss.performClick()) {
+                throw new AssertionError("Negative reaction has no clickable backdrop");
+            }
+            return ((TextView) host.findViewById(R.id.promo_receipt)).getText().toString();
+        });
+        if (disliked.equals(message)) throw new AssertionError("Dislike displayed a positive receipt");
+        await(() -> onUi(runner, () -> !old.contentEquals(host.findViewById(R.id.promo_center_art).getContentDescription())),
+                "Negative reaction did not advance to the next work");
+        boolean foundAlbum = false;
+        for (int n = 0; n < 12 && !foundAlbum; n++) {
+            foundAlbum = onUi(runner, () -> {
+                ImageView avatar = host.findViewById(R.id.promo_album_artist);
+                View badge = host.findViewById(R.id.promo_album_badge);
+                return avatar != null && avatar.isShown() && avatar.getDrawable() != null
+                        && badge != null && badge.isShown() && badge.getBackground() instanceof BottomChromeView.Glass;
+            });
+            if (!foundAlbum) {
+                onUi(runner, () -> pager.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+                SystemClock.sleep(420);
+            }
+        }
+        if (!foundAlbum) throw new AssertionError("Live mix album is missing its artist portrait or frosted badge");
+        return "Decoded album sleeves and portraits, verified visible artist avatar and frosted album badge, " + albums + " mix albums; actual receipts «" + message
+                + "» and «" + disliked + "», 800 ms fade, frames sampled " + sampled.size() + ", intermediate alpha " + partial;
+    }
+
+    private static void awaitDraws(Instrumentation runner, View root) {
+        CountDownLatch frames = new CountDownLatch(3);
+        ViewTreeObserver.OnDrawListener count = () -> {
+            frames.countDown();
+            if (frames.getCount() > 0) root.postInvalidateOnAnimation();
+        };
+        runner.runOnMainSync(() -> {
+            root.getViewTreeObserver().addOnDrawListener(count);
+            root.postInvalidateOnAnimation();
+        });
+        try {
+            if (!frames.await(20, TimeUnit.SECONDS)) throw new AssertionError("Mix was not drawn before tap");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(interrupted);
+        } finally {
+            runner.runOnMainSync(() -> root.getViewTreeObserver().removeOnDrawListener(count));
+        }
+    }
+
+    private static void checkAlbum(MainActivity host, Catalog.Item item) {
+        Catalog.Item artist = new Catalog.Item("dz-" + item.relatedId, "artist", item.subtitle, "", "", "", "", "");
+        if (item.relatedId.isEmpty() || IosAssets.image(host, IosAssets.artworkKey(artist), 48) == null
+                || IosAssets.image(host, IosAssets.artworkKey(item), 96) == null) {
+            throw new AssertionError("Missing album sleeve or artist portrait: " + item.id + " " + item.relatedId);
+        }
+    }
+
+    private static View availableReaction(Instrumentation runner, MainActivity host) {
+        for (int i = 0; i < 30; i++) {
+            View button = onUi(runner, () -> {
+                View candidate = host.findViewById(R.id.promo_save_reaction);
+                return candidate != null && candidate.isEnabled() && candidate.isShown() ? candidate : null;
+            });
+            if (button != null) return button;
+            View pager = onUi(runner, () -> host.findViewById(R.id.promo_pager));
+            if (pager != null) {
+                onUi(runner, () -> pager.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+            }
+            SystemClock.sleep(240);
+        }
+        throw new AssertionError("No mix reaction could be selected");
+    }
+
+    private static <T> T onUi(Instrumentation runner, Supplier<T> supplier) {
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        runner.runOnMainSync(() -> {
+            try { result.set(supplier.get()); }
+            catch (Throwable e) { error.set(e); }
+        });
+        if (error.get() != null) throw new AssertionError("Home interaction failed", error.get());
+        return result.get();
+    }
+
+    private static void await(Supplier<Boolean> condition, String failure) {
+        long end = SystemClock.uptimeMillis() + 12000;
+        do {
+            if (condition.get()) return;
+            SystemClock.sleep(50);
+        } while (SystemClock.uptimeMillis() < end);
+        throw new AssertionError(failure);
+    }
+
+    private HomeFeedbackChecks() {}
+}

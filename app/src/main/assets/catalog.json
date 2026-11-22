@@ -393,6 +393,7 @@
     {
       "id": "dz-420206277",
       "type": "album",
+      "relatedId": "1868",
       "title": "Relationship of Command",
       "subtitle": "At the Drive-In",
       "image": "https://cdn-images.dzcdn.net/images/cover/b0892516361122a4a153e96f78681b4c/500x500-000000-80-0-0.jpg",
@@ -401,6 +402,7 @@
     {
       "id": "dz-230048",
       "type": "album",
+      "relatedId": "1211",
       "title": "Frances the Mute",
       "subtitle": "The Mars Volta",
       "image": "https://cdn-images.dzcdn.net/images/cover/726d2777243de725313e5392fcb6f097/500x500-000000-80-0-0.jpg",
@@ -409,6 +411,7 @@
     {
       "id": "dz-597350882",
       "type": "album",
+      "relatedId": "1462230",
       "title": "BRAT",
       "subtitle": "Charli xcx",
       "image": "https://cdn-images.dzcdn.net/images/cover/de9e79511cda59914de9add50946e43c/500x500-000000-80-0-0.jpg",
@@ -417,6 +420,7 @@
     {
       "id": "dz-14880659",
       "type": "album",
+      "relatedId": "399",
       "title": "In Rainbows",
       "subtitle": "Radiohead",
       "image": "https://cdn-images.dzcdn.net/images/cover/a175af9b7d329bc678cb4d26fc13d6de/500x500-000000-80-0-0.jpg",
@@ -425,6 +429,7 @@
     {
       "id": "dz-2795271",
       "type": "album",
+      "relatedId": "1098",
       "title": "Music Has The Right To Children",
       "subtitle": "Boards of Canada",
       "image": "https://cdn-images.dzcdn.net/images/cover/c3c2e2a739ed501d01791b16a3fd9ad3/500x500-000000-80-0-0.jpg",
@@ -433,6 +438,7 @@
     {
       "id": "dz-1261474",
       "type": "album",
+      "relatedId": "1297",
       "title": "The Queen Is Dead",
       "subtitle": "The Smiths",
       "image": "https://cdn-images.dzcdn.net/images/cover/7ca9c4c9988765720bf3b722e101d2c3/500x500-000000-80-0-0.jpg",
@@ -864,17 +870,20 @@
     {
       "id": "local-shelf-dragons",
       "type": "book",
-      "title": "Не время для драконов"
+      "title": "Не время для драконов",
+      "subtitle": "Сергей Лукьяненко, Ник Перумов"
     },
     {
       "id": "local-shelf-ninth",
       "type": "book",
-      "title": "Девятый"
+      "title": "Девятый",
+      "subtitle": "Сергей Лукьяненко"
     },
     {
       "id": "local-shelf-atomic",
       "type": "book",
-      "title": "Atomic Heart"
+      "title": "Atomic Heart",
+      "subtitle": "Харальд Хорф"
     },
     {
       "id": "local-shelf-fortuna",

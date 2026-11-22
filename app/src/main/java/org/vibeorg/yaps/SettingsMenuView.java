@@ -88,12 +88,12 @@ final class SettingsMenuView {
     }
 
     private static View page(MainActivity host, IosShelfUi ui, String name, Runnable back, View body) {
-        LinearLayout page = ui.column();
+        FrameLayout page = new FrameLayout(host);
         page.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         page.setTag(name);
+        page.setId(R.id.settings_page);
         page.setBackgroundColor(Color.BLACK);
         FrameLayout nav = new FrameLayout(host);
-        page.addView(nav, new LinearLayout.LayoutParams(-1, ui.dp(56)));
         nav.addView(ui.headline(name, 20, Color.WHITE),
                 new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         FrameLayout.LayoutParams frame = new FrameLayout.LayoutParams(ui.dp(40), ui.dp(40),
@@ -101,10 +101,16 @@ final class SettingsMenuView {
         frame.leftMargin = ui.dp(16);
         nav.addView(ui.backButton(back), frame);
         ScrollView scroll = new ScrollView(host);
-        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        scroll.setClipToPadding(false);
+        BackdropSource surface = new BackdropSource(host);
+        surface.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        page.addView(surface, new FrameLayout.LayoutParams(-1, -1));
+        surface.bindGlassIn(nav);
+        ChromeFade.header(page, scroll, ui.dp(56));
+        page.addView(nav, new FrameLayout.LayoutParams(-1, ui.dp(56), Gravity.TOP));
         LinearLayout content = ui.column();
         scroll.addView(content);
-        content.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(24));
+        content.setPadding(ui.dp(16), ui.dp(56 + 12), ui.dp(16), ui.dp(24));
         content.addView(body);
         return page;
     }

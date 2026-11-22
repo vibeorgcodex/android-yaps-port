@@ -1,0 +1,8 @@
+Catalog JVM assertions passed: 11
+Cinema provider fallback, identity and repeatability assertions passed: 112
+Print and audiobook matching JVM assertions passed: 6
+Kinopoisk document parser JVM assertions passed: 7
+Search history JVM assertions passed: 5
+Search mosaic, carousel widths and open playlist geometry passed at 9 viewports (54 assertions)
+Catalog seed integrity passed: 130 items, 49 collection entries, 8 recents, 20 child lists
+Discovery integrity passed: 10 films, 10 full texts (155–6840 words), 10 tracks

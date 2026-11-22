@@ -14,7 +14,7 @@ from pathlib import Path
 from android_smoke import Device, PACKAGE, PROFILES, measure
 
 RUNNER = PACKAGE + '.test/' + PACKAGE + '.LibraryChecks'
-SCOPES = ('demo', 'details', 'components', 'library', 'playback', 'import-ui', 'public-votes', 'load')
+SCOPES = ('demo', 'details', 'components', 'design', 'material', 'music-feed', 'library', 'playback', 'import-ui', 'public-votes', 'load')
 
 
 def digest(path):
@@ -51,7 +51,8 @@ def run_scope(device, scope, output, dimensions):
         raise RuntimeError(f'{scope} failed, see {output.name}')
     row = {'transcript': output.name}
     viewport = re.search(r'viewport_dp=(\d+)x(\d+)', transcript)
-    if scope in ('details', 'components', 'demo-enable', 'demo-return', 'import-ui', 'public-votes'):
+    if scope in ('details', 'components', 'design', 'material', 'music-feed',
+                 'demo-enable', 'demo-return', 'import-ui', 'public-votes'):
         if not viewport:
             raise RuntimeError(f'{scope} measurement is missing')
         w, h = map(int, viewport.groups())
@@ -161,7 +162,7 @@ def main():
                 w, h, density = select(profile)
                 dim = (round(w * 160 / density), round(h * 160 / density))
                 for suite in args.suites:
-                    if profile_index and (suite in ('library', 'playback', 'import-ui') or suite == 'demo' and not args.repeat_demo):
+                    if profile_index and (suite in ('library', 'playback', 'import-ui', 'design', 'material', 'music-feed') or suite == 'demo' and not args.repeat_demo):
                         continue
                     name = profile + '-' + suite
                     if suite == 'media-frames':

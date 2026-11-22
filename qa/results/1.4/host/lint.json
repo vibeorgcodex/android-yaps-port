@@ -1,0 +1,19 @@
+{
+  "variant": "debug",
+  "status": "passed",
+  "errors": 0,
+  "warnings": 60,
+  "by_id": {
+    "ClickableViewAccessibility": 13,
+    "DrawAllocation": 4,
+    "IconLauncherShape": 1,
+    "InlinedApi": 1,
+    "RtlHardcoded": 13,
+    "SetJavaScriptEnabled": 1,
+    "SetTextI18n": 5,
+    "UnusedAttribute": 1,
+    "UnusedResources": 1,
+    "UseRequiresApi": 2,
+    "ViewConstructor": 18
+  }
+}

@@ -1,0 +1,236 @@
+package org.vibeorg.yaps;
+
+import android.app.Instrumentation;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.PixelCopy;
+import android.view.View;
+import android.view.MotionEvent;
+import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+
+final class MusicFeedChecks {
+    private final MainActivity host;
+    private final Instrumentation runner;
+    private final List<String> checks;
+
+    MusicFeedChecks(MainActivity host, Instrumentation runner, List<String> checks) {
+        this.host = host;
+        this.runner = runner;
+        this.checks = checks;
+    }
+
+    void run() {
+        main(() -> { host.showTab(1); return null; });
+        View selector = awaitView(v -> v instanceof TextView && "Для вас".contentEquals(((TextView) v).getText()));
+        click(selector);
+        MusicMicroShader shader = (MusicMicroShader) awaitView(v -> v instanceof MusicMicroShader && v.getWidth() > 0);
+        RelatedLayout block = main(() -> new RelatedLayout(shader));
+        check(block.count == 4, "four artist recommendations");
+        check(block.itemCount >= 5, "artist row contains more than one viewport");
+        check(Math.abs(block.peek - host.dp(24)) <= 3, "24 dp of next related item visible: " + block.peek + "px");
+        main(() -> { shader.requestRectangleOnScreen(new Rect(0, 0, shader.getWidth(), shader.getHeight()), true); return null; });
+        SystemClock.sleep(400);
+        Rect glowBounds = main(() -> { Rect r = new Rect(); shader.getGlobalVisibleRect(r); return r; });
+        check(glowBounds.width() >= shader.getWidth()-1 && glowBounds.height() >= shader.getHeight()-1,
+                "full animated artist shader fits " + glowBounds.width() + "x" + glowBounds.height() + "px");
+        int[] first = null;
+        double changed = 0;
+        int visiblePixels = 0, peakAlpha = 0;
+        for (int n = 0; n < 18; n++) {
+            int[] image = main(() -> pixels(shader));
+            int bright = 0;
+            for (int value : image) {
+                peakAlpha = Math.max(peakAlpha, Color.alpha(value));
+                if (Color.alpha(value) > 15) bright++;
+            }
+            if (bright > image.length / 12) {
+                visiblePixels = bright;
+                checkTransparentCorners(image);
+                if (first == null) first = image;
+                else {
+                    int delta = 0;
+                    for (int i = 0; i < first.length; i++) if (Math.abs(Color.alpha(image[i]) - Color.alpha(first[i])) > 4) delta++;
+                    changed = (double) delta / image.length;
+                    if (changed > .02) break;
+                }
+            }
+            SystemClock.sleep(125);
+        }
+        check(visiblePixels > 0 && changed > .02, "actual shader view has transparent corners and changing alpha " + changed + " peak=" + peakAlpha
+                + " bright=" + visiblePixels + " scale=" + android.animation.ValueAnimator.areAnimatorsEnabled()
+                + " visible=" + main(() -> { Rect r = new Rect(); return shader.getGlobalVisibleRect(r) + " " + r; }));
+        int[] previous = windowPixels(shader);
+        double motion = 0;
+        for (int n = 0; n < 6 && motion < .01; n++) {
+            SystemClock.sleep(220);
+            int[] next = windowPixels(shader);
+            int moving = 0;
+            for (int i = 0; i < previous.length; i++) {
+                if (Math.abs(Color.green(previous[i]) - Color.green(next[i])) > 3) moving++;
+            }
+            motion = (double) moving / previous.length;
+        }
+        check(motion >= .01, "composited artist glow changes across window frames: " + motion);
+        View play = awaitView(v -> label(v).startsWith("Слушать похожее на "));
+        String name = main(() -> label(play).substring("Слушать похожее на ".length()));
+        tap(play);
+        await("Play starts the artist mix while its card is still displayed", () -> host.chromeMusicPlaying() && shader.isAttachedToWindow());
+        String track = main(() -> host.chromeMusic().title);
+        await("recent history updates to " + track, () -> !host.listeningHistory().isEmpty()
+                && host.chromeMusic().key().equals(host.listeningHistory().get(0).key()));
+        View pause = awaitView(v -> label(v).startsWith("Приостановить подборку "));
+        tap(pause);
+        await("Pause preserves the mix and its history", () -> !host.chromeMusicPlaying() && shader.isAttachedToWindow());
+        String current = main(() -> host.listeningHistory().get(0).key());
+        main(() -> {
+            Library reopened = new Library(host, new Catalog(host), new AppSession(host, false, true).name("library"));
+            if (!current.equals(reopened.heard().get(0).key())) throw new AssertionError("history was not persisted");
+            return null;
+        });
+        check(true, "recent track persists after reopening the library");
+        View artistName = awaitView(v -> v instanceof MusicHeadline && name.equals(label(v)));
+        tap(artistName);
+        await("Card opens the artist detail for " + name, () -> {
+            List<View> details = new ArrayList<>();
+            collect(host.getWindow().getDecorView(), view -> {
+                if (!(view.getTag() instanceof Catalog.Item)) return false;
+                Catalog.Item item = (Catalog.Item) view.getTag();
+                return "artist".equals(item.type) && name.equals(item.title) && view.isShown();
+            }, details);
+            return !shader.isAttachedToWindow() && !details.isEmpty();
+        });
+    }
+
+    private final class RelatedLayout {
+        final int count, itemCount, peek;
+        RelatedLayout(View shader) {
+            List<View> shaders = new ArrayList<>();
+            collect(host.getWindow().getDecorView(), v -> v instanceof MusicMicroShader, shaders);
+            count = shaders.size();
+            ViewGroup column = (ViewGroup) shader.getParent().getParent();
+            HorizontalScrollView strip = (HorizontalScrollView) column.getChildAt(1);
+            ViewGroup row = (ViewGroup) strip.getChildAt(0);
+            itemCount = row.getChildCount();
+            int found = -1;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View item = row.getChildAt(i);
+                if (item.getLeft() < strip.getWidth() && item.getRight() > strip.getWidth()) {
+                    found = strip.getWidth() - item.getLeft();
+                    break;
+                }
+            }
+            peek = found;
+        }
+    }
+
+    private int[] windowPixels(View node) {
+        Rect bounds = main(() -> {
+            int[] pos = new int[2];
+            node.getLocationInWindow(pos);
+            return new Rect(pos[0], pos[1], pos[0] + node.getWidth(), pos[1] + node.getHeight());
+        });
+        Bitmap bitmap = Bitmap.createBitmap(bounds.width(), bounds.height(), Bitmap.Config.ARGB_8888);
+        CountDownLatch ready = new CountDownLatch(1);
+        int[] status = {-1};
+        PixelCopy.request(host.getWindow(), bounds, bitmap, code -> { status[0] = code; ready.countDown(); },
+                new Handler(Looper.getMainLooper()));
+        try {
+            if (!ready.await(10, TimeUnit.SECONDS) || status[0] != PixelCopy.SUCCESS) throw new AssertionError("window copy " + status[0]);
+        } catch (InterruptedException failure) { throw new AssertionError(failure); }
+        int[] colors = new int[bounds.width() * bounds.height()];
+        bitmap.getPixels(colors, 0, bounds.width(), 0, 0, bounds.width(), bounds.height());
+        bitmap.recycle();
+        return colors;
+    }
+
+    private static int[] pixels(View view) {
+        int w = view.getWidth(), h = view.getHeight();
+        Bitmap image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(image));
+        int[] values = new int[w*h];
+        image.getPixels(values, 0, w, 0, 0, w, h);
+        image.recycle();
+        return values;
+    }
+
+    private void checkTransparentCorners(int[] data) {
+        if (Color.alpha(data[0]) > 3 || Color.alpha(data[data.length-1]) > 3) throw new AssertionError("opaque shader corners");
+    }
+
+    private String label(View v) { return v.getContentDescription() == null ? "" : v.getContentDescription().toString(); }
+
+    private void tap(View target) {
+        int[] center = main(() -> {
+            int[] point = new int[2];
+            target.getLocationOnScreen(point);
+            point[0] += target.getWidth() / 2;
+            point[1] += target.getHeight() / 2;
+            return point;
+        });
+        long start = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(start, start, MotionEvent.ACTION_DOWN, center[0], center[1], 0);
+        MotionEvent up = MotionEvent.obtain(start, start + 35, MotionEvent.ACTION_UP, center[0], center[1], 0);
+        try { runner.sendPointerSync(down); runner.sendPointerSync(up); }
+        finally { down.recycle(); up.recycle(); }
+    }
+
+    private void click(View view) { main(() -> { if (view == null || !view.performClick()) throw new AssertionError("missing action"); return null; }); }
+
+    private View awaitView(Predicate<View> filter) {
+        final View[] match = new View[1];
+        await(null, () -> {
+            List<View> found = new ArrayList<>();
+            collect(host.getWindow().getDecorView(), filter, found);
+            if (!found.isEmpty()) match[0] = found.get(0);
+            return match[0] != null;
+        });
+        return match[0];
+    }
+
+    private static void collect(View view, Predicate<View> filter, List<View> result) {
+        if (filter.test(view)) result.add(view);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), filter, result);
+        }
+    }
+
+    private void await(String name, Callable<Boolean> condition) {
+        long end = SystemClock.uptimeMillis() + 25000;
+        do {
+            if (main(condition)) { if (name != null) checks.add(name); return; }
+            SystemClock.sleep(100);
+        } while (SystemClock.uptimeMillis() < end);
+        String state = main(() -> {
+            Catalog.Item item = host.chromeMusic();
+            return " track=" + (item == null ? "none" : item.title) + " playing=" + host.chromeMusicPlaying();
+        });
+        throw new AssertionError((name == null ? "music feed view missing" : name) + state);
+    }
+
+    private <T> T main(Callable<T> fn) {
+        FutureTask<T> task = new FutureTask<>(fn);
+        runner.runOnMainSync(task);
+        try { return task.get(); } catch (Exception error) { throw new AssertionError(error.getCause()); }
+    }
+
+    private void check(boolean condition, String description) {
+        if (!condition) throw new AssertionError(description);
+        checks.add(description);
+    }
+}

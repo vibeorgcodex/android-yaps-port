@@ -58,6 +58,8 @@ final class CollectionView extends LinearLayout {
 
     static final class ShelfState {
         final int[] offsets = new int[2];
+        final Map<Section, Integer> favoriteOffsets = new EnumMap<>(Section.class);
+        final Map<Section, Integer> downloadOffsets = new EnumMap<>(Section.class);
         final Set<String> hiddenDemoDownloads = new HashSet<>();
         boolean bannerDismissed;
     }
@@ -73,6 +75,7 @@ final class CollectionView extends LinearLayout {
 
     private final MainActivity host;
     private final IosShelfUi ui;
+    private final CatalogShelves shelves;
     private final int selectedShelf;
     private final Actions actions;
     private final SharedPreferences settings;
@@ -92,6 +95,7 @@ final class CollectionView extends LinearLayout {
         super(host);
         this.host = host;
         this.ui = new IosShelfUi(host);
+        this.shelves = new CatalogShelves(host);
         this.selectedShelf = shelf;
         this.ownPlaylists = ownPlaylists;
         this.settings = settings;
@@ -104,13 +108,16 @@ final class CollectionView extends LinearLayout {
         setBackgroundColor(Color.BLACK);
         navigation = ui.row();
         navigation.setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        addView(navigation, new LayoutParams(-1, ui.dp(56)));
+        FrameLayout screen = new FrameLayout(host);
+        addView(screen, new LayoutParams(-1, -1));
         scroll = new ScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(true);
         content = ui.column();
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
-        addView(scroll, new LayoutParams(-1, 0, 1));
+        screen.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        ChromeFade.header(screen, scroll, ui.dp(56));
+        screen.addView(navigation, new FrameLayout.LayoutParams(-1, ui.dp(56), Gravity.TOP));
         drawNav();
         drawShelf();
         scroll.post(() -> scroll.scrollTo(0, state.offsets[selectedShelf]));
@@ -140,6 +147,7 @@ final class CollectionView extends LinearLayout {
         FrameLayout change = ui.icon(editing ? "iconDone" : "iconChangeOrder",
                 editing ? "Готово" : "Изменить порядок", 40, 20,
                 editing ? 0xffa332ff : (order.size() > 1 ? IosShelfUi.SUBTITLE : 0x4dffffff), null);
+        change.setEnabled(editing || order.size() > 1);
         change.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         if (order.size() > 1) change.setOnClickListener(v -> {
             if (editing) finishEditing();
@@ -158,8 +166,8 @@ final class CollectionView extends LinearLayout {
 
     private void drawShelf() {
         content.removeAllViews();
-        content.setPadding(0, ui.dp(1), 0, Math.max(ui.dp(16), host.chromeClearance() + ui.dp(16)));
-        if (selectedShelf == 1 && !state.bannerDismissed) drawSmartDownloads();
+        content.setPadding(0, ui.dp(57), 0, Math.max(ui.dp(16), host.chromeClearance() + ui.dp(16)));
+        if (selectedShelf == 1 && !state.bannerDismissed && !settings.getBoolean("collection_banner_dismissed", false)) drawSmartDownloads();
         if (order.isEmpty()) {
             LinearLayout empty = ui.column();
             empty.setGravity(Gravity.CENTER);
@@ -175,7 +183,7 @@ final class CollectionView extends LinearLayout {
             caption.setGravity(Gravity.CENTER);
             caption.setPadding(0, ui.dp(8), 0, 0);
             empty.addView(caption);
-            content.addView(empty, new LayoutParams(-1, 0, 1));
+            content.addView(empty, new LayoutParams(-1, LayoutParams.WRAP_CONTENT, 1));
             return;
         }
         for (Section section : order) {
@@ -201,11 +209,11 @@ final class CollectionView extends LinearLayout {
         float card = IosContentLayout.collectionCard(widthDp);
         if (section == Section.PLAYLISTS) {
             List<Catalog.Item> previews = selectedShelf == 0 ? ownPlaylists : items;
-            row.addView(playlistTile(card, previews), spaced(ui.dp(card), ui.dp(card)));
+            if (!previews.isEmpty()) row.addView(playlistTile(card, previews), spaced(ui.dp(card), ui.dp(card)));
         }
         for (Catalog.Item item : items) {
             boolean landscape = section == Section.CINEMA && selectedShelf == 1;
-            float width = landscape ? Math.max(card, (widthDp - 56f) / 2) : card;
+            float width = landscape ? IosContentLayout.shelfCard(widthDp, 2, 8, 360) : card;
             int height = landscape ? Math.round(width * 9 / 16)
                     : IosShelfUi.poster(item) ? Math.round(card * 3 / 2) : Math.round(card);
             LinearLayout cardView = ui.column();
@@ -224,6 +232,12 @@ final class CollectionView extends LinearLayout {
                     frame.addView(runtime, new FrameLayout.LayoutParams(-1, ui.dp(24), Gravity.BOTTOM));
                 }
                 cover = frame;
+            }
+            int index = row.getChildCount();
+            if (index < 2 && section == Section.CINEMA) {
+                cover.setId(index == 0 ? R.id.collection_first_movie_cover : R.id.collection_second_movie_cover);
+            } else if (index < 2 && section == Section.BOOKS) {
+                cover.setId(index == 0 ? R.id.collection_first_book_cover : R.id.collection_second_book_cover);
             }
             boolean music = section == Section.ARTISTS || section == Section.ALBUMS;
             if (music) {
@@ -265,6 +279,7 @@ final class CollectionView extends LinearLayout {
         }
         strip.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
         block.addView(strip, new LayoutParams(-1, -2));
+        rememberRail(strip, section);
     }
 
     private void addProgress(LinearLayout cardView, double fraction) {
@@ -285,31 +300,36 @@ final class CollectionView extends LinearLayout {
         header.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(12));
         FrameLayout play = ui.icon("iconPlay", "Слушать", 40, 20, Color.WHITE,
                 editing ? null : () -> actions.play(tracks.get(0), tracks));
-        if (selectedShelf == 0) {
-            play.setClipChildren(false);
-            FrameLayout.LayoutParams poster = new FrameLayout.LayoutParams(ui.dp(64), ui.dp(64), Gravity.CENTER);
-            play.addView(host.exactArtwork("musicMicroShaderPoster", 32), 0, poster);
-            header.setClipChildren(false);
-        } else {
-            play.setBackground(ui.capsule(0x14ffffff, 24));
-        }
+        if (selectedShelf != 0) play.setBackground(ui.capsule(0x14ffffff, 24));
         header.addView(play);
         LinearLayout title = ui.column();
         LayoutParams titleBox = new LayoutParams(0, -2, 1);
         titleBox.leftMargin = ui.dp(12);
         header.addView(title, titleBox);
-        LinearLayout label = ui.row();
-        label.addView(ui.headline("Треки", 24, Color.WHITE));
-        if (!editing) label.addView(ui.icon("iconChevronRight", null, 20, 16, IosShelfUi.SUBTITLE, null));
+        LinearLayout label = ui.headingLabel("Треки", !editing);
         if (editing) {
             play.setAlpha(.4f);
-            header.addView(ui.icon("iconDragHandle", null, 20, 20, IosShelfUi.SUBTITLE, null));
+            header.addView(grip());
         }
         title.addView(label);
         title.addView(ui.text(selectedShelf == 0 ? "Моя волна по любимому" : tracks.size() + " треков",
                 15, IosShelfUi.SUBTITLE, false));
         title.setOnClickListener(v -> openOrReorder(Section.TRACKS));
-        block.addView(header, new LayoutParams(-1, -2));
+        if (selectedShelf == 0) {
+            // The glow has its own full-size slot behind the button, including on old rendering backends.
+            FrameLayout surface = new FrameLayout(host);
+            MusicMicroShader glow = new MusicMicroShader(host);
+            if (editing) glow.setAlpha(.4f);
+            FrameLayout.LayoutParams slot = new FrameLayout.LayoutParams(ui.dp(64), ui.dp(64),
+                    Gravity.START | Gravity.CENTER_VERTICAL);
+            slot.leftMargin = ui.dp(4);
+            slot.topMargin = ui.dp(2);
+            surface.addView(glow, slot);
+            surface.addView(header, new FrameLayout.LayoutParams(-1, -2));
+            block.addView(surface, new LayoutParams(-1, -2));
+        } else {
+            block.addView(header, new LayoutParams(-1, -2));
+        }
 
         HorizontalScrollView strip = ui.horizontalScroll();
         LinearLayout row = ui.row();
@@ -319,36 +339,36 @@ final class CollectionView extends LinearLayout {
             int end = Math.min(start + 3, tracks.size());
             for (int i = start; i < end; i++) {
                 Catalog.Item item = tracks.get(i);
-                addTrackRow(column, item, i != start, i != end - 1, tracks);
+                addTrackRow(column, item, i, i != start, i != end - 1, tracks);
             }
-            row.addView(column, new LayoutParams(ui.dp(Math.max(220, widthDp - 16 - 24)), -2));
+            row.addView(column, new LayoutParams(ui.dp(IosContentLayout.peekWidth(widthDp, 16, 1, 0)), -2));
         }
         strip.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
         block.addView(strip, new LayoutParams(-1, ui.dp(176)));
+        rememberRail(strip, Section.TRACKS);
     }
 
-    private void addTrackRow(LinearLayout column, Catalog.Item item, boolean topGap, boolean bottomGap,
+    private void rememberRail(HorizontalScrollView strip, Section section) {
+        Map<Section, Integer> offsets = selectedShelf == 0 ? state.favoriteOffsets : state.downloadOffsets;
+        int offset = offsets.getOrDefault(section, 0);
+        if (offset > 0) strip.post(() -> strip.scrollTo(offset, 0));
+        strip.setOnScrollChangeListener((v, x, y, oldX, oldY) -> offsets.put(section, x));
+    }
+
+    private void addTrackRow(LinearLayout column, Catalog.Item item, int index, boolean topGap, boolean bottomGap,
                              List<Catalog.Item> tracks) {
-        LinearLayout row = ui.row();
+        LinearLayout row = shelves.trackRow(item, editing ? null : () -> actions.play(item, tracks));
+        if (index < 2) {
+            row.getChildAt(0).setId(index == 0 ? R.id.collection_first_track_cover : R.id.collection_second_track_cover);
+        }
         row.setPadding(ui.dp(16), ui.dp(topGap ? 8 : 0), ui.dp(16), ui.dp(bottomGap ? 8 : 0));
-        row.addView(host.art(item, 6), new LayoutParams(ui.dp(48), ui.dp(48)));
-        LinearLayout text = ui.column();
-        TextView title = ui.text(item.title, 15, Color.WHITE, false);
-        ui.lines(title, 1);
-        text.addView(title);
-        TextView detail = ui.text(item.subtitle, 15, IosShelfUi.SUBTITLE, false);
-        ui.lines(detail, 1);
-        text.addView(detail);
-        LayoutParams textBox = new LayoutParams(0, -2, 1);
-        textBox.leftMargin = ui.dp(12);
-        row.addView(text, textBox);
         if (actions.downloaded(item)) {
             row.addView(ui.icon("iconDownload", "Скачано", 20, 16, 0xffa332ff, null));
         }
         View more = ui.icon("iconMore", "Действия " + item.title, 20, 20, 0x99ffffff,
                 editing ? null : () -> actions.itemMenu(item));
         row.addView(more, new LayoutParams(ui.dp(20), ui.dp(40)));
-        if (!editing) row.setOnClickListener(v -> actions.play(item, tracks));
+
         column.addView(row, new LayoutParams(-1, -2));
         if (bottomGap) {
             View divider = new View(host);
@@ -367,8 +387,14 @@ final class CollectionView extends LinearLayout {
         LinearLayout header = ui.row();
         header.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(12));
         header.addView(ui.headline(section.title, 24, Color.WHITE), new LayoutParams(0, -2, 1));
-        header.addView(ui.icon("iconDragHandle", null, 20, 20, IosShelfUi.SUBTITLE, null));
+        header.addView(grip());
         block.addView(header, new LayoutParams(-1, -2));
+    }
+
+    private View grip() {
+        View grip = ui.icon("iconDragHandle", null, 20, 20, IosShelfUi.SUBTITLE, null);
+        grip.setTag("collection_reorder_grip");
+        return grip;
     }
 
     private void openOrReorder(Section section) {
@@ -392,7 +418,7 @@ final class CollectionView extends LinearLayout {
         private final Runnable frame = this::advanceDrag;
         private float downX, downY, fingerY, grabOffset;
         private long lastFrame;
-        private boolean moved, dragging;
+        private boolean moved, dragging, gripPressed;
 
         ReorderBlock(Section section) {
             super(host);
@@ -411,13 +437,27 @@ final class CollectionView extends LinearLayout {
                     downY = fingerY = event.getRawY();
                     grabOffset = event.getY();
                     moved = false;
+                    View handle = findViewWithTag("collection_reorder_grip");
+                    gripPressed = false;
+                    if (handle != null) {
+                        handle.getLocationOnScreen(scrollLocation);
+                        int margin = ui.dp(14);
+                        gripPressed = downX >= scrollLocation[0] - margin
+                                && downX <= scrollLocation[0] + handle.getWidth() + margin
+                                && downY >= scrollLocation[1] - margin
+                                && downY <= scrollLocation[1] + handle.getHeight() + margin;
+                    }
+                    if (gripPressed) getParent().requestDisallowInterceptTouchEvent(true);
                     postDelayed(lift, 300);
                     break;
                 case MotionEvent.ACTION_MOVE:
                     fingerY = event.getRawY();
                     if (Math.max(Math.abs(downX - event.getRawX()), Math.abs(downY - fingerY)) > ui.dp(10)) {
                         moved = true;
-                        if (!dragging) removeCallbacks(lift);
+                        if (!dragging) {
+                            removeCallbacks(lift);
+                            if (gripPressed) beginDrag();
+                        }
                     }
                     break;
                 case MotionEvent.ACTION_UP:
@@ -433,6 +473,7 @@ final class CollectionView extends LinearLayout {
 
         private void beginDrag() {
             if (!isAttachedToWindow() || !editing) return;
+            animate().cancel();
             dragging = true;
             getParent().requestDisallowInterceptTouchEvent(true);
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -452,7 +493,8 @@ final class CollectionView extends LinearLayout {
             float y = fingerY - scrollLocation[1];
             int zone = ui.dp(80);
             float bottom = scroll.getHeight() - host.chromeClearance();
-            float edge = y < zone ? (y - zone) / zone : Math.max(0, (y - bottom + zone) / zone);
+            float topEdge = ui.dp(56) + zone;
+            float edge = y < topEdge ? (y - topEdge) / zone : Math.max(0, (y - bottom + zone) / zone);
             float speed = Math.max(-1f, Math.min(1f, edge)) * ui.dp(600);
             if (speed != 0) scroll.scrollBy(0, Math.round(speed * deltaMs / 1000f));
             float top = y + scroll.getScrollY() - grabOffset;
@@ -476,10 +518,11 @@ final class CollectionView extends LinearLayout {
         private void endDrag() {
             removeCallbacks(lift);
             removeCallbacks(frame);
+            if ((dragging || gripPressed) && getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+            gripPressed = false;
             if (!dragging) return;
             dragging = false;
             persistOrder();
-            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
             animate().translationY(0).scaleX(1).scaleY(1).setDuration(300).withEndAction(() -> {
                 if (!dragging) {
                     setBackground(null);
@@ -513,9 +556,30 @@ final class CollectionView extends LinearLayout {
         View active = content.findViewWithTag(section);
         // Both the finger and the accessibility dialog move one neighbouring section at a time.
         View other = content.findViewWithTag(order.get(target));
+        // The layout swaps now, but the neighbour continues from its current visual Y.
+        // This also handles reversing a swap while the 300 ms animation is in progress.
+        float otherY = other.getY();
+        float activeY = active.getY();
+        boolean held = active instanceof ReorderBlock && ((ReorderBlock) active).dragging;
+        other.animate().cancel();
         content.removeView(other);
         content.addView(other, content.indexOfChild(active) + (target < from ? 1 : 0));
+        slideAfterLayout(other, otherY);
+        if (!held) slideAfterLayout(active, activeY);
         java.util.Collections.swap(order, from, target);
+    }
+
+    private void slideAfterLayout(View block, float previousY) {
+        block.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                                int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                v.removeOnLayoutChangeListener(this);
+                if (v instanceof ReorderBlock && ((ReorderBlock) v).dragging) return;
+                v.setTranslationY(previousY - top);
+                v.animate().translationY(0).setDuration(300)
+                        .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+            }
+        });
     }
 
     private void finishEditing() {
@@ -627,6 +691,7 @@ final class CollectionView extends LinearLayout {
         FrameLayout.LayoutParams closeBox = new FrameLayout.LayoutParams(ui.dp(40), ui.dp(40), Gravity.TOP | Gravity.RIGHT);
         card.addView(ui.icon("iconCross", "Закрыть", 40, 16, IosShelfUi.SUBTITLE, () -> {
             state.bannerDismissed = true;
+            settings.edit().putBoolean("collection_banner_dismissed", true).apply();
             drawShelf();
         }), closeBox);
         LayoutParams params = new LayoutParams(-1, -2);

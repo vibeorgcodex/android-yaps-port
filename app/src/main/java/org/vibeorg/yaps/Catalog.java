@@ -63,6 +63,9 @@ public final class Catalog {
     private final List<Item> recents;
     private final Map<String, List<Item>> localChildren = new LinkedHashMap<>();
     private volatile Configuration configuration;
+    private final Map<String,List<Item>> offlineCinema;
+    private final long cinemaSeed = new java.util.Random().nextLong();
+    private volatile CinemaFeed cinema;
 
     private final LruCache<String, CachedResponse> cache = new LruCache<String, CachedResponse>(2 * 1024 * 1024) {
         @Override protected int sizeOf(String key, CachedResponse value) {
@@ -107,6 +110,10 @@ public final class Catalog {
                 }
             }
             editions.forEach((book, audiobooks) -> localChildren.put(book, Collections.unmodifiableList(audiobooks)));
+            try (InputStream cinemaRows = context.getAssets().open("cinema-shelves.json")) {
+                offlineCinema = CinemaFeed.offline(new JSONObject(readAll(cinemaRows)), local);
+                cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, System.currentTimeMillis()), cinemaSeed);
+            }
             JSONObject children = object(data, "children");
             children.keys().forEachRemaining(key -> localChildren.put(key, resolve(array(children, key), itemIndex)));
         } catch (IOException | JSONException error) {
@@ -257,7 +264,10 @@ public final class Catalog {
                 .putString("googleBooks", keys.googleBooks).apply();
         configuration = new Configuration(keys, configuration.generation + 1);
         cache.evictAll();
+        cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, System.currentTimeMillis()), cinemaSeed);
     }
+
+    CinemaFeed cinemaFeed() { return cinema; }
 
     public List<Item> local() {
         return local;
@@ -305,16 +315,18 @@ public final class Catalog {
         Configuration config = configuration;
         List<Callable<List<Item>>> sources = new ArrayList<>();
         if (tab == 0 || tab == 1) {
-            sources.add(() -> musicList("/chart/0/albums", "album", null, "limit", "10"));
+            sources.add(() -> musicList(tab == 1 ? "/editorial/0/releases" : "/chart/0/albums", "album", null, "limit", "10"));
             if (tab == 1) {
                 sources.add(() -> musicList("/chart/0/tracks", "track", null, "limit", "15"));
                 sources.add(() -> musicList("/chart/0/artists", "artist", null, "limit", "10"));
                 sources.add(() -> musicList("/chart/0/playlists", "playlist", null, "limit", "8"));
             }
         }
-        if ((tab == 0 || tab == 2) && !config.kino.values.isEmpty()) {
+        if (tab == 2 && (!config.kino.values.isEmpty() || !config.fallback.values.isEmpty())) {
+            return loadCinema(config);
+        }
+        if (tab == 0 && !config.kino.values.isEmpty()) {
             sources.add(() -> movieList(config, "cannes-golden-palm"));
-            if (tab == 2) sources.add(() -> movieList(config, "oscar-best-film"));
         }
         if (tab == 0 || tab == 3) sources.add(() -> searchBooks("Юваль Ной Харари", config, LIMIT));
         if (tab == 3) sources.add(() -> searchBooks("Дэвид Гребер", config, LIMIT));
@@ -422,6 +434,16 @@ public final class Catalog {
         return offline;
     }
 
+    List<Item> relatedMusicians(Item seed) {
+        String id = numericSuffix(seed.id, "dz-");
+        if (!seed.type.equals("artist") || id.isEmpty()) return Collections.emptyList();
+        try {
+            return musicList("/artist/" + id + "/related", "artist", null, "limit", "9");
+        } catch (IOException | JSONException unavailable) {
+            return Collections.emptyList();
+        }
+    }
+
     public List<Item> related(Item item) {
         Configuration config = configuration;
         String deezerId = numericSuffix(item.id, "dz-");
@@ -506,8 +528,53 @@ public final class Catalog {
         return films.subList(0, Math.min(LIMIT, films.size()));
     }
 
+    private List<Item> loadCinema(Configuration config) {
+        Map<String,List<Item>> groups = new java.util.concurrent.ConcurrentHashMap<>();
+        List<Callable<List<Item>>> requests = new ArrayList<>();
+        if (!config.kino.values.isEmpty()) {
+            for (String[] section : CinemaFeed.SECTIONS) {
+                String slug = section[0];
+                requests.add(() -> {
+                    List<Item> items = movieList(config, slug);
+                    groups.put(slug, items);
+                    return items;
+                });
+            }
+        }
+        requests.add(() -> {
+            List<Item> items;
+            try {
+                if (config.kino.values.isEmpty()) throw new IOException("No primary provider");
+                items = movieList(config, "top250");
+            } catch (IOException | JSONException unavailable) {
+                if (config.fallback.values.isEmpty()) throw unavailable;
+                items = map(array(fallback(config, "/api/v2.2/films/collections",
+                        "type", "TOP_250_MOVIES", "page", "1"), "items"), Catalog::movie);
+            }
+            groups.put("top", items);
+            return items;
+        });
+        List<Item> fetched = runProviders(requests, 14);
+        if (!fetched.isEmpty()) {
+            synchronized (this) {
+                if (configuration == config) {
+                    long now = System.currentTimeMillis();
+                    CinemaFeed.save(preferences, new LinkedHashMap<>(groups), now);
+                    cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, now), cinemaSeed);
+                }
+            }
+        }
+        return fetched;
+    }
+
     private List<Item> movieList(Configuration config, String list) throws IOException, JSONException {
-        JSONObject response = kino(config, "/v1.4/movie", "lists", list, "page", "1", "limit", "12");
+        List<String> query = new ArrayList<>(Arrays.asList("lists", list, "page", "1", "limit", "30",
+                "sortField", "top250".equals(list) ? "top250" : "votes.kp", "sortType", "top250".equals(list) ? "1" : "-1"));
+        for (String field : new String[]{"id", "name", "alternativeName", "type", "year", "poster", "shortDescription", "top250"}) {
+            query.add("selectFields");
+            query.add(field);
+        }
+        JSONObject response = kino(config, "/v1.4/movie", query.toArray(new String[0]));
         return map(array(response, "docs"), Catalog::movie);
     }
 

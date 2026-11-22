@@ -1,20 +1,36 @@
 package org.vibeorg.yaps;
 
 final class IosContentLayout {
+    static final float PEEK = 24f;
+
     private IosContentLayout() {}
 
     static int mosaicColumns(int available, int gutter, int minimum) {
         return Math.max(3, (available + gutter) / (minimum + gutter));
     }
 
+    /** Distance from the left edge of the visible viewport to the next card is viewport minus 24 dp. */
+    static float peekWidth(float viewportDp, float leadingDp, int whole, float gapDp) {
+        return Math.max(1f, (viewportDp - leadingDp - PEEK) / Math.max(1, whole) - gapDp);
+    }
+
+    static float shelfCard(float viewportDp, int phoneWhole, int gapDp, float maxCardDp) {
+        int whole = Math.max(phoneWhole, (int) Math.ceil((viewportDp - 16 - PEEK) / (maxCardDp + gapDp)));
+        return peekWidth(viewportDp, 16, whole, gapDp);
+    }
+
+    /** Centred covers, with a 24 dp portion of the rotated adjacent cover visible at each edge. */
+    static float bookPromoStep(float viewport, float width, float height) {
+        double tilt = Math.toRadians(3);
+        float rotatedHalf = .43f * (float) (width * Math.cos(tilt) + height * Math.sin(tilt));
+        return Math.max(1, viewport / 2 + rotatedHalf - PEEK);
+    }
+
     static float mediumMusicCard(float viewportDp) {
-        // Two complete covers, two gaps, 16 dp leading padding and 24 dp of the next cover.
-        // On expanded Android windows additional cards fit at the large end of the phone scale.
-        return Math.max(68, Math.min(224, (viewportDp - 16 - 24 - 2 * 8) / 2));
+        return shelfCard(viewportDp, 2, 8, 224);
     }
 
     static float collectionCard(float viewportDp) {
-        // Four complete items and the next 24 pt remain visible, with one 16 pt leading edge.
-        return Math.max(40, (viewportDp - 16 - 24 - 4 * 8) / 4);
+        return shelfCard(viewportDp, 4, 8, 192);
     }
 }

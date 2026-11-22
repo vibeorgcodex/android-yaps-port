@@ -55,9 +55,10 @@ public final class HomeView extends FrameLayout {
 
     private static final int HEADER_HEIGHT = 56;
     private final MainActivity host;
+    private final CatalogShelves shelves;
+    private final PromoReceipt receipt;
     private final ScrollView feedScroll;
     private final LinearLayout feed;
-    private View headerShade;
     private final SharedPreferences prefs;
     private final SharedPreferences presentation;
     private final String recentlyMode;
@@ -100,6 +101,8 @@ public final class HomeView extends FrameLayout {
     private HomeView(MainActivity host, List<Catalog.Item> items, List<Catalog.Item> recent) {
         super(host);
         this.host = host;
+        shelves = new CatalogShelves(host);
+        receipt = new PromoReceipt(host);
         prefs = preferences(host);
         presentation = DeveloperMenuView.settings(host);
         recentlyMode = recentMode(host);
@@ -155,12 +158,21 @@ public final class HomeView extends FrameLayout {
         } else {
             addRegularFeed(items);
         }
+        if (mixSection != null) {
+            int shelfIndex = feed.indexOfChild(mixSection) + 1;
+            if (shelfIndex < feed.getChildCount()) {
+                View heading = feed.getChildAt(shelfIndex);
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) heading.getLayoutParams();
+                lp.topMargin += host.dp(32 - presentation.getInt("shelfLift", 32));
+                heading.setLayoutParams(lp);
+            }
+        }
         addHeader("experiment".equals(recentlyMode) && recentStrip != null, recent);
     }
 
     private void addDiscovery(Catalog.Shelf shelf, int tab) {
         if (shelf.items.isEmpty()) return;
-        addShelf(feed, shelf.title, shelf.items, tab, shelf.ranked);
+        shelves.media(feed, shelf.title, shelf.items, tab, shelf.ranked, () -> host.showTab(tab));
         if (!shelf.source.isEmpty()) {
             TextView credit = label(shelf.source, 13, MUTED, false);
             credit.setPadding(host.dp(16), 0, host.dp(16), host.dp(8));
@@ -182,13 +194,13 @@ public final class HomeView extends FrameLayout {
                 "local-shelf-fortuna", "local-shelf-prince", "local-shelf-lutik");
         List<Catalog.Item> tracks = filter(items, "track");
         addDiscovery(host.personalFilms(), 2);
-        addShelf(feed, "Кино для вас", movies, 2, false);
+        shelves.media(feed, "Кино для вас", movies, 2, false, () -> host.showTab(2));
         addFavorites(feed);
-        addShelf(feed, "Музыка для вас", artists, 1, false);
-        addShelf(feed, "Книги для вас", books, 3, false);
-        addShelf(feed, "Топ кино за месяц", movies, 2, true);
-        addTracks(feed, tracks);
-        addShelf(feed, "Топ книг за месяц", books, 3, true);
+        shelves.media(feed, "Музыка для вас", artists, 1, false, () -> host.showTab(1));
+        shelves.media(feed, "Книги для вас", books, 3, false, () -> host.showTab(3));
+        shelves.media(feed, "Топ кино за месяц", host.cinemaFeed().top, 2, true, () -> host.showTab(2));
+        shelves.tracks(feed, "Популярная музыка", tracks);
+        shelves.media(feed, "Топ книг за месяц", host.topBooks(), 3, true, () -> host.showTab(3));
     }
 
     private List<Catalog.Item> sample(List<Catalog.Item> all, List<Catalog.Item> fallback, String... ids) {
@@ -214,11 +226,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private void addHeader(boolean experimental, List<Catalog.Item> recent) {
-        headerShade = new View(host);
-        headerShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {0xff000000, 0xe6000000, 0x00000000}));
-        headerShade.setAlpha(0);
-        addView(headerShade, new LayoutParams(MATCH, host.dp(84), Gravity.TOP));
+        ChromeFade.header(this, feedScroll, host.dp(HEADER_HEIGHT));
 
         FrameLayout toolbar = new FrameLayout(host);
         toolbar.setClipChildren(false);
@@ -285,8 +293,7 @@ public final class HomeView extends FrameLayout {
         profileLayout.rightMargin = host.dp(16);
         toolbar.addView(profile, profileLayout);
         addView(toolbar, new LayoutParams(MATCH, host.dp(HEADER_HEIGHT), Gravity.TOP));
-        feedScroll.setOnScrollChangeListener((view, x, y, oldX, oldY) ->
-                headerShade.setAlpha(Math.min(.96f, Math.max(0f, y / (float) host.dp(24)))));
+
     }
 
     private ImageView asset(String key, ImageView.ScaleType scale) {
@@ -341,6 +348,7 @@ public final class HomeView extends FrameLayout {
         ViewTreeObserver observer = getViewTreeObserver();
         observer.removeOnGlobalLayoutListener(artworkLayout);
         observer.removeOnScrollChangedListener(artworkScroll);
+        receipt.close();
         super.onDetachedFromWindow();
     }
 
@@ -667,7 +675,8 @@ public final class HomeView extends FrameLayout {
                         ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 image = local;
             }
-            addView(image, new LayoutParams(MATCH, MATCH));
+            boolean book = "book".equals(item.type);
+            addView(book ? new BookFigure(host, image) : image, new LayoutParams(MATCH, MATCH));
             setWillNotDraw(false);
             setClipToOutline(true);
             setVisualProgress(0, 0);
@@ -680,10 +689,11 @@ public final class HomeView extends FrameLayout {
             int radius = host.dp(round ? 64 : 6 + 6 * (float) progress);
             if (lastRadius != radius) {
                 GradientDrawable shape = new GradientDrawable();
-                shape.setColor(station ? Color.TRANSPARENT : PANEL);
+                boolean book = "book".equals(item.type);
+                shape.setColor(station || book ? Color.TRANSPARENT : PANEL);
                 shape.setCornerRadius(radius);
                 setBackground(shape);
-                setClipToOutline(!station);
+                setClipToOutline(!station && !book);
                 lastRadius = radius;
             }
             if (movie(item)) invalidate();
@@ -746,11 +756,8 @@ public final class HomeView extends FrameLayout {
     private final class MixSection extends FrameLayout {
         private final ArrayList<Catalog.Item> candidates;
         private final ArrayList<Catalog.Item> deck = new ArrayList<>();
-        private final TextView undo;
         private final MixPager pager;
-        private final Runnable hideUndo = this::clearUndo;
-        private Catalog.Item lastRemoved;
-        private int removalIndex;
+        private boolean removing;
         private int index;
         private boolean intro;
 
@@ -764,11 +771,6 @@ public final class HomeView extends FrameLayout {
 
             pager = new MixPager(this);
             addView(pager, new LayoutParams(MATCH, WRAP));
-            undo = action("Вернуть рекомендацию", true);
-            undo.setVisibility(GONE);
-            undo.setOnClickListener(view -> undoDismiss());
-            LayoutParams undoLayout = new LayoutParams(WRAP, WRAP, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            addView(undo, undoLayout);
         }
 
         private void restoreDeck() {
@@ -801,47 +803,23 @@ public final class HomeView extends FrameLayout {
 
         private void dismissCurrent() {
             Catalog.Item item = current();
-            if (item == null || size() < 2) return;
+            if (removing || item == null || size() < 2) return;
             intro = false;
+            removing = true;
             Set<String> dismissed = new HashSet<>(prefs.getStringSet("dismissed", Collections.emptySet()));
             dismissed.add(item.key());
             prefs.edit().putStringSet("dismissed", dismissed).apply();
-            clearUndo();
-            lastRemoved = item;
-            removalIndex = index;
-            undo.setVisibility(VISIBLE);
-            postDelayed(hideUndo, 6000);
-            deck.remove(index);
-            index = Math.floorMod(index, deck.size());
             performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            changed();
-        }
-
-        private void undoDismiss() {
-            if (lastRemoved == null) return;
-            Set<String> dismissed = new HashSet<>(prefs.getStringSet("dismissed", Collections.emptySet()));
-            dismissed.remove(lastRemoved.key());
-            prefs.edit().putStringSet("dismissed", dismissed).apply();
-            index = Math.min(removalIndex, deck.size());
-            deck.add(index, lastRemoved);
-            clearUndo();
-            changed();
-        }
-
-        private void clearUndo() {
-            removeCallbacks(hideUndo);
-            lastRemoved = null;
-            undo.setVisibility(GONE);
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            clearUndo();
-            super.onDetachedFromWindow();
+            receipt.show(PromoFeedbackCopy.disliked());
+            pager.fadeDismissed(() -> {
+                deck.remove(index);
+                index = Math.floorMod(index, deck.size());
+                removing = false;
+                changed();
+            });
         }
 
         private void resetDismissals() {
-            clearUndo();
             prefs.edit().remove("dismissed").remove("cursor").apply();
             deck.clear();
             restoreDeck();
@@ -850,7 +828,7 @@ public final class HomeView extends FrameLayout {
 
         private void like(View control) {
             Catalog.Item item = current();
-            if (item == null || control.isSelected()) return;
+            if (removing || item == null || control.isSelected()) return;
             intro = false;
             boolean saves = presentation.getBoolean("promoSaveV2Enabled", true);
             if (saves && !host.isSaved(saveTarget(item))) host.toggleSaved(saveTarget(item));
@@ -869,10 +847,13 @@ public final class HomeView extends FrameLayout {
             ViewGroup controls = (ViewGroup) control.getParent();
             for (int i = 0; i < controls.getChildCount(); i++) controls.getChildAt(i).setEnabled(false);
             control.setSelected(true);
-            String key = item.key();
-            control.postDelayed(() -> {
-                if (current() != null && key.equals(current().key())) pager.rebuildFeedback();
-            }, 800);
+            receipt.show(saves ? PromoFeedbackCopy.saved() : PromoFeedbackCopy.liked());
+            controls.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            controls.animate().withLayer().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS)
+                    .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+                    .withEndAction(() -> {
+                        if (controls.getParent() == pager.detail) pager.detail.removeView(controls);
+                    }).start();
         }
 
         Catalog.Item current() {
@@ -885,7 +866,7 @@ public final class HomeView extends FrameLayout {
         }
 
         void move(int direction) {
-            if (deck.size() < 2) return;
+            if (removing || deck.size() < 2) return;
             intro = false;
             index = Math.floorMod(index + direction, deck.size());
             changed();
@@ -908,6 +889,7 @@ public final class HomeView extends FrameLayout {
         private final ArrayList<PromoSlot> visibleCards = new ArrayList<>();
         private final java.util.Map<Catalog.Item, double[]> projectedWidths = new java.util.HashMap<>();
         private final FrameLayout detail;
+        private final BackdropSource artLayers;
         private final boolean upright = presentation.getBoolean("upright", true);
         private final boolean depth = presentation.getBoolean("promoDepthEnabled", true);
         private final float sideAngle = presentation.getInt("angle", 5);
@@ -937,6 +919,8 @@ public final class HomeView extends FrameLayout {
             setClipChildren(false);
             setClipToPadding(false);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            artLayers = new BackdropSource(host);
+            artLayers.setClipChildren(false);
             detail = new FrameLayout(host);
             detail.setClipChildren(false);
             detail.setClipToPadding(false);
@@ -990,6 +974,8 @@ public final class HomeView extends FrameLayout {
             if (measuredViewport == 0) return;
             cancelSettle();
             removeAllViews();
+            artLayers.removeAllViews();
+            addView(artLayers, new LayoutParams(MATCH, MATCH));
             visibleCards.clear();
             drag = 0;
             Catalog.Item primary = area.current();
@@ -1050,7 +1036,7 @@ public final class HomeView extends FrameLayout {
             LayoutParams layout = new LayoutParams(host.dp(slot.width) + extra,
                     host.dp(slot.height) + extra, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             layout.topMargin = centerY - layout.height / 2;
-            addView(glow, layout);
+            artLayers.addView(glow, layout);
             glow.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             slot.glow = glow;
         }
@@ -1148,7 +1134,7 @@ public final class HomeView extends FrameLayout {
             card.setImportantForAccessibility(center ? IMPORTANT_FOR_ACCESSIBILITY_YES
                     : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             card.setOnClickListener(view -> {
-                if (settle != null) return;
+                if (settle != null || area.removing) return;
                 if (center) {
                     area.intro = false;
                     if ("track".equals(item.type)) host.playSearchResult(item, area.deck);
@@ -1167,25 +1153,11 @@ public final class HomeView extends FrameLayout {
             LayoutParams layout = new LayoutParams(host.dp(slot.width), host.dp(slot.height),
                     Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             layout.topMargin = centerY - layout.height / 2;
-            addView(card, layout);
+            artLayers.addView(card, layout);
         }
 
         private View promoArtwork(PromoSlot slot, boolean petal) {
             Catalog.Item item = slot.item;
-            if (HomeFixture.AM.equals(item.id) && slot.offset < 0) {
-                Drawable fallback = HomeFixture.amFallback(host);
-                if (fallback != null) {
-                    FrameLayout cover = new FrameLayout(host);
-                    cover.setBackgroundColor(0xff0d1618);
-                    ImageView fragment = new ImageView(host);
-                    fragment.setScaleType(ImageView.ScaleType.FIT_XY);
-                    fragment.setImageDrawable(fallback);
-                    LayoutParams fragmentLayout = new LayoutParams(host.dp(slot.width * .63f),
-                            host.dp(slot.height * .62f), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-                    cover.addView(fragment, fragmentLayout);
-                    return cover;
-                }
-            }
             String key = promoAsset(item);
             ImageView image = new ImageView(host);
             image.setScaleType(petal ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
@@ -1194,6 +1166,20 @@ public final class HomeView extends FrameLayout {
             image.setImageDrawable(original);
             if (original != null) return image;
             return host.art(item, 0);
+        }
+
+        private void fadeDismissed(Runnable advance) {
+            for (PromoSlot slot : visibleCards) {
+                if (slot.offset != 0) continue;
+                slot.card.animate().withLayer().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS).start();
+                if (slot.glow != null) slot.glow.animate().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS).start();
+            }
+            detail.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            detail.animate().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS)
+                    .withEndAction(() -> {
+                        detail.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                        advance.run();
+                    }).start();
         }
 
         void rebuildFeedback() {
@@ -1233,8 +1219,9 @@ public final class HomeView extends FrameLayout {
 
             if (album && !area.intro && !host.isDemoMode()) {
                 TextView badge = label("Новое", 13, TEXT, true);
+                badge.setId(R.id.promo_album_badge);
                 badge.setGravity(Gravity.CENTER);
-                badge.setBackground(rounded(0x80333333, 6));
+                artLayers.glass(badge, 6, 0x49333333, 0);
                 LayoutParams lp = new LayoutParams(host.dp(53.34f), host.dp(20), Gravity.TOP | Gravity.LEFT);
                 lp.leftMargin = inset + host.dp(8);
                 lp.topMargin = top + host.dp(8);
@@ -1258,7 +1245,7 @@ public final class HomeView extends FrameLayout {
                 capsule.setId(R.id.promo_save_reaction);
                 capsule.setGravity(Gravity.CENTER_VERTICAL);
                 capsule.setPadding(host.dp(16), 0, host.dp(20), 0);
-                capsule.setBackground(rounded(0x25ffffff, 20));
+                artLayers.glass(capsule, 20, 0x2bffffff, station ? 0x24ffffff : 0);
                 capsule.setForeground(ripple());
                 ImageView icon = asset(iconKey, ImageView.ScaleType.FIT_CENTER);
                 icon.setColorFilter(TEXT);
@@ -1290,17 +1277,15 @@ public final class HomeView extends FrameLayout {
             String id = album.relatedId.replace("dz-", "");
             if (!id.matches("[0-9]+")) return caption;
             Catalog.Item artist = new Catalog.Item("dz-" + id, "artist", album.subtitle, "", "",
-                    "", "", "https://www.deezer.com/artist/" + id);
+                    "https://api.deezer.com/artist/" + id + "/image?size=medium", "", "https://www.deezer.com/artist/" + id);
             LinearLayout body = row();
             body.setGravity(Gravity.CENTER_VERTICAL);
-            ImageView avatar = asset(IosAssets.artworkKey(artist), ImageView.ScaleType.CENTER_CROP);
-            if (avatar.getDrawable() != null) {
-                avatar.setBackground(rounded(PANEL, 20));
-                avatar.setClipToOutline(true);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(host.dp(40), host.dp(40));
-                lp.rightMargin = host.dp(8);
-                body.addView(avatar, lp);
-            }
+            View avatar = host.art(artist, 20);
+            avatar.setId(R.id.promo_album_artist);
+            avatar.setContentDescription("Портрет " + artist.title);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(host.dp(40), host.dp(40));
+            lp.rightMargin = host.dp(8);
+            body.addView(avatar, lp);
             body.addView(caption, new LinearLayout.LayoutParams(0, WRAP, 1));
             body.setContentDescription(album.subtitle);
             body.setFocusable(true);
@@ -1313,9 +1298,7 @@ public final class HomeView extends FrameLayout {
         private ImageView reaction(String assetKey, String text) {
             ImageView button = asset(assetKey, ImageView.ScaleType.FIT_CENTER);
             button.setColorFilter(TEXT);
-            GradientDrawable buttonSurface = rounded(0x1affffff, 20);
-            buttonSurface.setStroke(Math.max(1, host.dp(.66f)), 0x10ffffff);
-            button.setBackground(buttonSurface);
+            artLayers.glass(button, 20, 0x25ffffff, "station".equals(area.current().type) ? 0x24ffffff : 0);
             button.setForeground(ripple());
             button.setPadding(host.dp(10), host.dp(10), host.dp(10), host.dp(10));
             button.setContentDescription(text);
@@ -1371,6 +1354,7 @@ public final class HomeView extends FrameLayout {
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent event) {
+            if (area.removing) return true;
             if (settle != null || area.size() < 2) return false;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -1420,7 +1404,7 @@ public final class HomeView extends FrameLayout {
         }
 
         void advance(int direction) {
-            if (area.size() < 2 || settle != null) return;
+            if (area.removing || area.size() < 2 || settle != null) return;
             haptic = false;
             settle(direction);
         }
@@ -1684,7 +1668,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private void addFavorites(LinearLayout feed) {
-        feed.addView(sectionHeader("Моё избранное", false, null));
+        feed.addView(new IosShelfUi(host).sectionHeading("Моё избранное", null, 16, 12, 28));
         LinearLayout shortcuts = row();
         shortcuts.setPadding(host.dp(16), 0, host.dp(16), host.dp(8));
         String[] titles = {"Кино", "Музыка", "Книги"};
@@ -1732,141 +1716,6 @@ public final class HomeView extends FrameLayout {
         feed.addView(shortcuts, new LinearLayout.LayoutParams(MATCH, WRAP));
     }
 
-    private void addShelf(LinearLayout feed, String title, List<Catalog.Item> items,
-                          int tab, boolean ranked) {
-        if (items.isEmpty()) return;
-        LinearLayout.LayoutParams headerLayout = new LinearLayout.LayoutParams(MATCH, WRAP);
-        if (!ranked && tab == 2) headerLayout.topMargin = host.dp(24 - presentation.getInt("shelfLift", 32));
-        feed.addView(sectionHeader(title, ranked, () -> host.showTab(tab)), headerLayout);
-        HorizontalScrollView scroller = horizontal();
-        scroller.setPadding(0, 0, 0, host.dp(8));
-        LinearLayout strip = row();
-        strip.setClipChildren(false);
-        strip.setPadding(host.dp(16), 0, host.dp(16), 0);
-        int viewport = Math.min(1100, getResources().getConfiguration().screenWidthDp);
-        int baseline = tab == 3 ? 136 : tab == 1 ? 173 : 148;
-        float width = tab == 1 ? IosContentLayout.mediumMusicCard(viewport)
-                : Math.min(224, Math.max(80, baseline + (viewport - 402) / 2f));
-        float scale = width / baseline;
-        List<Catalog.Item> display = new ArrayList<>(items);
-        if (ranked && !host.isDemoMode()) display.sort(Comparator.comparingDouble((Catalog.Item item) -> item.authority).reversed());
-        int count = Math.min(display.size(), ranked ? 10 : 6);
-        for (int index = 0; index < count; index++) {
-            Catalog.Item item = display.get(index);
-            boolean poster = isPoster(item);
-            LinearLayout tile = column();
-            tile.setClipChildren(false);
-            int height = host.dp(poster ? width * 1.5f : width);
-            int lead = ranked ? host.dp(48 * scale) : 0;
-            tile.setPadding(lead, 0, 0, 0);
-            boolean circle = "artist".equals(item.type);
-            View cover = artTile(item, circle ? width / 2 : 12);
-            FrameLayout artwork = new FrameLayout(host);
-            artwork.setClipChildren(false);
-            if (tab == 1 && IosShelfUi.music(item)) {
-                artwork.addView(new MusicCardView(host, cover, item.title, item.subtitle, circle,
-                        MusicCardView.Size.MEDIUM), new LayoutParams(MATCH, WRAP));
-                tile.addView(artwork, new LinearLayout.LayoutParams(MATCH, WRAP));
-            } else {
-                artwork.addView(cover, new LayoutParams(MATCH, MATCH));
-                tile.addView(artwork, new LinearLayout.LayoutParams(MATCH, height));
-                TextView name = label(item.title, 13, TEXT, false);
-                name.setMaxLines(ranked && tab == 2 ? 1 : 2);
-                name.setEllipsize(TextUtils.TruncateAt.END);
-                name.setPadding(0, host.dp(8), host.dp(8), 0);
-                tile.addView(name, new LinearLayout.LayoutParams(MATCH, WRAP));
-                name.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-                if (tab == 3 && !item.subtitle.isEmpty()) {
-                    TextView author = label(item.subtitle, 13, MUTED, false);
-                    author.setMaxLines(1);
-                    author.setEllipsize(TextUtils.TruncateAt.END);
-                    author.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    tile.addView(author, new LinearLayout.LayoutParams(MATCH, WRAP));
-                }
-            }
-            if (ranked) {
-                ImageView place = asset("topRank" + (index + 1), ImageView.ScaleType.FIT_CENTER);
-                LayoutParams rankBox = new LayoutParams(host.dp(152 * scale), host.dp(152 * scale),
-                        Gravity.TOP | Gravity.LEFT);
-                rankBox.leftMargin = host.dp(-93 * scale);
-                rankBox.topMargin = height / 2 - host.dp(77 * scale);
-                artwork.addView(place, rankBox);
-            }
-            artwork.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            tile.setContentDescription(ranked ? (index + 1) + ". " + item.title : item.title);
-            tile.setFocusable(true);
-            tile.setForeground(ripple());
-            tile.setOnClickListener(view -> {
-                if ("track".equals(item.type)) host.playSearchResult(item, display);
-                else host.open(item);
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(host.dp(width) + lead, WRAP);
-            lp.setMarginEnd(index == count - 1 ? 0 : host.dp(8));
-            strip.addView(tile, lp);
-        }
-        scroller.addView(strip, new LayoutParams(WRAP, WRAP));
-        feed.addView(scroller, new LinearLayout.LayoutParams(MATCH, WRAP));
-    }
-
-    private void addTracks(LinearLayout feed, List<Catalog.Item> items) {
-        if (items.isEmpty()) return;
-        List<Catalog.Item> tracks = items.subList(0, Math.min(12, items.size()));
-
-        LinearLayout card = column();
-        card.setPadding(0, host.dp(16), 0, host.dp(8));
-        card.setBackground(rounded(0x14ffffff, 24));
-        card.setClipToOutline(true);
-        LinearLayout header = row();
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(host.dp(16), 0, host.dp(16), host.dp(8));
-        ImageView play = asset("iconPlay", ImageView.ScaleType.FIT_CENTER);
-        play.setColorFilter(TEXT);
-        play.setPadding(host.dp(10), host.dp(10), host.dp(10), host.dp(10));
-        play.setBackground(rounded(0x14ffffff, 20));
-        play.setContentDescription("Слушать «Популярная музыка»");
-        play.setFocusable(true);
-        play.setOnClickListener(view -> host.playSearchResult(tracks.get(0), tracks));
-        header.addView(play, new LinearLayout.LayoutParams(host.dp(40), host.dp(40)));
-        TextView heading = label("Популярная музыка", 24, TEXT, true);
-        heading.setTypeface(IosAssets.display(host, true));
-        LinearLayout.LayoutParams headingLayout = new LinearLayout.LayoutParams(WRAP, WRAP);
-        headingLayout.leftMargin = host.dp(8);
-        header.addView(heading, headingLayout);
-        card.addView(header);
-
-        HorizontalScrollView scroller = horizontal();
-        LinearLayout columns = row();
-        int columnWidth = Math.max(224, Math.min(492, getResources().getConfiguration().screenWidthDp - 32));
-        for (int start = 0; start < tracks.size(); start += 3) {
-            LinearLayout column = column();
-            for (int index = start; index < Math.min(start + 3, tracks.size()); index++) {
-                Catalog.Item item = tracks.get(index);
-                LinearLayout entry = row();
-                entry.setGravity(Gravity.CENTER_VERTICAL);
-                entry.setMinimumHeight(host.dp(64));
-                entry.setPadding(host.dp(16), host.dp(4), host.dp(16), host.dp(4));
-                entry.addView(artTile(item, 8), new LinearLayout.LayoutParams(host.dp(48), host.dp(48)));
-                LinearLayout info = column();
-                info.setPadding(host.dp(8), 0, 0, 0);
-                info.addView(label(item.title, 15, TEXT, false));
-                if (!item.subtitle.isEmpty()) info.addView(label(item.subtitle, 13, MUTED, false));
-                entry.addView(info, new LinearLayout.LayoutParams(0, WRAP, 1));
-                suppressChildAccessibility(entry.getChildAt(0), info);
-                entry.setContentDescription("Слушать " + item.title);
-                entry.setOnClickListener(view -> host.playSearchResult(item, tracks));
-                entry.setFocusable(true);
-                entry.setForeground(ripple());
-                column.addView(entry, new LinearLayout.LayoutParams(MATCH, WRAP));
-            }
-            columns.addView(column, new LinearLayout.LayoutParams(host.dp(columnWidth), WRAP));
-        }
-        scroller.addView(columns, new LayoutParams(WRAP, WRAP));
-        card.addView(scroller);
-        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(MATCH, WRAP);
-        layout.setMargins(host.dp(16), host.dp(8), host.dp(16), host.dp(8));
-        feed.addView(card, layout);
-    }
-
     private List<Catalog.Item> filter(List<Catalog.Item> items, String... types) {
         List<String> allowed = Arrays.asList(types);
         List<Catalog.Item> result = new ArrayList<>();
@@ -1903,45 +1752,6 @@ public final class HomeView extends FrameLayout {
         LinearLayout layout = new LinearLayout(host);
         layout.setOrientation(LinearLayout.HORIZONTAL);
         return layout;
-    }
-
-    private LinearLayout sectionHeader(String text, boolean ranked, Runnable onOpen) {
-        int tint = ranked ? 0xffe2bce8 : TEXT;
-        LinearLayout header = row();
-        header.setPadding(host.dp(16), host.dp(24), host.dp(16), host.dp(12));
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        if (ranked) {
-            ImageView top = asset("iconTopTen", ImageView.ScaleType.FIT_CENTER);
-            top.setColorFilter(tint);
-            LinearLayout.LayoutParams iconLayout = new LinearLayout.LayoutParams(host.dp(16), host.dp(16));
-            iconLayout.rightMargin = host.dp(4);
-            header.addView(top, iconLayout);
-            suppressChildAccessibility(top);
-        }
-        TextView name = label(text, 20, tint, true);
-        name.setTypeface(IosAssets.display(host, true));
-        if (Build.VERSION.SDK_INT >= 28) name.setAccessibilityHeading(true);
-        name.setMinHeight(host.dp(24));
-        name.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(name, new LinearLayout.LayoutParams(WRAP, WRAP));
-        if (onOpen != null) {
-            if (!ranked) {
-                ImageView chevron = asset("iconDropleft", ImageView.ScaleType.FIT_CENTER);
-                chevron.setScaleX(-1);
-                chevron.setTranslationY(host.dp(2));
-                chevron.setColorFilter(0x80ffffff);
-                LinearLayout.LayoutParams iconLayout = new LinearLayout.LayoutParams(host.dp(20), host.dp(20));
-                iconLayout.leftMargin = host.dp(4);
-                header.addView(chevron, iconLayout);
-                suppressChildAccessibility(chevron);
-            }
-            header.setContentDescription(text);
-            name.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            header.setFocusable(true);
-            header.setOnClickListener(view -> onOpen.run());
-            header.setForeground(ripple());
-        }
-        return header;
     }
 
     private TextView label(String text, float sp, int color, boolean bold) {

@@ -1,0 +1,29 @@
+{
+  "source_frames": 150,
+  "fps": 30,
+  "first_frame_alpha_mae_255": 0.915,
+  "apk_sha256": "015d4cdd96246ccdf453f2676ec171dd36a4b845c234686fc57fdcc6d90e316d",
+  "ios_screenshot_sha256": "e562d8a1fa4bd8d28c68ada4b29cd4833568af0577fba471d2ea5633e29c928c",
+  "numeral_glyph_dice": {
+    "184": {
+      "ys_display_bold": 0.9781,
+      "ys_display_bold_pnum": 0.8896,
+      "ys_display_medium": 0.9237,
+      "ys_display_medium_pnum": 0.8369,
+      "ys_text_bold": 0.9655,
+      "ys_text_bold_pnum": 0.8775,
+      "ys_text_medium": 0.9308,
+      "ys_text_medium_pnum": 0.856
+    },
+    "93": {
+      "ys_display_bold": 0.9739,
+      "ys_display_bold_pnum": 0.9194,
+      "ys_display_medium": 0.9074,
+      "ys_display_medium_pnum": 0.8711,
+      "ys_text_bold": 0.9578,
+      "ys_text_bold_pnum": 0.9139,
+      "ys_text_medium": 0.9367,
+      "ys_text_medium_pnum": 0.8789
+    }
+  }
+}

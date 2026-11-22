@@ -28,10 +28,43 @@ public final class CatalogLogicCheck {
         equal("Original media after replacement", item.media, "");
         System.out.println("Catalog JVM assertions passed: 11");
 
+        cinemaShelves();
         bookVersions();
         kinopoiskDocuments();
         searchHistory();
         contentLayout();
+    }
+
+    private static void cinemaShelves() {
+        java.util.Map<String,List<Catalog.Item>> bundled = new java.util.HashMap<>();
+        List<Catalog.Item> films = new ArrayList<>();
+        for (int i = 0; i < 45; i++) {
+            films.add(new Catalog.Item("kp-" + i, "movie", "Фильм " + i, "", "Описание", "https://example.org/" + i, "", ""));
+        }
+        bundled.put("promo", films.subList(0, 6));
+        bundled.put("top", films.subList(6, 16));
+        for (int i = 0; i < CinemaFeed.SECTIONS.length; i++) {
+            bundled.put(CinemaFeed.SECTIONS[i][0], films.subList(16 + 4 * i, 20 + 4 * i));
+        }
+        java.util.Map<String,List<Catalog.Item>> online = new java.util.HashMap<>();
+        online.put("top", Arrays.asList(films.get(2), films.get(40), films.get(40)));
+        online.put(CinemaFeed.SECTIONS[0][0], Arrays.asList(films.get(44), films.get(44)));
+        for (int salt = 0; salt < 16; salt++) {
+            CinemaFeed feed = CinemaFeed.compose(bundled, online, salt);
+            equal("Six distinct featured slides", feed.promos.size(), 6);
+            equal("Fresh source before local promos", feed.promos.get(0).id, "kp-44");
+            equal("Ranked shelf refills after deduplication", feed.top.size(), 10);
+            equal("All six themes have a source", feed.rows.size(), 6);
+            List<Catalog.Item> screen = new ArrayList<>(feed.promos);
+            screen.addAll(feed.top);
+            for (Catalog.Shelf row : feed.rows) screen.addAll(row.items);
+            equal("Every visible film has its own identity",
+                    screen.stream().map(item -> item.id).distinct().count(), (long) screen.size());
+            equal("Every visible film has its own title",
+                    screen.stream().map(item -> item.title).distinct().count(), (long) screen.size());
+            equal("Tab revisit preserves the promo order", CinemaFeed.compose(bundled, online, salt).promos, feed.promos);
+        }
+        System.out.println("Cinema provider fallback, identity and repeatability assertions passed: 112");
     }
 
     private static void kinopoiskDocuments() throws Exception {
@@ -103,17 +136,22 @@ public final class CatalogLogicCheck {
             int width = screens[i];
             equal("Mosaic column count at " + width, IosContentLayout.mosaicColumns(width - 32, 8, 150),
                     sourceColumns[i]);
-            if (width <= 440) {
-                equal("Medium music carousel third cover reveal at " + width,
-                        width - 16 - 2 * (IosContentLayout.mediumMusicCard(width) + 8), 24f);
-            } else {
-                equal("Medium music cover stays readable on expanded windows at " + width,
-                        IosContentLayout.mediumMusicCard(width), 224f);
+            float[][] cases = {{2, 224}, {3, 190}, {4, 192}, {1, 520}};
+            for (float[] pair : cases) {
+                int baseline = (int)pair[0];
+                float ceiling = pair[1];
+                float card = IosContentLayout.shelfCard(width, baseline, 8, ceiling);
+                int whole = Math.round((width - 16 - 24) / (card + 8));
+                if (card <= 0 || card > ceiling || whole < baseline
+                        || Math.abs(width - 16 - whole * (card + 8) - 24) > .001f) {
+                    throw new AssertionError("Shelf peek at " + width + ": " + card);
+                }
             }
-            equal("Collection carousel fifth card reveal at " + width,
-                    width - 16 - 4 * (IosContentLayout.collectionCard(width) + 8), 24f);
+            float column = IosContentLayout.peekWidth(width - 32, 16, 1, 0);
+            equal("24 dp of the next album show inside the playlist card at " + width,
+                    width - 32 - column - 16, 24f);
         }
-        System.out.println("Search, collection and music geometry JVM assertions passed: 27");
+        System.out.println("Search mosaic, carousel widths and open playlist geometry passed at 9 viewports (54 assertions)");
     }
 
     private static void equal(String label, Object actual, Object expected) {

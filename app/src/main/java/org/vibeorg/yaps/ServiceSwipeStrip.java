@@ -67,7 +67,10 @@ abstract class ServiceSwipeStrip extends FrameLayout {
     protected abstract void transform(View child, float relative, float step);
     protected abstract void onPage(int index);
 
+    protected void onProgress(int page, float offset) {}
+
     private void updateTransforms() {
+        if (count > 0) onProgress(page, progress);
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             transform(child, (int) child.getTag() + progress, step);

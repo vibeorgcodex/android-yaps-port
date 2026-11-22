@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="home_lumen" type="id" />
+    <item name="promo_album_artist" type="id" />
+    <item name="promo_album_badge" type="id" />
+    <item name="promo_receipt" type="id" />
     <item name="promo_save_reaction" type="id" />
     <item name="recent_row" type="id" />
     <item name="recent_first_art" type="id" />

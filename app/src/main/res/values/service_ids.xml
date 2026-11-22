@@ -5,6 +5,7 @@
     <item type="id" name="service_movie_cover" />
     <item type="id" name="service_books_promo" />
     <item type="id" name="service_book_cover" />
+    <item type="id" name="service_book_glow" />
     <item type="id" name="service_my_vibe_play" />
     <item type="id" name="service_vibe_drum" />
 </resources>
