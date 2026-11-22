@@ -1,0 +1,53 @@
+INSTRUMENTATION_RESULT: stream=
+PASS components 48 checks; viewport_dp=402x874
+workload_cpu_ms=45422 elapsed_ms=80016 initial_pss_kib=34850 final_pss_kib=74509
+Home is attached and accepts input
+five tab frames stay in LTR order
+measured tap target tab_home
+48dp profile button and 40dp portrait on tab_home
+measured tap target tab_music
+48dp profile button and 40dp portrait on tab_music
+measured tap target tab_cinema
+48dp profile button and 40dp portrait on tab_cinema
+measured tap target tab_books
+48dp profile button and 40dp portrait on tab_books
+measured tap target tab_collection
+48dp profile button and 40dp portrait on tab_collection
+measured tap target Изменить порядок
+reorder mode shows Done
+long press lifts the existing shelf
+edge drag swaps shelves in place
+released shelf settles with its original view and carousel
+measured tap target Готово
+reordered sections are saved
+measured tap target Профиль
+profile has opened
+measured tap target Настройки
+shared settings navigation opens
+measured tap target Назад
+settings back returns to profile
+measured tap target Назад
+measured tap target tab_home
+measured tap target Избранная музыка на Главной
+favorite shortcut pushes its list on Home
+measured tap target tab_collection
+independent collection tab still has its own shelf
+measured tap target tab_home
+return to Home tab restores the shortcut list
+measured tap target Назад
+favorite list back returns to the Home feed
+measured tap target search_button
+empty search has three catalogue shelves
+music discovery uses a square cover and reserves caption below it
+chart refresh preserves query, selection and focus
+measured tap target После бала
+public chart book opens from search
+opening a recommendation records the actual title
+return reveals populated history
+measured tap target Искали недавно
+full history displays the selected book
+measured tap target Назад
+back from full history keeps the search sheet
+history listing did not reorder records
+
+INSTRUMENTATION_CODE: -1

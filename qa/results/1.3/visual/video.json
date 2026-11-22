@@ -1,0 +1,282 @@
+{
+  "apk_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+  "landscape_viewport_pt": [
+    874,
+    402
+  ],
+  "capture_transcript_sha256": "3956e3c5e1fd2c982532d61761fb76b84b2dfb04b120931ab00aeeac9566b00c",
+  "native_seek_ms": [
+    1000,
+    11000
+  ],
+  "position_tolerance_pt": 4,
+  "minimum_correlation": 0.55,
+  "states": {
+    "video-playing": {
+      "ios_frame_sha256": "1c51e58fa0ce6acaa0d4e7285a377efecc55edd27dab4d1f50b2bbad153b823d",
+      "android_frame_sha256": "80c7731f82be0f0c8fcc91216b50d3ad10ef353ce55baf1e7eb0cf0a4053a2d3",
+      "registration": {
+        "video-playing.png": {
+          "bitmap_size_px": [
+            402,
+            874
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            16,
+            0,
+            386,
+            874
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        }
+      },
+      "mean_absolute_rgb_delta": 36.0751,
+      "localized": 0,
+      "within_position_tolerance": 0,
+      "controls": {
+        "close": {
+          "region_pt": [
+            90,
+            26,
+            108,
+            43
+          ],
+          "dx_pt": 16,
+          "dy_pt": -15,
+          "correlation": 0.2363,
+          "pass": false
+        },
+        "title": {
+          "region_pt": [
+            381,
+            16,
+            516,
+            40
+          ],
+          "dx_pt": 14,
+          "dy_pt": -11,
+          "correlation": 0.0831,
+          "pass": false
+        },
+        "back_ten": {
+          "region_pt": [
+            355,
+            187,
+            380,
+            213
+          ],
+          "dx_pt": -16,
+          "dy_pt": 19,
+          "correlation": 0.1912,
+          "pass": false
+        },
+        "play_pause": {
+          "region_pt": [
+            427,
+            187,
+            450,
+            214
+          ],
+          "dx_pt": 1,
+          "dy_pt": 19,
+          "correlation": 0.2998,
+          "pass": false
+        },
+        "forward_ten": {
+          "region_pt": [
+            491,
+            187,
+            516,
+            213
+          ],
+          "dx_pt": 16,
+          "dy_pt": 20,
+          "correlation": 0.2237,
+          "pass": false
+        },
+        "picture_in_picture": {
+          "region_pt": [
+            697,
+            24,
+            722,
+            45
+          ],
+          "dx_pt": 6,
+          "dy_pt": 15,
+          "correlation": 0.2417,
+          "pass": false
+        },
+        "cast": {
+          "region_pt": [
+            746,
+            24,
+            766,
+            45
+          ],
+          "dx_pt": 13,
+          "dy_pt": 18,
+          "correlation": 0.226,
+          "pass": false
+        },
+        "more": {
+          "region_pt": [
+            798,
+            25,
+            813,
+            44
+          ],
+          "dx_pt": -11,
+          "dy_pt": 0,
+          "correlation": 0.2427,
+          "pass": false
+        }
+      }
+    },
+    "video-seek": {
+      "ios_frame_sha256": "a610c8ba990d1256440b386bde67bd9e2f241e24d5b1fea4d52bf4df4e16bdb5",
+      "android_frame_sha256": "0c24de5ea929b5753006608273132a6f7be703f86fee42b0063163535c48b4a6",
+      "registration": {
+        "video-seek.png": {
+          "bitmap_size_px": [
+            402,
+            874
+          ],
+          "framebuffer_size_px": [
+            800,
+            1600
+          ],
+          "bitmap_crop_px": [
+            16,
+            0,
+            386,
+            874
+          ],
+          "framebuffer_crop_px": [
+            32,
+            0,
+            768,
+            1600
+          ],
+          "logical_viewport_px": [
+            402,
+            874
+          ]
+        }
+      },
+      "mean_absolute_rgb_delta": 37.7095,
+      "localized": 8,
+      "within_position_tolerance": 5,
+      "controls": {
+        "close": {
+          "region_pt": [
+            90,
+            26,
+            108,
+            43
+          ],
+          "dx_pt": 4,
+          "dy_pt": 5,
+          "correlation": 0.8429,
+          "pass": false
+        },
+        "title": {
+          "region_pt": [
+            381,
+            16,
+            516,
+            40
+          ],
+          "dx_pt": 0,
+          "dy_pt": -3,
+          "correlation": 0.8339,
+          "pass": true
+        },
+        "back_ten": {
+          "region_pt": [
+            355,
+            187,
+            380,
+            213
+          ],
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.9582,
+          "pass": true
+        },
+        "play_pause": {
+          "region_pt": [
+            427,
+            187,
+            450,
+            214
+          ],
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.9539,
+          "pass": true
+        },
+        "forward_ten": {
+          "region_pt": [
+            491,
+            187,
+            516,
+            213
+          ],
+          "dx_pt": 0,
+          "dy_pt": 0,
+          "correlation": 0.9137,
+          "pass": true
+        },
+        "picture_in_picture": {
+          "region_pt": [
+            697,
+            24,
+            722,
+            45
+          ],
+          "dx_pt": -4,
+          "dy_pt": 4,
+          "correlation": 0.6097,
+          "pass": true
+        },
+        "cast": {
+          "region_pt": [
+            746,
+            24,
+            766,
+            45
+          ],
+          "dx_pt": -4,
+          "dy_pt": 5,
+          "correlation": 0.6096,
+          "pass": false
+        },
+        "more": {
+          "region_pt": [
+            798,
+            25,
+            813,
+            44
+          ],
+          "dx_pt": -4,
+          "dy_pt": 5,
+          "correlation": 0.8152,
+          "pass": false
+        }
+      }
+    }
+  }
+}

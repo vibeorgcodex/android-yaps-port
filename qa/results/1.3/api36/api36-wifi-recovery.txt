@@ -1,0 +1,79 @@
+17:17:49 1
+initial 1
+disable 
+new 1
+17:18:09 cmd: Failure calling service settings: Broken pipe (32)
+17:18:22 cmd: Can't find service: settings
+17:18:31 cmd: Can't find service: settings
+17:18:39 cmd: Can't find service: settings
+17:18:49 cmd: Can't find service: settings
+17:18:57 cmd: Can't find service: settings
+17:19:04 cmd: Can't find service: settings
+17:19:14 cmd: Can't find service: settings
+17:19:24 cmd: Can't find service: settings
+17:19:31 cmd: Can't find service: settings
+17:19:39 cmd: Can't find service: settings
+17:19:46 cmd: Can't find service: settings
+17:19:54 cmd: Can't find service: settings
+17:20:02 1
+initial 1
+disable cmd: Can't find service: wifi
+new 1
+17:20:16 1
+initial 1
+disable cmd: Can't find service: wifi
+new 1
+17:20:33 1
+initial 1
+disable 
+new 1
+17:20:51 1
+initial 1
+disable 
+new 1
+17:21:20 1
+initial 1
+disable 
+new 1
+17:21:40 1
+initial 1
+disable 
+new 1
+17:22:02 1
+initial 1
+disable 
+new 1
+17:22:23 1
+initial 1
+disable 
+new 1
+17:22:44 1
+initial 1
+disable 
+new 1
+17:23:02 1
+initial 1
+disable 
+new 1
+17:23:24 1
+initial 1
+disable 
+new 1
+17:23:46 1
+initial 1
+disable 
+new 1
+17:24:11 cmd: Failure calling service settings: Broken pipe (32)
+17:24:25 cmd: Can't find service: settings
+17:24:35 cmd: Can't find service: settings
+17:24:47 cmd: Can't find service: settings
+17:24:56 cmd: Can't find service: settings
+17:25:04 cmd: Can't find service: settings
+17:25:12 cmd: Can't find service: settings
+17:25:20 cmd: Can't find service: settings
+17:25:29 cmd: Can't find service: settings
+17:25:39 cmd: Can't find service: settings
+17:25:49 cmd: Can't find service: settings
+17:25:59 cmd: Can't find service: settings
+17:26:08 cmd: Can't find service: settings
+17:26:17 cmd: Can't find service: settings

@@ -1,0 +1,104 @@
+{
+  "apk_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+  "sdk": 26,
+  "account": "isolated regression profile",
+  "input": {
+    "action": "android.intent.action.SEND",
+    "mime": "text/plain",
+    "extra_text": "https://www.kinopoisk.ru/film/326/"
+  },
+  "capture_fixture": false,
+  "window": {
+    "width_px": 402,
+    "height_px": 874,
+    "density_dpi": 160
+  },
+  "before_share": {
+    "first_cinema_shelf": {
+      "label": "Кино для вас",
+      "bounds_px": [
+        0,
+        659,
+        402,
+        719
+      ],
+      "resource_id": ""
+    },
+    "personal_heading_present": false
+  },
+  "confirmation": {
+    "title": {
+      "label": "Добавить в «Моё»?",
+      "bounds_px": [
+        50,
+        385,
+        351,
+        413
+      ],
+      "resource_id": "android:id/alertTitle"
+    },
+    "item": {
+      "label": "Побег из Шоушенка · 1994\nhttps://www.kinopoisk.ru/film/326/",
+      "bounds_px": [
+        26,
+        421,
+        375,
+        462
+      ],
+      "resource_id": "android:id/message"
+    }
+  },
+  "recommendation": {
+    "heading": {
+      "label": "Похоже на «Побег из Шоушенка»",
+      "bounds_px": [
+        0,
+        490,
+        402,
+        550
+      ],
+      "resource_id": ""
+    },
+    "distinct_film": {
+      "label": "Зеленая миля",
+      "bounds_px": [
+        16,
+        550,
+        164,
+        795
+      ],
+      "resource_id": ""
+    },
+    "vertical_swipes": 1,
+    "basis": {
+      "label": "Из вашего списка Кинопоиска · общие режиссёры или актёры",
+      "bounds_px": [
+        0,
+        818,
+        402,
+        856
+      ],
+      "resource_id": ""
+    }
+  },
+  "screenshot": {
+    "file": "shared-film-home.png",
+    "sha256": "28653fe754f8e725a4d1ede8344b0e76b4907af386b4c29ddcbb54540977339e"
+  },
+  "opened_recommendation": {
+    "label": "Зеленая миля",
+    "bounds_px": [
+      16,
+      62,
+      245,
+      100
+    ],
+    "resource_id": "org.vibeorg.yaps:id/detail_toolbar_title"
+  },
+  "status": "passed",
+  "artwork": {
+    "bundled_initial_film_count": 10,
+    "personal_recommendation_source": "network",
+    "capture": "Постер «Зеленой мили» не загрузился, на плитке видна штатная заглушка."
+  }
+}

@@ -1,0 +1,8 @@
+INSTRUMENTATION_RESULT: stream=
+PASS import-ui 3 checks; viewport_dp=402x874
+workload_cpu_ms=9863 elapsed_ms=24377 initial_pss_kib=33386 final_pss_kib=46423
+Home is attached and accepts input
+SAF document, cancellation and confirmed import
+Android sharesheet, rotated draft, cancellation, saving and duplicate detection
+
+INSTRUMENTATION_CODE: -1

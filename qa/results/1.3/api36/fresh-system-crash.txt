@@ -1,0 +1,61 @@
+--------- beginning of crash
+11-22 17:07:20.617   246   246 F libc    : Unwind request: crash_dump helper failed to exec, or was killed
+11-22 17:07:53.415  1602  1602 E AndroidRuntime: FATAL EXCEPTION: main
+11-22 17:07:53.415  1602  1602 E AndroidRuntime: PID: 1602
+11-22 17:07:53.415  1602  1602 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:07:53.423  1389  1534 E AndroidRuntime: FATAL EXCEPTION: BroadcastRunning
+11-22 17:07:53.423  1389  1534 E AndroidRuntime: Process: com.android.systemui, PID: 1389
+11-22 17:07:53.423  1389  1534 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:11:56.458   246   246 F libc    : Unwind request: crash_dump helper failed to exec, or was killed
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: WifiHandlerThread
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: java.lang.IllegalStateException: Could not fetch IpMemoryStore
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase.$r8$lambda$nJoW52h0hXyVPzlCj8sCtOVwaIg(NetworkStackClientBase.java:105)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase$$ExternalSyntheticLambda0.accept(R8$$SyntheticClass:0)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase.requestConnector(NetworkStackClientBase.java:120)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase.fetchIpMemoryStore(NetworkStackClientBase.java:101)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.wifi.x.android.net.IpMemoryStore.<init>(IpMemoryStore.java:45)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.wifi.x.android.net.IpMemoryStore.getMemoryStore(IpMemoryStore.java:96)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.server.wifi.WifiInjector.getIpMemoryStore(WifiInjector.java:1095)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.server.wifi.MemoryStoreImpl.start(MemoryStoreImpl.java:171)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.server.wifi.WifiServiceImpl.lambda$handleBootCompleted$3(WifiServiceImpl.java:1075)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.server.wifi.WifiServiceImpl.$r8$lambda$DeqvYzZMykc_dWDQI-BSl1GcizQ(WifiServiceImpl.java:0)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.server.wifi.WifiServiceImpl$$ExternalSyntheticLambda30.run(R8$$SyntheticClass:0)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:995)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:103)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.server.wifi.RunnerHandler.dispatchMessage(RunnerHandler.java:131)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:248)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:338)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: Caused by: android.os.DeadObjectException
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at android.os.BinderProxy.transactNative(Native Method)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at android.os.BinderProxy.transact(BinderProxy.java:592)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.wifi.x.android.net.INetworkStackConnector$Stub$Proxy.fetchIpMemoryStore(INetworkStackConnector.java:229)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase.$r8$lambda$nJoW52h0hXyVPzlCj8sCtOVwaIg(NetworkStackClientBase.java:103)
+11-22 17:12:57.015  1760  2038 E AndroidRuntime: 	... 16 more
+11-22 17:13:04.645  2365  2365 E AndroidRuntime: FATAL EXCEPTION: main
+11-22 17:13:04.645  2365  2365 E AndroidRuntime: Process: com.android.permissioncontroller, PID: 2365
+11-22 17:13:04.645  2365  2365 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:13:04.787  2458  2458 E AndroidRuntime: FATAL EXCEPTION: main
+11-22 17:13:04.787  2458  2458 E AndroidRuntime: Process: com.android.inputmethod.latin, PID: 2458
+11-22 17:13:04.787  2458  2458 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:13:05.449  2470  2470 E AndroidRuntime: FATAL EXCEPTION: main
+11-22 17:13:05.449  2470  2470 E AndroidRuntime: Process: com.android.networkstack.process, PID: 2470
+11-22 17:13:05.449  2470  2470 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:13:05.615  2142  2233 E AndroidRuntime: FATAL EXCEPTION: BroadcastRunning
+11-22 17:13:05.615  2142  2233 E AndroidRuntime: Process: com.android.systemui, PID: 2142
+11-22 17:13:05.615  2142  2233 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:18:08.544  3061  3146 E AndroidRuntime: FATAL EXCEPTION: pool-3-thread-2
+11-22 17:18:08.544  3061  3146 E AndroidRuntime: Process: com.android.permissioncontroller, PID: 3061
+11-22 17:18:08.544  3061  3146 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:18:10.117  3107  3107 E AndroidRuntime: FATAL EXCEPTION: main
+11-22 17:18:10.117  3107  3107 E AndroidRuntime: Process: com.android.networkstack.process, PID: 3107
+11-22 17:18:10.117  3107  3107 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:24:09.295  3959  4128 E AndroidRuntime: FATAL EXCEPTION: pool-3-thread-2
+11-22 17:24:09.295  3959  4128 E AndroidRuntime: Process: com.android.permissioncontroller, PID: 3959
+11-22 17:24:09.295  3959  4128 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:24:10.672  3860  3945 E AndroidRuntime: FATAL EXCEPTION: wmshell.main
+11-22 17:24:10.672  3860  3945 E AndroidRuntime: Process: com.android.systemui, PID: 3860
+11-22 17:24:10.672  3860  3945 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+11-22 17:24:10.759  4097  4097 E AndroidRuntime: FATAL EXCEPTION: main
+11-22 17:24:10.759  4097  4097 E AndroidRuntime: PID: 4097
+11-22 17:24:10.759  4097  4097 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause

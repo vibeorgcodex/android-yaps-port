@@ -1,0 +1,73 @@
+INSTRUMENTATION_RESULT: stream=
+PASS details 68 checks; viewport_dp=1024x640
+workload_cpu_ms=19727 elapsed_ms=34525 initial_pss_kib=34478 final_pss_kib=79021
+Home is attached and accepts input
+Movie provider normalization, offline credits, episode sorting and release-date filtering passed
+movie detail route identifies movie:open-film-sintel
+movie detail heading displays Sintel
+movie save action is available
+movie primary action measured
+movie heading inside content width
+movie cover is center aligned and has the correct aspect class
+movie action labels fit horizontally
+movie primary and favorite actions have separate hit regions
+measured tap target save_button
+movie favorite tap changes persisted state
+measured tap target save_button
+movie favorite tap restores prior state
+movie synopsis scrolls below pinned controls
+movie toolbar title and bottom action remain pinned
+measured tap target Закрыть
+movie returns to same Home
+book detail route identifies book:open-tolstoy-prisoner
+book detail heading displays Кавказский пленник
+book save action is available
+book primary action measured
+book heading inside content width
+book cover is center aligned and has the correct aspect class
+book action labels fit horizontally
+book primary and favorite actions have separate hit regions
+measured tap target save_button
+book favorite tap changes persisted state
+measured tap target save_button
+book favorite tap restores prior state
+LTR book at 114 dp has a dark left spine and rounded right corners
+LTR book at 159 dp has a dark left spine and rounded right corners
+LTR book at 192 dp has a dark left spine and rounded right corners
+swiping left centers the square audio edition
+swiping right restores the text edition and its action
+measured tap target Назад
+book returns to same Home
+track detail route identifies track:open-macleod-outfoxing
+track detail heading displays Outfoxing the Fox
+track save action is available
+track primary action measured
+track heading inside content width
+track cover is center aligned and has the correct aspect class
+track action labels fit horizontally
+track primary and favorite actions have separate hit regions
+measured tap target save_button
+track favorite tap changes persisted state
+measured tap target save_button
+track favorite tap restores prior state
+measured tap target tab_books
+Books tab selected
+measured tap target tab_home
+returning to Home tab restores its detail
+measured tap target Назад
+track returns to same Home
+family film has year, cast, crew, and preview action
+measured tap target cast credit
+actor opens from the correct movie
+actor returns to movie
+measured tap target Закрыть
+movie closes
+series lists season one and two separate episode targets
+measured tap target second episode
+second episode opens as the current player item
+closing episode player restores the same series
+measured tap target Закрыть
+series returns to Home
+Promo pager: center tap, margin flick, reverse, one-page limit, cancel, accessibility, no false taps
+
+INSTRUMENTATION_CODE: -1

@@ -32,7 +32,9 @@ CASES = {
     "mini": (("11-mini-player-next", "12-mini-player-previous"), (99, 717, 239, 769), .025,
              {"profile": AVATAR, "active_tab": TAB_TILE["music"]}),
     "reader": (("15-reader-open", "16-reader-chrome-toggle"), (20, 140, 382, 704), .045,
-               {"close": (25, 63, 47, 85), "bookmark": (145, 809, 174, 836)}),
+               {"close": (25, 63, 47, 85), "notes": (66, 807, 94, 836),
+                "bookmark": (145, 809, 174, 836), "font": (227, 807, 255, 836),
+                "search": (306, 807, 335, 836)}),
 }
 
 

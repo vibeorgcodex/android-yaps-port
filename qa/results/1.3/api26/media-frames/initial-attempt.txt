@@ -1,0 +1,22 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL media-frames
+java.lang.AssertionError: Partial media capture
+MEDIA_FRAME_DIR=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa/media-frames-f71ccc75-0b49-4e5d-96db-692ae995c71d
+reader-before_px=402x874 capture_attempts=1
+reader_full_chars=41185
+reader_scroll_px=272 reader_window_px=402x874
+reader_close_px=12,49 48x48
+reader_bookmark_px=134,794 48x48
+reader-after_px=402x874 capture_attempts=1
+
+	at org.vibeorg.yaps.MediaFrameChecks.run(MediaFrameChecks.java:53)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:78)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.AssertionError: no shaded and illuminated app content in video-playing after 17 captures
+	at org.vibeorg.yaps.MediaFrameChecks.frame(MediaFrameChecks.java:210)
+	at org.vibeorg.yaps.MediaFrameChecks.video(MediaFrameChecks.java:112)
+	at org.vibeorg.yaps.MediaFrameChecks.run(MediaFrameChecks.java:49)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

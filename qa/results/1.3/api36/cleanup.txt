@@ -1,0 +1,3 @@
+settings delete global system_server_watchdog_timeout_ms: Deleted 1 rows
+svc wifi enable: cmd: Can't find service: wifi
+Stopped the disposable AVD Yaps_Verify36.

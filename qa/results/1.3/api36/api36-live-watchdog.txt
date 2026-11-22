@@ -1,0 +1,126 @@
+--------- beginning of crash
+E/AndroidRuntime( 1602): FATAL EXCEPTION: main
+E/AndroidRuntime( 1602): PID: 1602
+E/AndroidRuntime( 1602): DeadSystemException: The system died; earlier logs will point to the root cause
+E/AndroidRuntime( 1389): FATAL EXCEPTION: BroadcastRunning
+E/AndroidRuntime( 1389): Process: com.android.systemui, PID: 1389
+E/AndroidRuntime( 1389): DeadSystemException: The system died; earlier logs will point to the root cause
+--------- beginning of system
+I/Watchdog( 1760): WAITED_UNTIL_PRE_WATCHDOG
+I/Watchdog( 1760): Interesting Java process com.android.phone started. Pid 2297
+I/Watchdog( 1760): Watchdog timeout updated to 300000 millis
+I/Watchdog( 1760): Pausing of HandlerChecker: monitor thread for reason: vold#commitChanges might be slow. Pause end time: 1230462
+I/Watchdog( 1760): Pausing of HandlerChecker: display thread for reason: vold#commitChanges might be slow. Pause end time: 1230462
+I/Watchdog( 1760): Pausing of HandlerChecker: monitor thread for reason: #onReset might be slow. Pause end time: 1241393
+E/AndroidRuntime( 1760): *** FATAL EXCEPTION IN SYSTEM PROCESS: WifiHandlerThread
+E/AndroidRuntime( 1760): java.lang.IllegalStateException: Could not fetch IpMemoryStore
+E/AndroidRuntime( 1760): 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase.$r8$lambda$nJoW52h0hXyVPzlCj8sCtOVwaIg(NetworkStackClientBase.java:105)
+E/AndroidRuntime( 1760): 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase$$ExternalSyntheticLambda0.accept(R8$$SyntheticClass:0)
+E/AndroidRuntime( 1760): 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase.requestConnector(NetworkStackClientBase.java:120)
+E/AndroidRuntime( 1760): 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase.fetchIpMemoryStore(NetworkStackClientBase.java:101)
+E/AndroidRuntime( 1760): 	at com.android.wifi.x.android.net.IpMemoryStore.<init>(IpMemoryStore.java:45)
+E/AndroidRuntime( 1760): 	at com.android.wifi.x.android.net.IpMemoryStore.getMemoryStore(IpMemoryStore.java:96)
+E/AndroidRuntime( 1760): 	at com.android.server.wifi.WifiInjector.getIpMemoryStore(WifiInjector.java:1095)
+E/AndroidRuntime( 1760): 	at com.android.server.wifi.MemoryStoreImpl.start(MemoryStoreImpl.java:171)
+E/AndroidRuntime( 1760): 	at com.android.server.wifi.WifiServiceImpl.lambda$handleBootCompleted$3(WifiServiceImpl.java:1075)
+E/AndroidRuntime( 1760): 	at com.android.server.wifi.WifiServiceImpl.$r8$lambda$DeqvYzZMykc_dWDQI-BSl1GcizQ(WifiServiceImpl.java:0)
+E/AndroidRuntime( 1760): 	at com.android.server.wifi.WifiServiceImpl$$ExternalSyntheticLambda30.run(R8$$SyntheticClass:0)
+E/AndroidRuntime( 1760): 	at android.os.Handler.handleCallback(Handler.java:995)
+E/AndroidRuntime( 1760): 	at android.os.Handler.dispatchMessage(Handler.java:103)
+E/AndroidRuntime( 1760): 	at com.android.server.wifi.RunnerHandler.dispatchMessage(RunnerHandler.java:131)
+E/AndroidRuntime( 1760): 	at android.os.Looper.loopOnce(Looper.java:248)
+E/AndroidRuntime( 1760): 	at android.os.Looper.loop(Looper.java:338)
+E/AndroidRuntime( 1760): 	at android.os.HandlerThread.run(HandlerThread.java:85)
+E/AndroidRuntime( 1760): Caused by: android.os.DeadObjectException
+E/AndroidRuntime( 1760): 	at android.os.BinderProxy.transactNative(Native Method)
+E/AndroidRuntime( 1760): 	at android.os.BinderProxy.transact(BinderProxy.java:592)
+E/AndroidRuntime( 1760): 	at com.android.wifi.x.android.net.INetworkStackConnector$Stub$Proxy.fetchIpMemoryStore(INetworkStackConnector.java:229)
+E/AndroidRuntime( 1760): 	at com.android.wifi.x.android.net.networkstack.NetworkStackClientBase.$r8$lambda$nJoW52h0hXyVPzlCj8sCtOVwaIg(NetworkStackClientBase.java:103)
+E/AndroidRuntime( 1760): 	... 16 more
+E/AndroidRuntime( 2365): FATAL EXCEPTION: main
+E/AndroidRuntime( 2365): Process: com.android.permissioncontroller, PID: 2365
+E/AndroidRuntime( 2365): DeadSystemException: The system died; earlier logs will point to the root cause
+E/AndroidRuntime( 2458): FATAL EXCEPTION: main
+E/AndroidRuntime( 2458): Process: com.android.inputmethod.latin, PID: 2458
+E/AndroidRuntime( 2458): DeadSystemException: The system died; earlier logs will point to the root cause
+E/AndroidRuntime( 2470): FATAL EXCEPTION: main
+E/AndroidRuntime( 2470): Process: com.android.networkstack.process, PID: 2470
+E/AndroidRuntime( 2470): DeadSystemException: The system died; earlier logs will point to the root cause
+E/AndroidRuntime( 2142): FATAL EXCEPTION: BroadcastRunning
+E/AndroidRuntime( 2142): Process: com.android.systemui, PID: 2142
+E/AndroidRuntime( 2142): DeadSystemException: The system died; earlier logs will point to the root cause
+I/Watchdog( 2594): Pausing HandlerChecker: main thread for reason: packagemanagermain. Pause count: 1
+I/Watchdog( 2594): Resuming HandlerChecker: main thread for reason: packagemanagermain. Pause count: 0
+I/Watchdog( 2594): Pausing HandlerChecker: main thread for reason: moveab. Pause count: 1
+I/Watchdog( 2594): Resuming HandlerChecker: main thread for reason: moveab. Pause count: 0
+I/Watchdog( 2594): WAITED_UNTIL_PRE_WATCHDOG
+I/Watchdog( 2594): Pausing HandlerChecker: main thread for reason: dexopt. Pause count: 1
+I/Watchdog( 2594): Resuming HandlerChecker: main thread for reason: dexopt. Pause count: 0
+W/Watchdog( 2594): *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main) for 60s
+W/Watchdog( 2594): main annotated stack trace:
+W/Watchdog( 2594):     at jdk.internal.misc.Unsafe.park(Native Method)
+W/Watchdog( 2594):     at java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:269)
+W/Watchdog( 2594):     at java.util.concurrent.CompletableFuture$Signaller.block(CompletableFuture.java:1842)
+W/Watchdog( 2594):     at java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3805)
+W/Watchdog( 2594):     at java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3746)
+W/Watchdog( 2594):     at java.util.concurrent.CompletableFuture.timedGet(CompletableFuture.java:1915)
+W/Watchdog( 2594):     at java.util.concurrent.CompletableFuture.get(CompletableFuture.java:2071)
+W/Watchdog( 2594):     at com.android.role.RoleService.maybeGrantDefaultRolesSync(RoleService.java:335)
+W/Watchdog( 2594):     at com.android.role.RoleService.onUserStarting(RoleService.java:297)
+W/Watchdog( 2594):     at com.android.server.SystemServiceManager.onUser(SystemServiceManager.java:565)
+W/Watchdog( 2594):     at com.android.server.SystemServiceManager.onUser(SystemServiceManager.java:512)
+W/Watchdog( 2594):     at com.android.server.SystemServiceManager.onUserStarting(SystemServiceManager.java:409)
+W/Watchdog( 2594):     at com.android.server.am.UserController$Injector.onUserStarting(UserController.java:4109)
+W/Watchdog( 2594):     at com.android.server.am.UserController.onSystemUserStarting(UserController.java:3037)
+W/Watchdog( 2594):     at com.android.server.am.ActivityManagerService.systemReady(ActivityManagerService.java:9102)
+W/Watchdog( 2594):     at com.android.server.SystemServer.startOtherServices(SystemServer.java:3222)
+W/Watchdog( 2594):     at com.android.server.SystemServer.run(SystemServer.java:988)
+W/Watchdog( 2594):     at com.android.server.SystemServer.main(SystemServer.java:689)
+W/Watchdog( 2594):     at java.lang.reflect.Method.invoke(Native Method)
+W/Watchdog( 2594):     at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+W/Watchdog( 2594):     at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:910)
+W/Watchdog( 2594): *** GOODBYE!
+E/AndroidRuntime( 3061): FATAL EXCEPTION: pool-3-thread-2
+E/AndroidRuntime( 3061): Process: com.android.permissioncontroller, PID: 3061
+E/AndroidRuntime( 3061): DeadSystemException: The system died; earlier logs will point to the root cause
+E/AndroidRuntime( 3107): FATAL EXCEPTION: main
+E/AndroidRuntime( 3107): Process: com.android.networkstack.process, PID: 3107
+E/AndroidRuntime( 3107): DeadSystemException: The system died; earlier logs will point to the root cause
+I/Watchdog( 3289): Pausing HandlerChecker: main thread for reason: packagemanagermain. Pause count: 1
+I/Watchdog( 3289): Resuming HandlerChecker: main thread for reason: packagemanagermain. Pause count: 0
+I/Watchdog( 3289): Pausing HandlerChecker: main thread for reason: moveab. Pause count: 1
+I/Watchdog( 3289): Resuming HandlerChecker: main thread for reason: moveab. Pause count: 0
+I/Watchdog( 3289): Pausing HandlerChecker: main thread for reason: dexopt. Pause count: 1
+I/Watchdog( 3289): Resuming HandlerChecker: main thread for reason: dexopt. Pause count: 0
+I/Watchdog( 3289): WAITED_UNTIL_PRE_WATCHDOG
+W/Watchdog( 3289): *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main) for 120s
+W/Watchdog( 3289): main annotated stack trace:
+W/Watchdog( 3289):     at android.util.Log.println_native(Native Method)
+W/Watchdog( 3289):     at android.util.Slog.v(Slog.java:51)
+W/Watchdog( 3289):     at android.util.TimingsTraceLog.logDuration(TimingsTraceLog.java:151)
+W/Watchdog( 3289):     at com.android.server.utils.TimingsTraceAndSlog.logDuration(TimingsTraceAndSlog.java:98)
+W/Watchdog( 3289):     at android.util.TimingsTraceLog.traceEnd(TimingsTraceLog.java:135)
+W/Watchdog( 3289):     at com.android.server.SystemServer.lambda$startOtherServices$6(SystemServer.java:3480)
+W/Watchdog( 3289):     at com.android.server.SystemServer.$r8$lambda$CQoJ9no8PBCQWigXqZnOQkSAyrE(SystemServer.java:0)
+W/Watchdog( 3289):     at com.android.server.SystemServer$$ExternalSyntheticLambda6.run(R8$$SyntheticClass:0)
+W/Watchdog( 3289):     at com.android.server.am.ActivityManagerService.systemReady(ActivityManagerService.java:9075)
+W/Watchdog( 3289):     at com.android.server.SystemServer.startOtherServices(SystemServer.java:3222)
+W/Watchdog( 3289):     at com.android.server.SystemServer.run(SystemServer.java:988)
+W/Watchdog( 3289):     at com.android.server.SystemServer.main(SystemServer.java:689)
+W/Watchdog( 3289):     at java.lang.reflect.Method.invoke(Native Method)
+W/Watchdog( 3289):     at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+W/Watchdog( 3289):     at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:910)
+W/Watchdog( 3289): *** GOODBYE!
+E/AndroidRuntime( 3959): FATAL EXCEPTION: pool-3-thread-2
+E/AndroidRuntime( 3959): Process: com.android.permissioncontroller, PID: 3959
+E/AndroidRuntime( 3959): DeadSystemException: The system died; earlier logs will point to the root cause
+E/AndroidRuntime( 3860): FATAL EXCEPTION: wmshell.main
+E/AndroidRuntime( 3860): Process: com.android.systemui, PID: 3860
+E/AndroidRuntime( 3860): DeadSystemException: The system died; earlier logs will point to the root cause
+E/AndroidRuntime( 4097): FATAL EXCEPTION: main
+E/AndroidRuntime( 4097): PID: 4097
+E/AndroidRuntime( 4097): DeadSystemException: The system died; earlier logs will point to the root cause
+I/Watchdog( 4309): Pausing HandlerChecker: main thread for reason: packagemanagermain. Pause count: 1
+I/Watchdog( 4309): Resuming HandlerChecker: main thread for reason: packagemanagermain. Pause count: 0
+I/Watchdog( 4309): Pausing HandlerChecker: main thread for reason: moveab. Pause count: 1
+I/Watchdog( 4309): Resuming HandlerChecker: main thread for reason: moveab. Pause count: 0

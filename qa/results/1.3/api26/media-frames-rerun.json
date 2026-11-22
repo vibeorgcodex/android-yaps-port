@@ -1,0 +1,44 @@
+{
+  "suites": [
+    "media-frames"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-media-frames",
+      "transcript": "media-frames/media-frames.txt",
+      "screenshots": [
+        "media-frames/player-paused.png",
+        "media-frames/player-playing.png",
+        "media-frames/reader-after.png",
+        "media-frames/reader-before.png",
+        "media-frames/video-playing.png",
+        "media-frames/video-seek.png"
+      ],
+      "pass": true,
+      "elapsed_s": 93.46
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+      "compared_with": "build/qa13/shipping/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "92753d04514aa7ffe87e37d595a9ac6c2c8c5242d749c292b7fe0c75e94a636a",
+      "compared_with": "build/qa13/frame-final/checks.apk"
+    }
+  ]
+}

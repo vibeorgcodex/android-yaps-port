@@ -1,0 +1,182 @@
+{
+  "suites": [
+    "details",
+    "playback",
+    "media-frames",
+    "components",
+    "demo",
+    "library",
+    "import-ui"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-details",
+      "transcript": "reference-details.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 15616,
+        "elapsed_ms": 29696,
+        "cpu_percent_of_one_core": 52.6,
+        "pss_start_kib": 34064,
+        "pss_end_kib": 55076
+      },
+      "pass": true,
+      "elapsed_s": 46.6
+    },
+    {
+      "name": "reference-playback",
+      "transcript": "reference-playback.txt",
+      "pass": true,
+      "elapsed_s": 69.62
+    },
+    {
+      "name": "reference-media-frames",
+      "pass": false,
+      "error": "Command '['/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3', '/workspace/android-yaps-port/qa/capture-media-frames.py', '--adb', '/workspace/.android-yaps-toolchain/sdk/platform-tools/adb', '--output', 'build/reports/1.3-shipping-main-api26/media-frames', '--serial', 'emulator-5556']' returned non-zero exit status 1.",
+      "focused_window_after_failure": "Window{7e32141 u0 com.android.settings/com.android.settings.Settings}",
+      "elapsed_s": 67.85
+    },
+    {
+      "name": "reference-components",
+      "transcript": "reference-components.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 48,
+      "instrumented_process": {
+        "cpu_ms": 45422,
+        "elapsed_ms": 80016,
+        "cpu_percent_of_one_core": 56.8,
+        "pss_start_kib": 34850,
+        "pss_end_kib": 74509
+      },
+      "pass": true,
+      "elapsed_s": 99.77
+    },
+    {
+      "name": "reference-demo-enable",
+      "transcript": "reference-demo-enable.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 50,
+      "instrumented_process": {
+        "cpu_ms": 17358,
+        "elapsed_ms": 34938,
+        "cpu_percent_of_one_core": 49.7,
+        "pss_start_kib": 33406,
+        "pss_end_kib": 50567
+      },
+      "pass": true,
+      "elapsed_s": 59.66
+    },
+    {
+      "name": "reference-demo-return",
+      "transcript": "reference-demo-return.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 49,
+      "instrumented_process": {
+        "cpu_ms": 13589,
+        "elapsed_ms": 24943,
+        "cpu_percent_of_one_core": 54.5,
+        "pss_start_kib": 26046,
+        "pss_end_kib": 49943
+      },
+      "pass": true,
+      "elapsed_s": 46.5
+    },
+    {
+      "name": "reference-library",
+      "transcript": "reference-library.txt",
+      "pass": true,
+      "elapsed_s": 9.42
+    },
+    {
+      "name": "reference-import-ui",
+      "transcript": "reference-import-ui.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 3,
+      "instrumented_process": {
+        "cpu_ms": 9863,
+        "elapsed_ms": 24377,
+        "cpu_percent_of_one_core": 40.5,
+        "pss_start_kib": 33386,
+        "pss_end_kib": 46423
+      },
+      "pass": true,
+      "elapsed_s": 43.76
+    },
+    {
+      "name": "compact-details",
+      "transcript": "compact-details.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 29199,
+        "elapsed_ms": 53218,
+        "cpu_percent_of_one_core": 54.9,
+        "pss_start_kib": 31572,
+        "pss_end_kib": 49176
+      },
+      "pass": true,
+      "elapsed_s": 82.13
+    },
+    {
+      "name": "compact-components",
+      "transcript": "compact-components.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 48,
+      "instrumented_process": {
+        "cpu_ms": 25097,
+        "elapsed_ms": 45513,
+        "cpu_percent_of_one_core": 55.1,
+        "pss_start_kib": 32273,
+        "pss_end_kib": 67006
+      },
+      "pass": true,
+      "elapsed_s": 72.72
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+      "compared_with": "build/qa13/shipping/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "d8d4f2ee5a68b82bc63e373ea4c4829f6b5b6c19936abfaa5ac67f1f12843e62",
+      "compared_with": "build/qa13/shipping/checks.apk"
+    }
+  ]
+}

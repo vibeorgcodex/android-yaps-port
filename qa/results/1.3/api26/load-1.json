@@ -1,0 +1,75 @@
+{
+  "suites": [
+    "load"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "5e049388-e01a-4854-8c2a-89adf1160589",
+        "hardware_sha256": "2224a8fd887b0da5d6b28ee9a06c79792b490c1797182ee259a5eb6e200e52d3",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "bd6b35e088d9f0fe01d153024696a6c421b290b95e6751483203a0f5dc3abc7c",
+        "apk_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        32817,
+        63924,
+        59132
+      ],
+      "pss_end_growth_kib": 26315,
+      "pss_peak_kib": 63924,
+      "cpuinfo_observed_percent": [
+        0.0,
+        0.0
+      ],
+      "frames": {
+        "rendered_total": 136,
+        "janky_platform_count": 136,
+        "sample_n": 118,
+        "median_ms": 213.46,
+        "p95_ms": 2071.28,
+        "max_ms": 5854.99,
+        "frames_over_100_ms": 98
+      },
+      "pass": true,
+      "elapsed_s": 135.25
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+      "compared_with": "build/qa13/shipping/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "d8d4f2ee5a68b82bc63e373ea4c4829f6b5b6c19936abfaa5ac67f1f12843e62",
+      "compared_with": "build/qa13/shipping/checks.apk"
+    }
+  ]
+}

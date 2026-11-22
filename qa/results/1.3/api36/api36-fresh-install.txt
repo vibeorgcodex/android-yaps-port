@@ -1,0 +1,107 @@
+16:52:58 boot adb: device offline framework pending
+16:53:09 boot adb: device offline framework pending
+16:53:20 boot adb: device offline framework pending
+16:53:31 boot adb: device offline framework pending
+16:53:42 boot adb: device offline framework pending
+16:53:53 boot adb: device offline framework pending
+16:54:04 boot adb: device offline framework pending
+16:54:15 boot adb: device offline framework pending
+16:54:26 boot adb: device offline framework pending
+16:54:37 boot adb: device offline framework pending
+16:54:48 boot adb: device offline framework pending
+16:54:59 boot adb: device offline framework pending
+16:55:10 boot adb: device offline framework pending
+16:55:21 boot adb: device offline framework pending
+16:55:32 boot adb: device offline framework pending
+16:55:43 boot adb: device offline framework pending
+16:55:54 boot adb: device offline framework pending
+16:56:05 boot adb: device offline framework pending
+16:56:16 boot adb: device offline framework pending
+16:56:27 boot adb: device offline framework pending
+16:56:38 boot adb: device offline framework pending
+16:56:49 boot adb: device offline framework pending
+16:57:00 boot adb: device offline framework pending
+16:57:11 boot adb: device offline framework pending
+16:57:22 boot adb: device offline framework pending
+16:57:33 boot adb: device offline framework pending
+16:57:44 boot adb: device offline framework pending
+16:58:19 boot  framework pending
+16:58:35 boot  framework pending
+16:58:51 boot  framework pending
+16:59:05 boot  framework pending
+16:59:18 boot  framework pending
+16:59:33 boot  framework pending
+16:59:47 boot  framework pending
+17:00:01 boot  framework pending
+17:00:14 boot  framework pending
+17:00:28 boot  framework pending
+17:00:42 boot  framework pending
+17:00:56 boot  framework pending
+17:01:11 boot  framework pending
+17:01:28 boot  framework pending
+17:01:42 boot  framework pending
+17:01:58 boot  framework pending
+17:02:17 boot  framework pending
+17:02:33 boot  framework pending
+17:02:53 boot  framework pending
+17:03:12 boot  framework pending
+17:03:30 boot  framework pending
+17:03:49 boot  framework pending
+17:04:07 boot  framework pending
+17:04:24 boot  framework pending
+17:04:40 boot  framework pending
+17:04:57 boot  framework pending
+17:05:12 boot  framework pending
+17:05:28 boot  framework pending
+17:05:42 boot  framework pending
+17:05:56 boot  framework pending
+17:06:10 boot  framework pending
+17:06:23 boot  framework pending
+17:06:37 boot  framework pending
+17:06:51 boot  framework pending
+17:07:05 boot  framework pending
+17:07:20 boot  framework pending
+17:07:34 boot  framework pending
+17:07:49 boot  framework pending
+17:08:06 boot  framework pending
+17:08:24 boot  framework pending
+17:08:40 boot  framework pending
+17:08:54 boot  framework pending
+17:09:09 boot  framework pending
+17:09:25 boot  framework pending
+17:09:40 boot  framework pending
+17:09:55 boot  framework pending
+17:10:09 boot  framework pending
+17:10:24 boot  framework pending
+17:10:37 boot  framework pending
+17:10:52 boot  framework pending
+17:11:05 boot  framework pending
+17:11:19 boot  framework pending
+17:11:33 boot  framework pending
+17:11:47 boot  framework pending
+17:12:01 boot  framework pending
+17:12:15 boot  framework pending
+17:12:30 boot  framework pending
+17:12:44 boot  framework pending
+17:12:59 boot  framework pending
+17:13:14 boot  framework pending
+17:13:28 boot  framework pending
+17:13:41 boot  framework pending
+17:13:54 boot  framework pending
+17:14:08 boot  framework pending
+17:14:24 boot  framework pending
+17:14:41 boot  framework pending
+17:15:07 boot  framework pending
+17:15:22 boot  framework pending
+17:15:37 boot  framework pending
+17:15:50 boot  framework pending
+17:16:07 boot  framework pending
+17:16:23 boot  framework pending
+17:16:37 boot  framework pending
+17:16:53 boot  framework pending
+17:17:08 boot  framework pending
+17:17:23 boot  framework pending
+17:17:38 boot  framework pending
+17:17:53 boot  framework pending
+17:18:08 boot  framework pending
+17:18:24 boot  framework pending

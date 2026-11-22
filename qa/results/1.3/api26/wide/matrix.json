@@ -1,0 +1,104 @@
+{
+  "suites": [
+    "details",
+    "components"
+  ],
+  "profiles": [
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": true,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "tablet-details",
+      "transcript": "tablet-details.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 18739,
+        "elapsed_ms": 32562,
+        "cpu_percent_of_one_core": 57.5,
+        "pss_start_kib": 35787,
+        "pss_end_kib": 77908
+      },
+      "pass": true,
+      "elapsed_s": 61.2
+    },
+    {
+      "name": "tablet-components",
+      "transcript": "tablet-components.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 48,
+      "instrumented_process": {
+        "cpu_ms": 35911,
+        "elapsed_ms": 55559,
+        "cpu_percent_of_one_core": 64.6,
+        "pss_start_kib": 35860,
+        "pss_end_kib": 116169
+      },
+      "pass": true,
+      "elapsed_s": 80.48
+    },
+    {
+      "name": "landscape-details",
+      "transcript": "landscape-details.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 19727,
+        "elapsed_ms": 34525,
+        "cpu_percent_of_one_core": 57.1,
+        "pss_start_kib": 34478,
+        "pss_end_kib": 79021
+      },
+      "pass": true,
+      "elapsed_s": 64.76
+    },
+    {
+      "name": "landscape-components",
+      "transcript": "landscape-components.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 48,
+      "instrumented_process": {
+        "cpu_ms": 27160,
+        "elapsed_ms": 45220,
+        "cpu_percent_of_one_core": 60.1,
+        "pss_start_kib": 34440,
+        "pss_end_kib": 116420
+      },
+      "pass": true,
+      "elapsed_s": 63.54
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+      "compared_with": "build/qa13/shipping/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "d8d4f2ee5a68b82bc63e373ea4c4829f6b5b6c19936abfaa5ac67f1f12843e62",
+      "compared_with": "build/qa13/shipping/checks.apk"
+    }
+  ]
+}

@@ -24,12 +24,16 @@ def main():
     cli.add_argument("archive", type=Path)
     cli.add_argument("--android", type=Path, required=True)
     cli.add_argument("--apk", type=Path, required=True)
+    cli.add_argument("--anchors", nargs="+", choices=tuple(transitions.CASES["reader"][3]),
+                     help="limit the measurement to the named controls (default: all)")
     cli.add_argument("--android-framebuffer", type=int, nargs=2, required=True)
     args = cli.parse_args()
     if min(args.android_framebuffer) < 1:
         cli.error("positive framebuffer dimensions required")
     movie = args.archive / "videos" / transitions.RECORDINGS["reader"]
     names, body, _, anchors = transitions.CASES["reader"]
+    if args.anchors:
+        anchors = {name: anchors[name] for name in args.anchors}
     pictures = [args.archive / "screenshots" / (name + ".jpg") for name in names]
     captures = [args.android / name for name in ("reader-before.png", "reader-after.png")]
     ios = [transitions.normalized(path) for path in pictures]

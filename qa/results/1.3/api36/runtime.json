@@ -1,0 +1,42 @@
+{
+  "status": "blocked_by_guest_os",
+  "apk_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+  "test_apk_sha256": "d8d4f2ee5a68b82bc63e373ea4c4829f6b5b6c19936abfaa5ac67f1f12843e62",
+  "sdk": 36,
+  "abi": "x86_64",
+  "host_kvm_available": false,
+  "existing_avd": {
+    "serial": "emulator-5554",
+    "read_only": true,
+    "gpu": "swiftshader_indirect",
+    "guest_mb": 2048,
+    "vcpus": 2
+  },
+  "fresh_avd": {
+    "serial": "emulator-5560",
+    "reused_userdata": false,
+    "gpu": "swiftshader_indirect",
+    "guest_mb": 4096,
+    "vcpus": 3,
+    "screen_px": [
+      402,
+      874
+    ],
+    "dpi": 160
+  },
+  "app_installed": false,
+  "app_executed": false,
+  "last_observed_errors": [
+    "Error: device is still booting.",
+    "WATCHDOG KILLING SYSTEM PROCESS",
+    "WifiHandlerThread: Could not fetch IpMemoryStore"
+  ],
+  "os_watchdog_setting": {
+    "key": "system_server_watchdog_timeout_ms",
+    "default": "unset",
+    "configured_ms": 300000
+  },
+  "wifi_disable_requested": true,
+  "confirmed_wifi_off": false,
+  "extracted_at_utc": "2026-11-22T17:26:38Z"
+}

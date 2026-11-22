@@ -1,0 +1,7 @@
+{
+  "sdk": "36",
+  "size": "Physical size: 402x874",
+  "density": "Physical density: 320",
+  "installed": "package:/data/app/~~XpYcc4YOsPS-It-Koq-M0Q==/org.vibeorg.yaps-LJREJPBk1RzP83tKlwFolA==/base.apk",
+  "error_dialogs": "cmd: Failure calling service settings: Broken pipe (32)"
+}

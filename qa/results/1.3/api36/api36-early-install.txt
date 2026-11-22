@@ -1,0 +1,51 @@
+17:18:51 push ProtoPlus 0 build/qa13/shipping/ProtoPlus.apk: 1 file pushed, 0 skipped. 7.7 MB/s (63040152 bytes in 7.785s)
+17:18:54 ProtoPlus PM cmd: Can't find service: package
+17:19:03 ProtoPlus PM cmd: Can't find service: package
+17:19:15 ProtoPlus PM cmd: Can't find service: package
+17:19:25 ProtoPlus PM cmd: Can't find service: package
+17:19:34 ProtoPlus PM cmd: Can't find service: package
+17:19:42 ProtoPlus PM cmd: Can't find service: package
+17:19:50 ProtoPlus PM cmd: Can't find service: package
+17:19:59 ProtoPlus PM package:/system/framework/framework-res.apk
+17:20:01 ProtoPlus install 1 Error: device is still booting.
+17:20:12 ProtoPlus PM package:/system/framework/framework-res.apk
+17:20:17 ProtoPlus install 1 Error: device is still booting.
+17:20:27 ProtoPlus PM package:/system/framework/framework-res.apk
+17:20:31 ProtoPlus install 1 Error: device is still booting.
+17:20:42 ProtoPlus PM package:/system/framework/framework-res.apk
+17:20:46 ProtoPlus install 1 Error: device is still booting.
+17:21:03 ProtoPlus PM package:/system/framework/framework-res.apk
+17:21:12 ProtoPlus install 1 Error: device is still booting.
+17:21:23 ProtoPlus PM package:/system/framework/framework-res.apk
+17:21:27 ProtoPlus install 1 Error: device is still booting.
+17:21:40 ProtoPlus PM package:/system/framework/framework-res.apk
+17:21:47 ProtoPlus install 1 Error: device is still booting.
+17:22:00 ProtoPlus PM package:/system/framework/framework-res.apk
+17:22:06 ProtoPlus install 1 Error: device is still booting.
+17:22:18 ProtoPlus PM package:/system/framework/framework-res.apk
+17:22:24 ProtoPlus install 1 Error: device is still booting.
+17:22:35 ProtoPlus PM package:/system/framework/framework-res.apk
+17:22:40 ProtoPlus install 1 Error: device is still booting.
+17:22:51 ProtoPlus PM package:/system/framework/framework-res.apk
+17:22:57 ProtoPlus install 1 Error: device is still booting.
+17:23:09 ProtoPlus PM package:/system/framework/framework-res.apk
+17:23:14 ProtoPlus install 1 Error: device is still booting.
+17:23:26 ProtoPlus PM package:/system/framework/framework-res.apk
+17:23:32 ProtoPlus install 1 Error: device is still booting.
+17:23:45 ProtoPlus PM package:/system/framework/framework-res.apk
+17:23:49 ProtoPlus install 1 Error: device is still booting.
+17:24:02 ProtoPlus PM package:/system/framework/framework-res.apk
+17:24:11 ProtoPlus install 224 cmd: Failure calling service package: Broken pipe (32)
+17:24:25 ProtoPlus PM cmd: Can't find service: package
+17:24:37 ProtoPlus PM cmd: Can't find service: package
+17:24:48 ProtoPlus PM cmd: Can't find service: package
+17:24:58 ProtoPlus PM cmd: Can't find service: package
+17:25:07 ProtoPlus PM cmd: Can't find service: package
+17:25:17 ProtoPlus PM cmd: Can't find service: package
+17:25:26 ProtoPlus PM cmd: Can't find service: package
+17:25:37 ProtoPlus PM cmd: Can't find service: package
+17:25:48 ProtoPlus PM cmd: Can't find service: package
+17:25:59 ProtoPlus PM cmd: Can't find service: package
+17:26:09 ProtoPlus PM cmd: Can't find service: package
+17:26:18 ProtoPlus PM cmd: Can't find service: package
+17:26:26 ProtoPlus PM cmd: Can't find service: package
