@@ -154,8 +154,10 @@ public final class IosAssets {
         if (item.image.startsWith("asset:open")) return item.image.substring(6);
         switch (item.id) {
             case "kp-447301": return "collectionInception";
-            case "kp-5283168": return "mockChipMovieStill";
+            case "kp-5283168": return "collectionPerfectDays";
             case "kp-2000461": return "recentStill2000461";
+            case "gb-AMoTDgAAQBAJ": return "collectionLaPeste";
+            case "gb-5UhmEQAAQBAJ": return "collectionAnnaKarenina";
             case "gb-E_xrEAAAQBAJ": return "collectionOrwell1984";
             case "gb-wuiaEAAAQBAJ": return "collectionMasterMargarita";
             case "gb-mAWwDQAAQBAJ": return "collectionSapiens";
@@ -222,7 +224,7 @@ public final class IosAssets {
             case "own-fresh": return "mockMyPlaylistFresh";
             case "own-no-words": return "mockMyPlaylistNoWords";
             case "own-louder": return "mockMyPlaylistLouder";
-            case "yura": return "mockVideoStill";
+            case "yura": return "collectionYura";
             case "fallen-angels": return "mockFallenAngelsStill";
             case "bullshit-jobs": return "mockChipBookCover";
             case "graeber-truth": return "mockBookGraeberTruth";
@@ -244,6 +246,7 @@ public final class IosAssets {
     /** Horizontal stills are distinct from normal movie posters. */
     public static String recentArtworkKey(Catalog.Item item) {
         if (item == null) return "";
+        if ("yura".equals(item.id)) return "mockVideoStill";
         if (item.id.startsWith("kp-")) {
             String id = item.id.substring(3);
             if (MOVIE_STILLS.contains(id)) return "recentStill" + id;

@@ -214,7 +214,7 @@ final class CollectionView extends LinearLayout {
                 cover = host.exactArtwork("recentStill2000461", 8);
             } else if (landscape && "kp-5283168".equals(item.id)) {
                 FrameLayout frame = new FrameLayout(host);
-                frame.addView(host.exactArtwork("mockChipMovieStill", 8), new FrameLayout.LayoutParams(-1, -1));
+                frame.addView(host.art(item, 8), new FrameLayout.LayoutParams(-1, -1));
                 if (host.referenceState()) {
                     TextView runtime = ui.text("2 ч 4 мин", 13, IosShelfUi.DIM_TEXT, false);
                     runtime.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
