@@ -526,7 +526,6 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         sendPointer(down, down, MotionEvent.ACTION_DOWN, center);
         SystemClock.sleep(75);
         sendPointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, center);
-        runner.waitForIdleSync();
         await("collection tab selected after touch on " + label + " " + bounds.toShortString()
                 + " at " + center[0] + "," + center[1], () -> {
             View tab = text(activityRoot(), label);
@@ -891,12 +890,19 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             if (!view.getLocalVisibleRect(local)) throw new AssertionError("target is clipped: " + name);
             int[] xy = new int[2];
             view.getLocationOnScreen(xy);
-            return new int[]{xy[0] + local.centerX(), xy[1] + local.centerY()};
+            local.offset(xy[0], xy[1]);
+            ScrollView scroller = scrollParent(view);
+            if (scroller != null && !local.intersect(touchViewport(scroller))) {
+                throw new AssertionError("tap target is behind screen controls: " + name + " " + local);
+            }
+            return new int[]{local.centerX(), local.centerY()};
         });
         long start = SystemClock.uptimeMillis();
         sendPointer(start, start, MotionEvent.ACTION_DOWN, point);
         sendPointer(start, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, point);
-        runner.waitForIdleSync();
+        // The action may start an indefinite animator. Flush pending input through the UI
+        // queue; callers wait for the destination view or the specific asserted state.
+        runner.runOnMainSync(() -> { });
     }
 
     private void sendPointer(long start, long when, int action, int[] point) {
@@ -910,18 +916,33 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
     }
 
     private static void reveal(View target) {
+        ScrollView scroll = scrollParent(target);
+        if (scroll == null) return;
+        Rect viewport = touchViewport(scroll);
+        int center = screenBounds(target).centerY();
+        int pad = Math.min(viewport.height() / 3,
+                Math.round(160 * scroll.getResources().getDisplayMetrics().density));
+        if (center < viewport.top + pad || center > viewport.bottom - pad) {
+            scroll.scrollBy(0, center - viewport.centerY());
+        }
+    }
+
+    private static ScrollView scrollParent(View target) {
         for (View parent = target; parent != null; parent =
                 parent.getParent() instanceof View ? (View) parent.getParent() : null) {
-            if (!(parent instanceof ScrollView)) continue;
-            Rect viewport = screenBounds(parent);
-            int center = screenBounds(target).centerY();
-            int pad = Math.min(parent.getHeight() / 3, Math.round(160 * parent.getResources()
-                    .getDisplayMetrics().density));
-            if (center < viewport.top + pad || center > viewport.bottom - pad) {
-                ((ScrollView) parent).scrollBy(0, center - viewport.centerY());
-            }
-            break;
+            if (parent instanceof ScrollView) return (ScrollView) parent;
         }
+        return null;
+    }
+
+    private static Rect touchViewport(ScrollView scroll) {
+        Rect viewport = screenBounds(scroll);
+        View action = scroll.getRootView().findViewById(R.id.action_bar);
+        if (action != null && action.isShown() && action.getHeight() > 0) {
+            int overlayTop = screenBounds(action).top;
+            if (overlayTop > viewport.top) viewport.bottom = Math.min(viewport.bottom, overlayTop);
+        }
+        return viewport;
     }
 
     private static boolean withinX(View child, View parent) {

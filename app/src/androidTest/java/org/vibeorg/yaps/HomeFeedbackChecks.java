@@ -3,6 +3,7 @@ package org.vibeorg.yaps;
 import android.animation.ValueAnimator;
 import android.app.Instrumentation;
 import android.os.SystemClock;
+import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -39,15 +40,11 @@ final class HomeFeedbackChecks {
         ViewGroup pair = (ViewGroup) button.getParent();
         View root = host.getWindow().getDecorView();
         awaitDraws(runner, root);
-        List<Float> sampled = new ArrayList<>();
-        ViewTreeObserver.OnDrawListener sample = () -> {
-            if (pair.isAttachedToWindow()) sampled.add(pair.getAlpha());
-        };
+        ReactionFrames frames = new ReactionFrames(pair);
         String message = onUi(runner, () -> {
             if (!(button.getBackground() instanceof BottomChromeView.Glass)) {
                 throw new AssertionError("Positive reaction has no backdrop material");
             }
-            root.getViewTreeObserver().addOnDrawListener(sample);
             if (!button.performClick() || pair.animate().getDuration() != PromoFeedbackCopy.FADE_MS) {
                 throw new AssertionError("Actual reaction did not schedule its 800 ms fade");
             }
@@ -55,13 +52,22 @@ final class HomeFeedbackChecks {
             if (receipt == null || receipt.length() == 0 || !(receipt.getBackground() instanceof BottomChromeView.Glass)) {
                 throw new AssertionError("Missing informative glass toast");
             }
+            Choreographer.getInstance().postFrameCallback(frames);
             return receipt.getText().toString();
         });
-        await(() -> onUi(runner, () -> pair.getParent() == null), "Completed reaction did not leave the page");
-        runner.runOnMainSync(() -> root.getViewTreeObserver().removeOnDrawListener(sample));
-        boolean partial = sampled.stream().anyMatch(a -> a > 0f && a < 1f);
-        if (ValueAnimator.areAnimatorsEnabled() && !partial) {
-            throw new AssertionError("No intermediate reaction alpha on an animation-enabled device: " + sampled);
+        try {
+            if (!frames.removed.await(12, TimeUnit.SECONDS)) {
+                throw new AssertionError("Completed reaction did not leave the page");
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(interrupted);
+        } finally {
+            runner.runOnMainSync(() -> Choreographer.getInstance().removeFrameCallback(frames));
+        }
+        if (ValueAnimator.areAnimatorsEnabled() && frames.partial == null) {
+            throw new AssertionError("No intermediate reaction alpha on an animation-enabled device: "
+                    + frames.summary() + " " + frames.alphas);
         }
         View pager = onUi(runner, () -> host.findViewById(R.id.promo_pager));
         onUi(runner, () -> pager.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
@@ -93,7 +99,38 @@ final class HomeFeedbackChecks {
         }
         if (!foundAlbum) throw new AssertionError("Live mix album is missing its artist portrait or frosted badge");
         return "Decoded album sleeves and portraits, verified visible artist avatar and frosted album badge, " + albums + " mix albums; actual receipts «" + message
-                + "» and «" + disliked + "», 800 ms fade, frames sampled " + sampled.size() + ", intermediate alpha " + partial;
+                + "» and «" + disliked + "», 800 ms fade, " + frames.summary();
+    }
+
+    /** Observe actual view properties at UI vsync, including frames that reuse the cached drawing layer. */
+    private static final class ReactionFrames implements Choreographer.FrameCallback {
+        final View controls;
+        final CountDownLatch removed = new CountDownLatch(1);
+        final List<Float> alphas = new ArrayList<>();
+        long firstVsync;
+        long lastVsync;
+        Float partial;
+
+        ReactionFrames(View controls) { this.controls = controls; }
+
+        @Override public void doFrame(long frameTimeNanos) {
+            if (alphas.isEmpty()) firstVsync = frameTimeNanos;
+            lastVsync = frameTimeNanos;
+            float alpha = controls.getAlpha();
+            alphas.add(alpha);
+            if (controls.getParent() == null) {
+                removed.countDown();
+                return;
+            }
+            if (partial == null && alpha > 0f && alpha < 1f) partial = alpha;
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+
+        String summary() {
+            long span = TimeUnit.NANOSECONDS.toMillis(lastVsync - firstVsync);
+            return "UI vsync samples=" + alphas.size() + ", first sample to observed removal=" + span
+                    + " ms, intermediate attached alpha=" + partial;
+        }
     }
 
     private static void awaitDraws(Instrumentation runner, View root) {
