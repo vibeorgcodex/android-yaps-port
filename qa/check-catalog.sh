@@ -25,7 +25,7 @@ fi
 build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 "$javac" --release 11 -cp "$platform" -d "$build_dir" \
-    app/src/main/java/org/vibeorg/yaps/{Catalog,DiscoveryCatalog,BookVersions,KinopoiskImport,SearchRecents,IosContentLayout}.java qa/CatalogLogicCheck.java
+    app/src/main/java/org/vibeorg/yaps/{Catalog,DiscoveryCatalog,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,IosContentLayout}.java qa/CatalogLogicCheck.java
 "$java" -cp "$platform:$build_dir" org.vibeorg.yaps.CatalogLogicCheck
 
 python3 - <<'PY'

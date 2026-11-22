@@ -42,6 +42,7 @@ final class KinopoiskImport {
     static final class Preview {
         final LinkedHashMap<String, Row> rows = new LinkedHashMap<>();
         int skipped;
+        boolean limitedProfile;
         int rated() {
             int result = 0;
             for (Row row : rows.values()) if (row.rating > 0) result++;

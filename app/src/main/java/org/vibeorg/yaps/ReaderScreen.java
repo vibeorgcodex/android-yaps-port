@@ -344,7 +344,20 @@ final class ReaderScreen {
         });
 
         LinearLayout controls = horizontal();
-        controls.setPadding(dp(8), 0, dp(8), 0);
+        controls.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int width = right - left;
+            int buttonWidth = Math.min(dp(48), width / 4);
+            int side = Math.min(dp(32), (width - 4 * buttonWidth) / 2);
+            if (controls.getPaddingLeft() != side) controls.setPadding(side, 0, side, 0);
+            for (int i = 0; i < controls.getChildCount(); i += 2) {
+                View button = controls.getChildAt(i);
+                if (button.getLayoutParams().width != buttonWidth) {
+                    button.getLayoutParams().width = buttonWidth;
+                    button.requestLayout();
+                }
+            }
+        });
+        controls.setPadding(dp(32), 0, dp(32), 0);
         addReaderButton(controls, icon("iconPencil", "Заметки", false, this::editNote));
         addReaderButton(controls, icon("iconBookmarkPlain", "Закладки", false, this::bookmarks));
         addReaderButton(controls, icon("iconFontSize", "Шрифт", false, this::fontSettings));
@@ -578,9 +591,10 @@ final class ReaderScreen {
     }
 
     private void addReaderButton(LinearLayout parent, ImageButton child) {
-        FrameLayout target = new FrameLayout(activity);
-        target.addView(child, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER));
-        parent.addView(target, new LinearLayout.LayoutParams(0, dp(48), 1));
+        if (parent.getChildCount() > 0) {
+            parent.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1));
+        }
+        parent.addView(child, new LinearLayout.LayoutParams(dp(48), dp(48)));
     }
 
     private ImageButton icon(String key, String label, boolean glass, Runnable action) {

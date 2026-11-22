@@ -69,7 +69,14 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 case "demo-return": verifyColdDemo(); break;
                 case "details": details(); break;
                 case "components": components(); break;
+                case "public-votes":
+                    KinopoiskProfileChecks.contract();
+                    KinopoiskProfileChecks.ui(runner, host);
+                    passed.add("public profile key, pagination, HTTP errors, cancellation, retry and confirmation");
+                    break;
                 case "import-ui":
+                    KinopoiskProfileChecks.ui(runner, host);
+                    passed.add("public profile cancellation, retry and confirmation");
                     KinopoiskImportChecks.ui(runner, host);
                     passed.add("SAF document, cancellation and confirmed import");
                     KinopoiskShareChecks.ui(runner, () -> host);

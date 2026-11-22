@@ -51,7 +51,7 @@ def run_scope(device, scope, output, dimensions):
         raise RuntimeError(f'{scope} failed, see {output.name}')
     row = {'transcript': output.name}
     viewport = re.search(r'viewport_dp=(\d+)x(\d+)', transcript)
-    if scope in ('details', 'components', 'demo-enable', 'demo-return', 'import-ui'):
+    if scope in ('details', 'components', 'demo-enable', 'demo-return', 'import-ui', 'public-votes'):
         if not viewport:
             raise RuntimeError(f'{scope} measurement is missing')
         w, h = map(int, viewport.groups())
@@ -88,7 +88,7 @@ def main():
     parser.add_argument('--test-apk', type=Path, required=True, help='expected installed instrumentation APK')
     parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
     parser.add_argument('--profiles', nargs='+', choices=('current', *PROFILES), default=list(PROFILES))
-    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, 'media-frames'), default=list(SCOPES))
+    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, 'media-frames', 'public-votes'), default=list(SCOPES))
     parser.add_argument('--rounds', type=int, default=3)
     parser.add_argument('--repeat-demo', action='store_true',
                         help='repeat the complete menu, profile and cold-restart route at each screen size')

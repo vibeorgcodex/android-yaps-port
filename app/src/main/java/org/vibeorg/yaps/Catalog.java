@@ -655,6 +655,25 @@ public final class Catalog {
         return keyed(KINO + path + query(args), config.kino, KINO_LIMIT, config.generation);
     }
 
+    boolean hasPublicVotesKey() {
+        return !configuration.fallback.values.isEmpty();
+    }
+
+    JSONObject publicVotePage(String id, int page) throws IOException, JSONException {
+        if (!id.matches("[1-9][0-9]{0,9}") || page < 1 || page > KinopoiskProfileVotes.PAGE_LIMIT) {
+            throw new IOException("Некорректный запрос оценок");
+        }
+        List<String> keys = configuration.fallback.values;
+        if (keys.isEmpty()) throw new IOException("Для оценок нужен свой ключ Kinopoisk Unofficial");
+        String endpoint = KINO_FALLBACK + "/api/v1/kp_users/" + id + "/votes?page=" + page;
+        try {
+            // Profile responses stay out of the shared metadata cache. Never follow a redirect with the key.
+            return request(endpoint, "", keys.get(0), "profile-votes", true, KINO_LIMIT);
+        } catch (StatusFailure error) {
+            throw new IOException(KinopoiskProfileVotes.statusMessage(error.status), error);
+        }
+    }
+
     private JSONObject fallback(Configuration config, String path, String... args) throws IOException, JSONException {
         return keyed(KINO_FALLBACK + path + query(args), config.fallback, KINO_LIMIT, config.generation);
     }

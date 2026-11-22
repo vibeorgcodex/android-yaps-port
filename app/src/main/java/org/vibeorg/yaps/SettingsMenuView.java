@@ -30,6 +30,8 @@ final class SettingsMenuView {
         ui.divider(island, 16, 0);
         ui.menuRow(island, null, "Импорт из Кинопоиска", "", host::chooseKinopoiskFile);
         ui.divider(island, 16, 0);
+        ui.menuRow(island, null, "Оценки из публичного профиля", "", () -> host.chooseKinopoiskProfile(openCatalogSettings));
+        ui.divider(island, 16, 0);
         ui.menuRow(island, null, "Оценки Кинопоиска", "", host::showKinopoiskRatings);
         ui.divider(island, 16, 0);
         ui.menuRow(island, null, "О приложении", "", () -> showAbout(host, back));

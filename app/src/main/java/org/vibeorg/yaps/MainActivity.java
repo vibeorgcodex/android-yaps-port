@@ -462,6 +462,8 @@ public final class MainActivity extends Activity {
 
     void showKinopoiskRatings() { push(new KinopoiskRatingsView(this, library, network)); }
 
+    void chooseKinopoiskProfile(Runnable configure) { kinoImport.chooseProfile(configure); }
+
     void chooseKinopoiskFile() { kinoImport.choose(); }
 
     int importedRating(Catalog.Item item) { return library.importedRating(item); }

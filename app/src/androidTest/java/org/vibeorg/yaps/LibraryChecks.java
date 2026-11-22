@@ -42,6 +42,7 @@ public final class LibraryChecks extends Instrumentation {
         try {
             Catalog catalog = new Catalog(context);
             DiscoveryChecks.run(context, catalog);
+            KinopoiskProfileChecks.contract();
             try { KinopoiskImportChecks.library(context, catalog, namespace + "-import"); }
             finally { context.deleteSharedPreferences(namespace + "-import"); }
             PersonalFilmChecks.run(context, catalog);

@@ -941,9 +941,11 @@ final class MediaController {
             scene.addView(overlay, frame(-1, -1, Gravity.CENTER));
             FrameLayout top = new FrameLayout(activity);
             FrameLayout.LayoutParams topSlot = frame(-1, dp(54), Gravity.TOP);
-            topSlot.topMargin = dp(16);
+            // Keep Android's 48 dp hit targets centered on the 40 pt M buttons of the iOS top bar.
+            int hitOutset = dp(4);
+            topSlot.topMargin = dp(16) - hitOutset;
             overlay.addView(top, topSlot);
-            top.addView(icon("iconCross", "Закрыть", 48, 22, true, this::dismissPlayer),
+            top.addView(icon("iconCross", "Закрыть", 48, 20, true, this::dismissPlayer),
                     frame(dp(48), dp(48), Gravity.START));
             LinearLayout captions = column();
             TextView title = line(item.title, 18, Color.WHITE, true);
@@ -953,11 +955,15 @@ final class MediaController {
             subtitle.setGravity(Gravity.CENTER);
             captions.addView(subtitle);
             FrameLayout.LayoutParams captionSlot = frame(dp(375), -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            captionSlot.topMargin = hitOutset + dp(2);
             top.addView(captions, captionSlot);
             LinearLayout topActions = row();
-            topActions.addView(icon("iconPip", "Картинка в картинке", 48, 22, true, this::touch));
-            topActions.addView(icon("iconCast", "Транслировать на экран", 48, 22, true, this::cast));
-            topActions.addView(more(item, 48));
+            topActions.addView(icon("iconPip", "Картинка в картинке", 48, 20, true, this::touch));
+            topActions.addView(icon("iconCast", "Транслировать на экран", 48, 20, true, this::cast));
+            ImageButton moreVideo = more(item, 48);
+            int glyphInset = dp(14);
+            moreVideo.setPadding(glyphInset, glyphInset, glyphInset, glyphInset);
+            topActions.addView(moreVideo);
             top.addView(topActions, frame(-2, -2, Gravity.END));
 
             LinearLayout transport = row();
@@ -1013,9 +1019,10 @@ final class MediaController {
                 int trail = dp(wide ? 48 : 16);
                 for (View bar : new View[]{top, bottom}) {
                     FrameLayout.LayoutParams slot = (FrameLayout.LayoutParams) bar.getLayoutParams();
-                    if (slot.leftMargin != lead || slot.rightMargin != trail) {
-                        slot.leftMargin = lead;
-                        slot.rightMargin = trail;
+                    int outset = bar == top ? hitOutset : 0;
+                    if (slot.leftMargin != lead - outset || slot.rightMargin != trail - outset) {
+                        slot.leftMargin = lead - outset;
+                        slot.rightMargin = trail - outset;
                         bar.setLayoutParams(slot);
                     }
                 }
