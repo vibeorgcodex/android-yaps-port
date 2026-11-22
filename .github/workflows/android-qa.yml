@@ -90,7 +90,8 @@ jobs:
             python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --seeded-covers --apk apks/ProtoPlus.apk
             adb shell svc wifi enable
             adb shell svc data enable
-            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details components library playback import-ui media-frames load --repeat-demo --settings-backdrop --rounds 2
+            python qa/check-shared-film-home.py --apk apks/ProtoPlus.apk --output evidence/shared-film-home
+            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details components library playback import-ui public-votes media-frames load --repeat-demo --settings-backdrop --rounds 2
             python qa/capture-android.py --profile reference --tabs home collection --output evidence/screens
             python qa/check-home-reactions.py evidence/screens/home.png
             python qa/check-collection-covers.py evidence/screens/collection.png --apk apks/ProtoPlus.apk

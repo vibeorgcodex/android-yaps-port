@@ -1,0 +1,18 @@
+INSTRUMENTATION_RESULT: stream=
+PASS media-frames 
+MEDIA_FRAME_DIR=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa/media-frames-951cef9e-34b5-4495-8e2d-50a3ebc036a5
+reader-before_px=402x874 capture_attempts=1
+reader_full_chars=41185
+reader_scroll_px=272 reader_window_px=402x874
+reader_close_px=12,49 48x48
+reader_bookmark_px=136,794 48x48
+reader-after_px=402x874 capture_attempts=1
+video-playing_px=402x874 capture_attempts=1
+film_seek_ms=1000 -> 11000
+film_preview_duration_ms=34958
+video-seek_px=402x874 capture_attempts=1
+player-playing_px=402x874 capture_attempts=1
+player-paused_px=402x874 capture_attempts=1
+
+
+INSTRUMENTATION_CODE: -1

@@ -1,0 +1,55 @@
+INSTRUMENTATION_RESULT: stream=
+PASS demo-enable 50 checks; viewport_dp=402x874
+workload_cpu_ms=19009 elapsed_ms=38561 initial_pss_kib=33352 final_pss_kib=53192
+Home is attached and accepts input
+normal account on first start
+normal recent content is visible
+normal sentinel initially absent
+measured tap target home_lumen
+Lumen opens developer menu
+measured tap target Макет
+measured tap target Без ПП
+measured tap target Закрыть
+hidden layout removes normal recent row
+measured tap target home_lumen
+measured tap target Стандарт ПП
+measured tap target Закрыть
+standard layout brings back regular recent row
+measured tap target home_lumen
+measured tap target Общее
+demo switch available
+measured tap target Демо-режим
+entered demo at Home
+fresh demo has no recent cards
+promo carousel remains available
+fresh demo has no stale mini-player
+cold-start shelf 2 is visible, attributed and opens real titles
+cold-start shelf 1 is visible, attributed and opens real titles
+cold-start shelf 3 is visible, attributed and opens real titles
+opening Home adds no recommendations to recent history
+measured tap target home_lumen
+Lumen leaves focus and route on demo Home
+Lumen cannot present developer menu in demo
+normal favorite is isolated
+measured tap target Профиль
+profile has opened
+demo profile uses generic name
+profile contains no direct developer shortcut
+measured tap target Настройки
+profile settings route opens
+measured tap target Девменю
+settings opens developer menu
+settings regains focus
+returned to Home
+measured tap target recommended book После бала
+recommended tile opens the matching book
+reading action is laid out
+measured tap target Читать
+reader opens above detail
+reader dismisses to detail
+measured tap target Назад
+reading adds a card to the Home hierarchy
+first read creates a demo recent card
+demo favorite exists before restart
+
+INSTRUMENTATION_CODE: -1

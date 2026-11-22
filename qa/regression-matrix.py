@@ -14,7 +14,7 @@ from pathlib import Path
 from android_smoke import Device, PACKAGE, PROFILES, measure
 
 RUNNER = PACKAGE + '.test/' + PACKAGE + '.LibraryChecks'
-SCOPES = ('demo', 'details', 'components', 'library', 'playback', 'import-ui', 'load')
+SCOPES = ('demo', 'details', 'components', 'library', 'playback', 'import-ui', 'public-votes', 'load')
 
 
 def digest(path):
@@ -88,7 +88,7 @@ def main():
     parser.add_argument('--test-apk', type=Path, required=True, help='expected installed instrumentation APK')
     parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
     parser.add_argument('--profiles', nargs='+', choices=('current', *PROFILES), default=list(PROFILES))
-    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, 'media-frames', 'public-votes'), default=list(SCOPES))
+    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, 'media-frames'), default=list(SCOPES))
     parser.add_argument('--rounds', type=int, default=3)
     parser.add_argument('--repeat-demo', action='store_true',
                         help='repeat the complete menu, profile and cold-restart route at each screen size')
@@ -183,6 +183,11 @@ def main():
     except (ValueError, OSError, RuntimeError, AssertionError, subprocess.SubprocessError) as error:
         failed = True
         report['error'] = str(error)
+    except BaseException as error:
+        # Preserve process cancellation and unexpected errors without publishing a partial pass.
+        failed = True
+        report['error'] = type(error).__name__ + (f': {error}' if str(error) else '')
+        raise
     finally:
         report['status'] = 'failed' if failed else 'passed'
         save()

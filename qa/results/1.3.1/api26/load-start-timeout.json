@@ -1,0 +1,37 @@
+{
+  "suites": [
+    "load"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-load",
+      "pass": false,
+      "error": "Android did not finish starting the load-test activity: Starting: Intent { cmp=org.vibeorg.yaps/.MainActivity (has extras) }\nStatus: timeout\nActivity: org.vibeorg.yaps/.MainActivity\nWaitTime: 11375\nComplete",
+      "focused_window_after_failure": "Window{d05fec8 u0 org.vibeorg.yaps/org.vibeorg.yaps.MainActivity}",
+      "elapsed_s": 37.07
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e",
+      "compared_with": "build/qa131/final/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "0c7aff02f5480fd2d022b5f1b0e6ec2bc780bbc26e92953ed7c91d394705da0b",
+      "compared_with": "build/qa131/final/checks.apk"
+    }
+  ]
+}

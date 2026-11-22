@@ -1,0 +1,75 @@
+{
+  "suites": [
+    "load"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "f8d88883-98e7-4c60-8b9e-350966dac143",
+        "hardware_sha256": "2224a8fd887b0da5d6b28ee9a06c79792b490c1797182ee259a5eb6e200e52d3",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "bd6b35e088d9f0fe01d153024696a6c421b290b95e6751483203a0f5dc3abc7c",
+        "apk_sha256": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        32967,
+        58760,
+        58220
+      ],
+      "pss_end_growth_kib": 25253,
+      "pss_peak_kib": 58760,
+      "cpuinfo_observed_percent": [
+        0.0,
+        3.4
+      ],
+      "frames": {
+        "rendered_total": 91,
+        "janky_platform_count": 91,
+        "sample_n": 90,
+        "median_ms": 308.62,
+        "p95_ms": 2409.18,
+        "max_ms": 6289.1,
+        "frames_over_100_ms": 82
+      },
+      "pass": true,
+      "elapsed_s": 125.09
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e",
+      "compared_with": "build/qa131/final/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "0c7aff02f5480fd2d022b5f1b0e6ec2bc780bbc26e92953ed7c91d394705da0b",
+      "compared_with": "build/qa131/final/checks.apk"
+    }
+  ]
+}

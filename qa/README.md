@@ -284,3 +284,5 @@ python3 qa/verify-release.py distribution/ProtoPlus-Android-1.3.1.apk \
 python3 qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk \
   --profiles reference --suites public-votes --output evidence/public-votes
 ```
+
+`python3 qa/check-shared-film-home.py --apk distribution/ProtoPlus-Android-1.3.1.apk --output build/reports/shared-film-home` проверяет внешний Android `ACTION_SEND` и открытие рекомендации с главной. Сценарий использует изолированный профиль `regression`, в котором фильм «Побег из Шоушенка» ещё не импортирован. Скрипт сверяет SHA-256 установленного пакета, нажимает кнопку подтверждения, сохраняет снимок персональной полки и координаты элементов интерфейса, затем сверяет название «Зеленая миля» в заголовке открытой карточки. Устройство можно выбрать через `--serial`.

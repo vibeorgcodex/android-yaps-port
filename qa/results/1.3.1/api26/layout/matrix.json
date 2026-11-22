@@ -1,0 +1,178 @@
+{
+  "suites": [
+    "details",
+    "components"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": true,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-details",
+      "transcript": "reference-details.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 29301,
+        "elapsed_ms": 54419,
+        "cpu_percent_of_one_core": 53.8,
+        "pss_start_kib": 35106,
+        "pss_end_kib": 54296
+      },
+      "pass": true,
+      "elapsed_s": 84.59
+    },
+    {
+      "name": "reference-components",
+      "transcript": "reference-components.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 48,
+      "instrumented_process": {
+        "cpu_ms": 25840,
+        "elapsed_ms": 44374,
+        "cpu_percent_of_one_core": 58.2,
+        "pss_start_kib": 35258,
+        "pss_end_kib": 74920
+      },
+      "pass": true,
+      "elapsed_s": 63.43
+    },
+    {
+      "name": "compact-details",
+      "transcript": "compact-details.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 20370,
+        "elapsed_ms": 37640,
+        "cpu_percent_of_one_core": 54.1,
+        "pss_start_kib": 33401,
+        "pss_end_kib": 51377
+      },
+      "pass": true,
+      "elapsed_s": 66.78
+    },
+    {
+      "name": "compact-components",
+      "transcript": "compact-components.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 48,
+      "instrumented_process": {
+        "cpu_ms": 19886,
+        "elapsed_ms": 35105,
+        "cpu_percent_of_one_core": 56.6,
+        "pss_start_kib": 33383,
+        "pss_end_kib": 68018
+      },
+      "pass": true,
+      "elapsed_s": 54.51
+    },
+    {
+      "name": "tablet-details",
+      "transcript": "tablet-details.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 17388,
+        "elapsed_ms": 28989,
+        "cpu_percent_of_one_core": 60.0,
+        "pss_start_kib": 35722,
+        "pss_end_kib": 75542
+      },
+      "pass": true,
+      "elapsed_s": 55.95
+    },
+    {
+      "name": "tablet-components",
+      "transcript": "tablet-components.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 48,
+      "instrumented_process": {
+        "cpu_ms": 31647,
+        "elapsed_ms": 46862,
+        "cpu_percent_of_one_core": 67.5,
+        "pss_start_kib": 35579,
+        "pss_end_kib": 117857
+      },
+      "pass": true,
+      "elapsed_s": 65.93
+    },
+    {
+      "name": "landscape-details",
+      "transcript": "landscape-details.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 17681,
+        "elapsed_ms": 29508,
+        "cpu_percent_of_one_core": 59.9,
+        "pss_start_kib": 36081,
+        "pss_end_kib": 79785
+      },
+      "pass": true,
+      "elapsed_s": 55.83
+    },
+    {
+      "name": "landscape-components",
+      "transcript": "landscape-components.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 48,
+      "instrumented_process": {
+        "cpu_ms": 23672,
+        "elapsed_ms": 38704,
+        "cpu_percent_of_one_core": 61.2,
+        "pss_start_kib": 36496,
+        "pss_end_kib": 114528
+      },
+      "pass": true,
+      "elapsed_s": 55.85
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e",
+      "compared_with": "build/qa131/final/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "0c7aff02f5480fd2d022b5f1b0e6ec2bc780bbc26e92953ed7c91d394705da0b",
+      "compared_with": "build/qa131/final/checks.apk"
+    }
+  ]
+}

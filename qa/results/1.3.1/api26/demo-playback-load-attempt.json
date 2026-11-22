@@ -1,0 +1,81 @@
+{
+  "suites": [
+    "load",
+    "demo",
+    "playback"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-load",
+      "pass": false,
+      "error": "Android did not finish starting the load-test activity: Starting: Intent { cmp=org.vibeorg.yaps/.MainActivity (has extras) }\nStatus: timeout\nActivity: org.vibeorg.yaps/.MainActivity\nWaitTime: 11032\nComplete",
+      "focused_window_after_failure": "Window{f197b1e u0 org.vibeorg.yaps/org.vibeorg.yaps.MainActivity}",
+      "elapsed_s": 32.17
+    },
+    {
+      "name": "reference-demo-enable",
+      "transcript": "reference-demo-enable.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 50,
+      "instrumented_process": {
+        "cpu_ms": 19009,
+        "elapsed_ms": 38561,
+        "cpu_percent_of_one_core": 49.3,
+        "pss_start_kib": 33352,
+        "pss_end_kib": 53192
+      },
+      "pass": true,
+      "elapsed_s": 62.38
+    },
+    {
+      "name": "reference-demo-return",
+      "transcript": "reference-demo-return.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 49,
+      "instrumented_process": {
+        "cpu_ms": 25149,
+        "elapsed_ms": 49560,
+        "cpu_percent_of_one_core": 50.7,
+        "pss_start_kib": 26120,
+        "pss_end_kib": 52331
+      },
+      "pass": true,
+      "elapsed_s": 67.36
+    },
+    {
+      "name": "reference-playback",
+      "transcript": "reference-playback.txt",
+      "pass": true,
+      "elapsed_s": 70.42
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e",
+      "compared_with": "build/qa131/final/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "0c7aff02f5480fd2d022b5f1b0e6ec2bc780bbc26e92953ed7c91d394705da0b",
+      "compared_with": "build/qa131/final/checks.apk"
+    }
+  ]
+}

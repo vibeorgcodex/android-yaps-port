@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS public-votes 2 checks; viewport_dp=320x640
+workload_cpu_ms=5670 elapsed_ms=10221 initial_pss_kib=32609 final_pss_kib=39413
+Home is attached and accepts input
+public profile key, pagination, HTTP errors, cancellation, retry and confirmation
+
+INSTRUMENTATION_CODE: -1

@@ -1,0 +1,4 @@
+INSTRUMENTATION_RESULT: stream=
+PASS PlaybackChecks: audio 35023 ms, paused at 930 ms, resumed at 7000 ms, video 35023 ms, seek 1385 → 11385 ms, full text and matching audiobook played, cyclic queue preserves pause, unavailable music is paused, decoded film preview 35000 ms accepts ±10 s and plays past 29 s, reader hides and restores its controls, mini-player toggles playback, left/right mini-player swipes preserve pause. 5 distinct local film clips, 10 music previews, 5 audiobook previews, 10 books with full text
+
+INSTRUMENTATION_CODE: -1

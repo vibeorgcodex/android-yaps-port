@@ -1,0 +1,25 @@
+system
+11-22 17:46:41.173 I/ActivityManager( 1589): Force stopping org.vibeorg.yaps appid=10065 user=0: from pid 27988
+11-22 17:46:41.733 I/ActivityManager( 1589): START u0 {flg=0x10000000 cmp=org.vibeorg.yaps/.MainActivity (has extras)} from uid 2000
+11-22 17:46:42.387 I/ActivityManager( 1589): Start proc 27994:org.vibeorg.yaps/u0a65 for activity org.vibeorg.yaps/.MainActivity
+11-22 17:46:51.841 W/ActivityManager( 1589): Launch timeout has expired, giving up wake lock!
+11-22 17:49:10.587 I/ActivityManager( 1589): Force stopping org.vibeorg.yaps appid=10065 user=0: from pid 28880
+11-22 17:49:10.629 W/ActivityManager( 1589): Force removing ActivityRecord{887ded5 u0 org.vibeorg.yaps/.MainActivity t141}: app died, no saved state
+11-22 17:49:14.180 I/ActivityManager( 1589): START u0 {flg=0x10000000 cmp=org.vibeorg.yaps/.MainActivity (has extras)} from uid 2000
+11-22 17:49:14.707 I/ActivityManager( 1589): Start proc 28889:org.vibeorg.yaps/u0a65 for activity org.vibeorg.yaps/.MainActivity
+11-22 17:49:24.266 W/ActivityManager( 1589): Launch timeout has expired, giving up wake lock!
+11-22 17:49:26.797 I/ActivityManager( 1589): Force stopping org.vibeorg.yaps appid=10065 user=0: from pid 28931
+11-22 17:49:26.804 W/ActivityManager( 1589): Force removing ActivityRecord{c76c881 u0 org.vibeorg.yaps/.MainActivity t142}: app died, no saved state
+11-22 17:50:19.692 I/ActivityManager( 1589): Force stopping org.vibeorg.yaps appid=10065 user=0: from pid 29071
+11-22 17:50:20.378 I/ActivityManager( 1589): START u0 {flg=0x10000000 cmp=org.vibeorg.yaps/.MainActivity (has extras)} from uid 2000
+11-22 17:50:20.694 I/ActivityManager( 1589): Start proc 29077:org.vibeorg.yaps/u0a65 for activity org.vibeorg.yaps/.MainActivity
+11-22 17:50:30.460 W/ActivityManager( 1589): Launch timeout has expired, giving up wake lock!
+11-22 17:50:33.445 I/ActivityManager( 1589): Force stopping org.vibeorg.yaps appid=10065 user=0: from pid 29114
+11-22 17:50:33.469 W/ActivityManager( 1589): Force removing ActivityRecord{7eaffca u0 org.vibeorg.yaps/.MainActivity t143}: app died, no saved state
+
+events
+11-22 17:46:42.386 I/am_proc_start( 1589): [0,27994,10065,org.vibeorg.yaps,activity,org.vibeorg.yaps/.MainActivity]
+11-22 17:46:52.557 I/am_activity_launch_time( 1589): [0,143122133,org.vibeorg.yaps/.MainActivity,10497,10497]
+11-22 17:49:14.698 I/am_proc_start( 1589): [0,28889,10065,org.vibeorg.yaps,activity,org.vibeorg.yaps/.MainActivity]
+11-22 17:50:20.693 I/am_proc_start( 1589): [0,29077,10065,org.vibeorg.yaps,activity,org.vibeorg.yaps/.MainActivity]
+

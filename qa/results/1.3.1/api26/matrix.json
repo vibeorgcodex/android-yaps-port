@@ -1,0 +1,145 @@
+{
+  "suites": [
+    "public-votes",
+    "media-frames",
+    "library",
+    "import-ui",
+    "details"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-public-votes",
+      "transcript": "reference-public-votes.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 6453,
+        "elapsed_ms": 11838,
+        "cpu_percent_of_one_core": 54.5,
+        "pss_start_kib": 34659,
+        "pss_end_kib": 41265
+      },
+      "pass": true,
+      "elapsed_s": 38.69
+    },
+    {
+      "name": "reference-media-frames",
+      "transcript": "media-frames/media-frames.txt",
+      "screenshots": [
+        "media-frames/player-paused.png",
+        "media-frames/player-playing.png",
+        "media-frames/reader-after.png",
+        "media-frames/reader-before.png",
+        "media-frames/video-playing.png",
+        "media-frames/video-seek.png"
+      ],
+      "pass": true,
+      "elapsed_s": 81.19
+    },
+    {
+      "name": "reference-library",
+      "transcript": "reference-library.txt",
+      "pass": true,
+      "elapsed_s": 9.96
+    },
+    {
+      "name": "reference-import-ui",
+      "transcript": "reference-import-ui.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 4,
+      "instrumented_process": {
+        "cpu_ms": 15947,
+        "elapsed_ms": 39436,
+        "cpu_percent_of_one_core": 40.4,
+        "pss_start_kib": 35026,
+        "pss_end_kib": 48365
+      },
+      "pass": true,
+      "elapsed_s": 59.96
+    },
+    {
+      "name": "reference-details",
+      "transcript": "reference-details.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 14494,
+        "elapsed_ms": 25241,
+        "cpu_percent_of_one_core": 57.4,
+        "pss_start_kib": 35059,
+        "pss_end_kib": 55934
+      },
+      "pass": true,
+      "elapsed_s": 43.74
+    },
+    {
+      "name": "compact-public-votes",
+      "transcript": "compact-public-votes.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 5670,
+        "elapsed_ms": 10221,
+        "cpu_percent_of_one_core": 55.5,
+        "pss_start_kib": 32609,
+        "pss_end_kib": 39413
+      },
+      "pass": true,
+      "elapsed_s": 33.04
+    },
+    {
+      "name": "compact-details",
+      "transcript": "compact-details.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 68,
+      "instrumented_process": {
+        "cpu_ms": 19296,
+        "elapsed_ms": 36730,
+        "cpu_percent_of_one_core": 52.5,
+        "pss_start_kib": 32738,
+        "pss_end_kib": 51727
+      },
+      "pass": true,
+      "elapsed_s": 58.76
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "111ceb2bdd18bf32ad70a493d551c688d47527aa8c0b851538189f0e667d395e",
+      "compared_with": "build/qa131/final/ProtoPlus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "0c7aff02f5480fd2d022b5f1b0e6ec2bc780bbc26e92953ed7c91d394705da0b",
+      "compared_with": "build/qa131/final/checks.apk"
+    }
+  ]
+}
