@@ -100,7 +100,7 @@ def calibrate():
     return {"cases": cases, "pass": all(v["pass"] for v in cases.values())}
 
 
-def seeded_titles(frame):
+def seeded_titles(frame, upgraded=False):
     """Match the first four print covers and the two saved films following in-progress movies."""
     observed, _ = registered(frame)
     assets = Path(__file__).resolve().parents[1] / "app/src/main/assets/ios_visual"
@@ -113,6 +113,15 @@ def seeded_titles(frame):
         ("book:fedorova-35-july", 197, 378, "images/mockBookFedorova.jpg"),
         ("book:gb-wuiaEAAAQBAJ", 287, 378, "collection/MasterMargarita.webp"),
     ]
+    if upgraded:
+        rows = [
+            ("movie:yura", 16, 179, "collection/Yura.webp"),
+            ("movie:kp-5283168", 287, 179, "collection/PerfectDays.webp"),
+            ("book:gb-AMoTDgAAQBAJ", 16, 378, "collection/LaPeste.webp"),
+            ("book:gb-5UhmEQAAQBAJ", 106, 378, "collection/AnnaKarenina.webp"),
+            ("book:gb-wuiaEAAAQBAJ", 197, 378, "collection/MasterMargarita.webp"),
+            ("book:gb-mAWwDQAAQBAJ", 287, 378, "collection/Sapiens.webp"),
+        ]
     result = {}
     for identity, x, y, image in rows:
         with Image.open(assets / image) as source:
@@ -173,17 +182,19 @@ if __name__ == "__main__":
     parser.add_argument("frame", type=Path, nargs="?")
     parser.add_argument("--calibrate-known-cover", action="store_true")
     parser.add_argument("--apk", type=Path, help="record the SHA-256 of the captured APK")
-    parser.add_argument("--seeded-covers", action="store_true", help="verify real initial title artwork by catalog ID")
+    account = parser.add_mutually_exclusive_group()
+    account.add_argument("--upgraded-covers", action="store_true", help="match the preserved older default account order")
+    account.add_argument("--seeded-covers", action="store_true", help="verify real initial title artwork by catalog ID")
     parser.add_argument("--allow-type-icons", action="store_true",
                         help="regular offline session: accept the original media-type icon inside its gray tile")
     args = parser.parse_args()
     if args.calibrate_known_cover == bool(args.frame):
         parser.error("provide a frame or --calibrate-known-cover")
     result = calibrate() if args.calibrate_known_cover else inspect(args.frame, args.allow_type_icons)
-    if args.seeded_covers:
+    if args.seeded_covers or args.upgraded_covers:
         if args.allow_type_icons or not args.frame:
             parser.error("--seeded-covers requires a capture and strict artwork checks")
-        result["bound_artwork"] = seeded_titles(args.frame)
+        result["bound_artwork"] = seeded_titles(args.frame, args.upgraded_covers)
         result["pass"] &= all(row["pass"] for row in result["bound_artwork"].values())
     if args.apk:
         result["apk_sha256"] = hashlib.sha256(args.apk.read_bytes()).hexdigest()

@@ -1,0 +1,44 @@
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: FATAL EXCEPTION: main
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: Process: org.vibeorg.yaps, PID: 3154
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: java.lang.ExceptionInInitializerError
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at org.vibeorg.yaps.KinopoiskShare.incoming(Unknown Source:0)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at org.vibeorg.yaps.MainActivity.onCreate(MainActivity.java:116)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.app.Activity.performCreate(Activity.java:6975)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1213)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:2770)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:2892)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.app.ActivityThread.-wrap11(Unknown Source:0)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:1593)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:105)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:164)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:6541)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at com.android.internal.os.Zygote$MethodAndArgsCaller.run(Zygote.java:240)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:767)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: Caused by: java.lang.IllegalArgumentException: Unsupported flags: 256
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at java.util.regex.Pattern.<init>(Pattern.java:1320)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at java.util.regex.Pattern.compile(Pattern.java:971)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	at org.vibeorg.yaps.KinopoiskShare.<clinit>(KinopoiskShare.java:23)
+11-22 16:56:17.658  3154  3154 E AndroidRuntime: 	... 14 more
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: FATAL EXCEPTION: main
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: Process: org.vibeorg.yaps, PID: 3373
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: java.lang.ExceptionInInitializerError
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at org.vibeorg.yaps.KinopoiskShare.incoming(Unknown Source:0)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at org.vibeorg.yaps.MainActivity.onCreate(MainActivity.java:116)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.app.Activity.performCreate(Activity.java:6975)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1213)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:2770)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:2892)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.app.ActivityThread.-wrap11(Unknown Source:0)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:1593)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:105)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:164)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:6541)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at com.android.internal.os.Zygote$MethodAndArgsCaller.run(Zygote.java:240)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:767)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: Caused by: java.lang.IllegalArgumentException: Unsupported flags: 256
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at java.util.regex.Pattern.<init>(Pattern.java:1320)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at java.util.regex.Pattern.compile(Pattern.java:971)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	at org.vibeorg.yaps.KinopoiskShare.<clinit>(KinopoiskShare.java:23)
+11-22 16:57:23.668  3373  3373 E AndroidRuntime: 	... 14 more

@@ -1,0 +1,18 @@
+{
+  "profile": "reference",
+  "home_fixture": "ordinary",
+  "minimum_launch_delay_seconds": 1.0,
+  "screens": {
+    "home": {
+      "error": "Timed out waiting for home to be selected with complete chrome. Focus: mCurrentFocus=Window{1c64111 u0 Application Error: org.vibeorg.yaps}. Selected: []. Missing Views: ['main_content', 'bottom_chrome', 'action_bar', 'tab_bar', 'search_button', 'tab_home', 'tab_music', 'tab_cinema', 'tab_books', 'tab_collection']."
+    }
+  },
+  "width_px": 402,
+  "height_px": 874,
+  "density_dpi": 160,
+  "sdk": "26",
+  "launch_extras": {
+    "qa_session": "regression"
+  },
+  "apk_sha256": "c7d7e482a3058f72ec56956eb3f0253dad1d2f7b0ac90d1ed7db903cde44b863"
+}

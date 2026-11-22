@@ -1,0 +1,2366 @@
+{
+  "profile": "reference",
+  "home_fixture": "ordinary",
+  "minimum_launch_delay_seconds": 1.0,
+  "screens": {
+    "home": {
+      "navigation": {
+        "from": "launcher",
+        "to": "tab_home"
+      },
+      "views_px": {
+        "main_content": {
+          "bounds": [
+            0,
+            62,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "recent_row": {
+          "bounds": [
+            0,
+            126,
+            402,
+            194
+          ],
+          "selected": false
+        },
+        "recent_first_art": {
+          "bounds": [
+            8,
+            126,
+            76,
+            194
+          ],
+          "selected": false
+        },
+        "promo_pager": {
+          "bounds": [
+            0,
+            218,
+            402,
+            667
+          ],
+          "selected": false
+        },
+        "promo_center_art": {
+          "bounds": [
+            81,
+            292,
+            320,
+            531
+          ],
+          "selected": false
+        },
+        "promo_reference_cream_soda": {
+          "bounds": [
+            81,
+            292,
+            320,
+            531
+          ],
+          "selected": false
+        },
+        "promo_save_reaction": {
+          "bounds": [
+            281,
+            244,
+            321,
+            284
+          ],
+          "selected": false
+        },
+        "home_lumen": {
+          "bounds": [
+            266,
+            54,
+            338,
+            126
+          ],
+          "selected": false
+        },
+        "bottom_chrome": {
+          "bounds": [
+            0,
+            714,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "action_bar": {
+          "bounds": [
+            0,
+            714,
+            402,
+            774
+          ],
+          "selected": false
+        },
+        "search_button": {
+          "bounds": [
+            24,
+            714,
+            84,
+            774
+          ],
+          "selected": false
+        },
+        "mini_player": {
+          "bounds": [
+            92,
+            714,
+            378,
+            774
+          ],
+          "selected": false
+        },
+        "tab_bar": {
+          "bounds": [
+            0,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home": {
+          "bounds": [
+            0,
+            778,
+            91,
+            844
+          ],
+          "selected": true
+        },
+        "tab_home_tile": {
+          "bounds": [
+            34,
+            785,
+            74,
+            825
+          ],
+          "selected": true
+        },
+        "tab_music": {
+          "bounds": [
+            91,
+            778,
+            164,
+            844
+          ],
+          "selected": false
+        },
+        "tab_music_tile": {
+          "bounds": [
+            108,
+            785,
+            148,
+            825
+          ],
+          "selected": false
+        },
+        "tab_cinema": {
+          "bounds": [
+            164,
+            778,
+            238,
+            844
+          ],
+          "selected": false
+        },
+        "tab_cinema_tile": {
+          "bounds": [
+            181,
+            785,
+            221,
+            825
+          ],
+          "selected": false
+        },
+        "tab_books": {
+          "bounds": [
+            238,
+            778,
+            311,
+            844
+          ],
+          "selected": false
+        },
+        "tab_books_tile": {
+          "bounds": [
+            255,
+            785,
+            295,
+            825
+          ],
+          "selected": false
+        },
+        "tab_collection": {
+          "bounds": [
+            311,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_collection_tile": {
+          "bounds": [
+            328,
+            785,
+            368,
+            825
+          ],
+          "selected": false
+        }
+      },
+      "geometry": {
+        "action_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_height": {
+          "android_dp": 66.0,
+          "ios_reference_pt": 66,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_tab_gap": {
+          "android_dp": 4.0,
+          "ios_reference_pt": 4,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_horizontal_extent": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_left_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_slot_gap": {
+          "android_dp": 8.0,
+          "ios_reference_pt": 8,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_right_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_hit_safety": {
+          "minimum_dp": 48,
+          "pass": true
+        },
+        "tab_home_hit_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_hit_right": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_center": {
+          "android_dp": 54.0,
+          "ios_reference_pt": 54.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_left": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_right": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_center": {
+          "android_dp": 128.0,
+          "ios_reference_pt": 127.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_left": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_right": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_center": {
+          "android_dp": 201.0,
+          "ios_reference_pt": 201.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_left": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_right": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_center": {
+          "android_dp": 275.0,
+          "ios_reference_pt": 274.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_left": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_center": {
+          "android_dp": 348.0,
+          "ios_reference_pt": 348.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "home_recent_top": {
+          "android_dp": 64.0,
+          "ios_reference_pt": 64,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "recent_first_left": {
+          "android_dp": 8.0,
+          "ios_reference_pt": 8,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "recent_first_height": {
+          "android_dp": 68.0,
+          "ios_reference_pt": 68,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "recent_first_width": {
+          "android_dp": 68.0,
+          "ios_reference_pt": 68,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "home_recent_to_mix": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "promo_center_x": {
+          "android_dp": 200.5,
+          "ios_reference_pt": 201.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "promo_center_y": {
+          "android_dp": 193.5,
+          "ios_reference_pt": 193,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "promo_center_media_width": {
+          "android_dp": 239.0,
+          "ios_reference_pt": 239.059,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "promo_center_media_height": {
+          "android_dp": 239.0,
+          "ios_reference_pt": 239,
+          "tolerance_dp": 1,
+          "pass": true
+        }
+      },
+      "screenshot_px": [
+        800,
+        1600
+      ]
+    },
+    "music": {
+      "navigation": {
+        "from": "tab_home",
+        "tap_id": "tab_music",
+        "tap_px": [
+          127,
+          811
+        ]
+      },
+      "views_px": {
+        "main_content": {
+          "bounds": [
+            0,
+            62,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "service_my_vibe_play": {
+          "bounds": [
+            153,
+            328,
+            249,
+            424
+          ],
+          "selected": false
+        },
+        "service_vibe_drum": {
+          "bounds": [
+            0,
+            540,
+            402,
+            818
+          ],
+          "selected": false
+        },
+        "service_top_nav": {
+          "bounds": [
+            0,
+            62,
+            402,
+            118
+          ],
+          "selected": false
+        },
+        "bottom_chrome": {
+          "bounds": [
+            0,
+            714,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "action_bar": {
+          "bounds": [
+            0,
+            714,
+            402,
+            774
+          ],
+          "selected": false
+        },
+        "search_button": {
+          "bounds": [
+            24,
+            714,
+            84,
+            774
+          ],
+          "selected": false
+        },
+        "mini_player": {
+          "bounds": [
+            92,
+            714,
+            378,
+            774
+          ],
+          "selected": false
+        },
+        "tab_bar": {
+          "bounds": [
+            0,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home": {
+          "bounds": [
+            0,
+            778,
+            91,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home_tile": {
+          "bounds": [
+            34,
+            785,
+            74,
+            825
+          ],
+          "selected": false
+        },
+        "tab_music": {
+          "bounds": [
+            91,
+            778,
+            164,
+            844
+          ],
+          "selected": true
+        },
+        "tab_music_tile": {
+          "bounds": [
+            108,
+            785,
+            148,
+            825
+          ],
+          "selected": true
+        },
+        "tab_cinema": {
+          "bounds": [
+            164,
+            778,
+            238,
+            844
+          ],
+          "selected": false
+        },
+        "tab_cinema_tile": {
+          "bounds": [
+            181,
+            785,
+            221,
+            825
+          ],
+          "selected": false
+        },
+        "tab_books": {
+          "bounds": [
+            238,
+            778,
+            311,
+            844
+          ],
+          "selected": false
+        },
+        "tab_books_tile": {
+          "bounds": [
+            255,
+            785,
+            295,
+            825
+          ],
+          "selected": false
+        },
+        "tab_collection": {
+          "bounds": [
+            311,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_collection_tile": {
+          "bounds": [
+            328,
+            785,
+            368,
+            825
+          ],
+          "selected": false
+        }
+      },
+      "geometry": {
+        "action_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_height": {
+          "android_dp": 66.0,
+          "ios_reference_pt": 66,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_tab_gap": {
+          "android_dp": 4.0,
+          "ios_reference_pt": 4,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_horizontal_extent": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_left_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_slot_gap": {
+          "android_dp": 8.0,
+          "ios_reference_pt": 8,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_right_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_hit_safety": {
+          "minimum_dp": 48,
+          "pass": true
+        },
+        "tab_home_hit_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_hit_right": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_center": {
+          "android_dp": 54.0,
+          "ios_reference_pt": 54.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_left": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_right": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_center": {
+          "android_dp": 128.0,
+          "ios_reference_pt": 127.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_left": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_right": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_center": {
+          "android_dp": 201.0,
+          "ios_reference_pt": 201.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_left": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_right": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_center": {
+          "android_dp": 275.0,
+          "ios_reference_pt": 274.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_left": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_center": {
+          "android_dp": 348.0,
+          "ios_reference_pt": 348.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_top_nav_width": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_top_nav_height": {
+          "android_dp": 56.0,
+          "ios_reference_pt": 56,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_my_vibe_play_width": {
+          "android_dp": 96.0,
+          "ios_reference_pt": 96,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_my_vibe_play_height": {
+          "android_dp": 96.0,
+          "ios_reference_pt": 96,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_vibe_drum_width": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_vibe_drum_height": {
+          "android_dp": 278.0,
+          "ios_reference_pt": 278,
+          "tolerance_dp": 1,
+          "pass": true
+        }
+      },
+      "screenshot_px": [
+        800,
+        1600
+      ]
+    },
+    "cinema": {
+      "navigation": {
+        "from": "tab_music",
+        "tap_id": "tab_cinema",
+        "tap_px": [
+          201,
+          811
+        ]
+      },
+      "views_px": {
+        "main_content": {
+          "bounds": [
+            0,
+            62,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "service_cinema_promo": {
+          "bounds": [
+            0,
+            122,
+            402,
+            642
+          ],
+          "selected": false
+        },
+        "service_movie_cover": {
+          "bounds": [
+            21,
+            122,
+            381,
+            568
+          ],
+          "selected": false
+        },
+        "service_top_nav": {
+          "bounds": [
+            0,
+            62,
+            402,
+            118
+          ],
+          "selected": false
+        },
+        "bottom_chrome": {
+          "bounds": [
+            0,
+            714,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "action_bar": {
+          "bounds": [
+            0,
+            714,
+            402,
+            774
+          ],
+          "selected": false
+        },
+        "search_button": {
+          "bounds": [
+            24,
+            714,
+            84,
+            774
+          ],
+          "selected": false
+        },
+        "mini_player": {
+          "bounds": [
+            92,
+            714,
+            378,
+            774
+          ],
+          "selected": false
+        },
+        "tab_bar": {
+          "bounds": [
+            0,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home": {
+          "bounds": [
+            0,
+            778,
+            91,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home_tile": {
+          "bounds": [
+            34,
+            785,
+            74,
+            825
+          ],
+          "selected": false
+        },
+        "tab_music": {
+          "bounds": [
+            91,
+            778,
+            164,
+            844
+          ],
+          "selected": false
+        },
+        "tab_music_tile": {
+          "bounds": [
+            108,
+            785,
+            148,
+            825
+          ],
+          "selected": false
+        },
+        "tab_cinema": {
+          "bounds": [
+            164,
+            778,
+            238,
+            844
+          ],
+          "selected": true
+        },
+        "tab_cinema_tile": {
+          "bounds": [
+            181,
+            785,
+            221,
+            825
+          ],
+          "selected": true
+        },
+        "tab_books": {
+          "bounds": [
+            238,
+            778,
+            311,
+            844
+          ],
+          "selected": false
+        },
+        "tab_books_tile": {
+          "bounds": [
+            255,
+            785,
+            295,
+            825
+          ],
+          "selected": false
+        },
+        "tab_collection": {
+          "bounds": [
+            311,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_collection_tile": {
+          "bounds": [
+            328,
+            785,
+            368,
+            825
+          ],
+          "selected": false
+        }
+      },
+      "geometry": {
+        "action_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_height": {
+          "android_dp": 66.0,
+          "ios_reference_pt": 66,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_tab_gap": {
+          "android_dp": 4.0,
+          "ios_reference_pt": 4,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_horizontal_extent": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_left_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_slot_gap": {
+          "android_dp": 8.0,
+          "ios_reference_pt": 8,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_right_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_hit_safety": {
+          "minimum_dp": 48,
+          "pass": true
+        },
+        "tab_home_hit_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_hit_right": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_center": {
+          "android_dp": 54.0,
+          "ios_reference_pt": 54.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_left": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_right": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_center": {
+          "android_dp": 128.0,
+          "ios_reference_pt": 127.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_left": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_right": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_center": {
+          "android_dp": 201.0,
+          "ios_reference_pt": 201.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_left": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_right": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_center": {
+          "android_dp": 275.0,
+          "ios_reference_pt": 274.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_left": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_center": {
+          "android_dp": 348.0,
+          "ios_reference_pt": 348.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_top_nav_width": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_top_nav_height": {
+          "android_dp": 56.0,
+          "ios_reference_pt": 56,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_cinema_promo_width": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_cinema_promo_height": {
+          "android_dp": 520.0,
+          "ios_reference_pt": 520,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_movie_cover_width": {
+          "android_dp": 360.0,
+          "ios_reference_pt": 360,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_movie_cover_height": {
+          "android_dp": 446.0,
+          "ios_reference_pt": 445.952,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_promo_top": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        }
+      },
+      "screenshot_px": [
+        800,
+        1600
+      ]
+    },
+    "books": {
+      "navigation": {
+        "from": "tab_cinema",
+        "tap_id": "tab_books",
+        "tap_px": [
+          274,
+          811
+        ]
+      },
+      "views_px": {
+        "main_content": {
+          "bounds": [
+            0,
+            62,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "service_books_promo": {
+          "bounds": [
+            0,
+            122,
+            402,
+            456
+          ],
+          "selected": false
+        },
+        "service_book_cover": {
+          "bounds": [
+            104,
+            142,
+            297,
+            432
+          ],
+          "selected": false
+        },
+        "service_top_nav": {
+          "bounds": [
+            0,
+            62,
+            402,
+            118
+          ],
+          "selected": false
+        },
+        "bottom_chrome": {
+          "bounds": [
+            0,
+            714,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "action_bar": {
+          "bounds": [
+            0,
+            714,
+            402,
+            774
+          ],
+          "selected": false
+        },
+        "search_button": {
+          "bounds": [
+            24,
+            714,
+            84,
+            774
+          ],
+          "selected": false
+        },
+        "mini_player": {
+          "bounds": [
+            92,
+            714,
+            378,
+            774
+          ],
+          "selected": false
+        },
+        "tab_bar": {
+          "bounds": [
+            0,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home": {
+          "bounds": [
+            0,
+            778,
+            91,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home_tile": {
+          "bounds": [
+            34,
+            785,
+            74,
+            825
+          ],
+          "selected": false
+        },
+        "tab_music": {
+          "bounds": [
+            91,
+            778,
+            164,
+            844
+          ],
+          "selected": false
+        },
+        "tab_music_tile": {
+          "bounds": [
+            108,
+            785,
+            148,
+            825
+          ],
+          "selected": false
+        },
+        "tab_cinema": {
+          "bounds": [
+            164,
+            778,
+            238,
+            844
+          ],
+          "selected": false
+        },
+        "tab_cinema_tile": {
+          "bounds": [
+            181,
+            785,
+            221,
+            825
+          ],
+          "selected": false
+        },
+        "tab_books": {
+          "bounds": [
+            238,
+            778,
+            311,
+            844
+          ],
+          "selected": true
+        },
+        "tab_books_tile": {
+          "bounds": [
+            255,
+            785,
+            295,
+            825
+          ],
+          "selected": true
+        },
+        "tab_collection": {
+          "bounds": [
+            311,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_collection_tile": {
+          "bounds": [
+            328,
+            785,
+            368,
+            825
+          ],
+          "selected": false
+        }
+      },
+      "geometry": {
+        "action_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_height": {
+          "android_dp": 66.0,
+          "ios_reference_pt": 66,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_tab_gap": {
+          "android_dp": 4.0,
+          "ios_reference_pt": 4,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_horizontal_extent": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_left_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_slot_gap": {
+          "android_dp": 8.0,
+          "ios_reference_pt": 8,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_right_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_hit_safety": {
+          "minimum_dp": 48,
+          "pass": true
+        },
+        "tab_home_hit_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_hit_right": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_center": {
+          "android_dp": 54.0,
+          "ios_reference_pt": 54.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_left": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_right": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_center": {
+          "android_dp": 128.0,
+          "ios_reference_pt": 127.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_left": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_right": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_center": {
+          "android_dp": 201.0,
+          "ios_reference_pt": 201.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_left": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_right": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_center": {
+          "android_dp": 275.0,
+          "ios_reference_pt": 274.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_left": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_center": {
+          "android_dp": 348.0,
+          "ios_reference_pt": 348.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_top_nav_width": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_top_nav_height": {
+          "android_dp": 56.0,
+          "ios_reference_pt": 56,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_books_promo_width": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_books_promo_height": {
+          "android_dp": 334.0,
+          "ios_reference_pt": 334,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_book_cover_width": {
+          "android_dp": 193.0,
+          "ios_reference_pt": 193,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_book_cover_height": {
+          "android_dp": 290.0,
+          "ios_reference_pt": 290,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "service_promo_top": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        }
+      },
+      "screenshot_px": [
+        800,
+        1600
+      ]
+    },
+    "collection": {
+      "navigation": {
+        "from": "tab_books",
+        "tap_id": "tab_collection",
+        "tap_px": [
+          356,
+          811
+        ]
+      },
+      "views_px": {
+        "main_content": {
+          "bounds": [
+            0,
+            62,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "bottom_chrome": {
+          "bounds": [
+            0,
+            714,
+            402,
+            874
+          ],
+          "selected": false
+        },
+        "action_bar": {
+          "bounds": [
+            0,
+            714,
+            402,
+            774
+          ],
+          "selected": false
+        },
+        "search_button": {
+          "bounds": [
+            24,
+            714,
+            84,
+            774
+          ],
+          "selected": false
+        },
+        "mini_player": {
+          "bounds": [
+            92,
+            714,
+            378,
+            774
+          ],
+          "selected": false
+        },
+        "tab_bar": {
+          "bounds": [
+            0,
+            778,
+            402,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home": {
+          "bounds": [
+            0,
+            778,
+            91,
+            844
+          ],
+          "selected": false
+        },
+        "tab_home_tile": {
+          "bounds": [
+            34,
+            785,
+            74,
+            825
+          ],
+          "selected": false
+        },
+        "tab_music": {
+          "bounds": [
+            91,
+            778,
+            164,
+            844
+          ],
+          "selected": false
+        },
+        "tab_music_tile": {
+          "bounds": [
+            108,
+            785,
+            148,
+            825
+          ],
+          "selected": false
+        },
+        "tab_cinema": {
+          "bounds": [
+            164,
+            778,
+            238,
+            844
+          ],
+          "selected": false
+        },
+        "tab_cinema_tile": {
+          "bounds": [
+            181,
+            785,
+            221,
+            825
+          ],
+          "selected": false
+        },
+        "tab_books": {
+          "bounds": [
+            238,
+            778,
+            311,
+            844
+          ],
+          "selected": false
+        },
+        "tab_books_tile": {
+          "bounds": [
+            255,
+            785,
+            295,
+            825
+          ],
+          "selected": false
+        },
+        "tab_collection": {
+          "bounds": [
+            311,
+            778,
+            402,
+            844
+          ],
+          "selected": true
+        },
+        "tab_collection_tile": {
+          "bounds": [
+            328,
+            785,
+            368,
+            825
+          ],
+          "selected": true
+        }
+      },
+      "geometry": {
+        "action_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_height": {
+          "android_dp": 66.0,
+          "ios_reference_pt": 66,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_tab_gap": {
+          "android_dp": 4.0,
+          "ios_reference_pt": 4,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_horizontal_extent": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_row_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_left_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "search_height": {
+          "android_dp": 60.0,
+          "ios_reference_pt": 60,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_slot_gap": {
+          "android_dp": 8.0,
+          "ios_reference_pt": 8,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "action_right_margin": {
+          "android_dp": 24.0,
+          "ios_reference_pt": 24,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_hit_safety": {
+          "minimum_dp": 48,
+          "pass": true
+        },
+        "tab_home_hit_left": {
+          "android_dp": 0.0,
+          "ios_reference_pt": 0.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_hit_right": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_center": {
+          "android_dp": 54.0,
+          "ios_reference_pt": 54.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_home_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_left": {
+          "android_dp": 91.0,
+          "ios_reference_pt": 90.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_hit_right": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_center": {
+          "android_dp": 128.0,
+          "ios_reference_pt": 127.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_music_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_left": {
+          "android_dp": 164.0,
+          "ios_reference_pt": 164.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_hit_right": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_center": {
+          "android_dp": 201.0,
+          "ios_reference_pt": 201.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_cinema_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_left": {
+          "android_dp": 238.0,
+          "ios_reference_pt": 237.75,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_hit_right": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_center": {
+          "android_dp": 275.0,
+          "ios_reference_pt": 274.5,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_books_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_left": {
+          "android_dp": 311.0,
+          "ios_reference_pt": 311.25,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_hit_right": {
+          "android_dp": 402.0,
+          "ios_reference_pt": 402.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_center": {
+          "android_dp": 348.0,
+          "ios_reference_pt": 348.0,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_width": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_height": {
+          "android_dp": 40.0,
+          "ios_reference_pt": 40,
+          "tolerance_dp": 1,
+          "pass": true
+        },
+        "tab_collection_tile_top": {
+          "android_dp": 7.0,
+          "ios_reference_pt": 7,
+          "tolerance_dp": 1,
+          "pass": true
+        }
+      },
+      "screenshot_px": [
+        800,
+        1600
+      ]
+    }
+  },
+  "width_px": 402,
+  "height_px": 874,
+  "density_dpi": 160,
+  "sdk": "26",
+  "launch_extras": {
+    "qa_session": "regression"
+  },
+  "apk_sha256": "34edd4808c18cd3325a184cc93f0ef58b49a90f80133ca1fe58e04034ebb52b6",
+  "fresh_namespace": {
+    "user": "0",
+    "verified_by": "no regression preferences or files before launch"
+  },
+  "network_before": "Active default network: none",
+  "network_after": "Active default network: none",
+  "pass": true
+}

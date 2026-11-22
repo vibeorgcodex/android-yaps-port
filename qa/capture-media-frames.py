@@ -37,6 +37,9 @@ def main():
                 continue
             device.run('pull', location[1] + '/' + filename, args.output / filename)
         if not completed:
+            for filename in sorted(available):
+                if filename.endswith('-rejected.png') and filename.removesuffix('-rejected.png') in FILES:
+                    device.run('pull', location[1] + '/' + filename, args.output / filename)
             raise SystemExit(f'Partial media capture, see {transcript}')
         print(result)
     return 0

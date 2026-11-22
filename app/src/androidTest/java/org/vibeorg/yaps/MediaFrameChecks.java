@@ -93,7 +93,9 @@ final class MediaFrameChecks {
     }
 
     private void video() throws Exception {
-        Catalog.Item film = new Catalog.Item("qa-frame-film-" + run, "movie", "Здесь был Юра", "", "", "", "", "");
+        Catalog.Item film = new Catalog(host).local().stream().filter(v -> "yura".equals(v.id))
+                .findFirst().orElseThrow(() -> new AssertionError("catalog film from the iOS recording"));
+        host.sessionPreferences("media_positions").edit().remove(film.key()).commit();
         int encodedDuration = PreviewSamples.durationMs(host, OpenMedia.videoSource(film), "video");
         runner.runOnMainSync(() -> host.openRecent(film));
         await("native film dialog and decoded playback", () -> !host.hasWindowFocus() && media.isPlaying()
@@ -201,6 +203,11 @@ final class MediaFrameChecks {
                     evidence.append(name).append("_px=").append(image.getWidth()).append('x').append(image.getHeight())
                             .append(" capture_attempts=").append(attempts).append("\n");
                     return;
+                }
+                if (image != null && SystemClock.elapsedRealtime() >= deadline - 550) {
+                    try (FileOutputStream file = new FileOutputStream(new File(directory, name + "-rejected.png"))) {
+                        image.compress(Bitmap.CompressFormat.PNG, 100, file);
+                    }
                 }
             } finally {
                 if (image != null) image.recycle();
