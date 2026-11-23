@@ -1,0 +1,157 @@
+{
+  "suites": [
+    "music-feed",
+    "smart-downloads",
+    "collection-pages",
+    "demo"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-music-feed",
+      "transcript": "reference-music-feed.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 22,
+      "instrumented_process": {
+        "cpu_ms": 14908,
+        "elapsed_ms": 24855,
+        "cpu_percent_of_one_core": 60.0,
+        "pss_start_kib": 49101,
+        "pss_end_kib": 73810
+      },
+      "pass": true,
+      "elapsed_s": 54.99
+    },
+    {
+      "name": "reference-smart-downloads",
+      "transcript": "reference-smart-downloads.txt",
+      "screenshots": [
+        "reference-smart-downloads-overview.png",
+        "reference-smart-downloads-tracks.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 8405,
+        "elapsed_ms": 35845,
+        "cpu_percent_of_one_core": 23.4,
+        "pss_start_kib": 50144,
+        "pss_end_kib": 55732
+      },
+      "pass": true,
+      "elapsed_s": 54.04
+    },
+    {
+      "name": "reference-collection-pages",
+      "transcript": "reference-collection-pages.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13428,
+        "elapsed_ms": 19562,
+        "cpu_percent_of_one_core": 68.6,
+        "pss_start_kib": 49782,
+        "pss_end_kib": 64309
+      },
+      "pass": true,
+      "elapsed_s": 37.91
+    },
+    {
+      "name": "reference-demo-enable",
+      "transcript": "reference-demo-enable.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 110,
+      "instrumented_process": {
+        "cpu_ms": 34080,
+        "elapsed_ms": 61469,
+        "cpu_percent_of_one_core": 55.4,
+        "pss_start_kib": 49043,
+        "pss_end_kib": 118651
+      },
+      "pass": true,
+      "elapsed_s": 75.7
+    },
+    {
+      "name": "reference-demo-return",
+      "transcript": "reference-demo-return.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 52,
+      "instrumented_process": {
+        "cpu_ms": 22837,
+        "elapsed_ms": 38989,
+        "cpu_percent_of_one_core": 58.6,
+        "pss_start_kib": 37015,
+        "pss_end_kib": 107642
+      },
+      "pass": true,
+      "elapsed_s": 55.88
+    },
+    {
+      "name": "compact-smart-downloads",
+      "transcript": "compact-smart-downloads.txt",
+      "screenshots": [
+        "compact-smart-downloads-overview.png",
+        "compact-smart-downloads-tracks.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 6329,
+        "elapsed_ms": 34653,
+        "cpu_percent_of_one_core": 18.3,
+        "pss_start_kib": 46384,
+        "pss_end_kib": 55795
+      },
+      "pass": true,
+      "elapsed_s": 50.7
+    },
+    {
+      "name": "compact-collection-pages",
+      "pass": false,
+      "error": "Command '['/workspace/.android-yaps-toolchain/sdk/platform-tools/adb', '-s', 'emulator-5558', 'shell', 'am', 'instrument', '-w', '-r', '-e', 'scope', 'collection-pages', 'org.vibeorg.yaps.test/org.vibeorg.yaps.LibraryChecks']' timed out after 209.99999140100044 seconds",
+      "focused_window_after_failure": "Window{533b939 u0 org.vibeorg.yaps/org.vibeorg.yaps.MainActivity}",
+      "elapsed_s": 212.13
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5b2754cff6786eabb3c55deae390832e83bbfc04c4040f7f02138d23ce77e623",
+      "compared_with": "build/qa151/final-drop/checks.apk"
+    }
+  ]
+}

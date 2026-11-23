@@ -20,17 +20,22 @@ import java.util.function.BooleanSupplier;
 
 final class SmartDownloadChecks {
     private static final String FILE = "media/open/audio/shimmer.m4a";
+    private static final String UI_RECORD = "qa-smart-downloads-shimmer";
 
     static String run(Instrumentation runner, MainActivity host) {
         String namespace = "test-auto-" + UUID.randomUUID();
         Catalog catalog = new Catalog(host);
         Library app = new Library(host, catalog, new AppSession(host, false, true).name("library"));
-        Catalog.Item saved = item(namespace, "asset:///" + FILE);
+        Catalog.Item saved = item(UI_RECORD, "asset:///" + FILE);
         boolean original = host.smartDownloadsEnabled();
         try {
             verifyPolicy(host, catalog, namespace);
             runner.runOnMainSync(() -> {
                 host.setSmartDownloads(false);
+                for (Catalog.Item old : app.saved()) if (isUiRecord(old)) host.toggleSaved(old);
+            });
+            for (Catalog.Item old : app.downloaded()) if (isUiRecord(old)) app.removeDownload(old);
+            runner.runOnMainSync(() -> {
                 host.toggleSaved(saved);
                 host.showTab(4);
                 click(text(host.getWindow().getDecorView(), "Скачанное"));
@@ -40,7 +45,7 @@ final class SmartDownloadChecks {
                 View card = card(host);
                 check(text(card, "Автоскачивание выключено") != null, "disabled widget");
             });
-            String overview = ScreenCapture.save(runner, "downloads", "overview");
+            String overview = ScreenCapture.saveWidget(runner, "downloads", "overview", () -> card(host));
             runner.runOnMainSync(() -> click(card(host).findViewWithTag("smart-downloads-toggle")));
             waitCheck(() -> app.isDownloaded(saved), "available favorite copied");
             File expected = new File(Uri.parse(app.playable(saved).media).getPath());
@@ -57,7 +62,7 @@ final class SmartDownloadChecks {
                 check(card != null && text(card, "Автоскачивание включено") != null, "shared persisted state");
                 check(card.findViewWithTag("smart-downloads-dismiss") == null, "permanent track header");
             });
-            String header = ScreenCapture.save(runner, "downloads", "tracks");
+            String header = ScreenCapture.saveWidget(runner, "downloads", "tracks", () -> card(host));
             runner.runOnMainSync(() -> {
                 View card = card(host);
                 click(card.findViewWithTag("smart-downloads-toggle"));
@@ -76,6 +81,11 @@ final class SmartDownloadChecks {
             });
             try { app.removeDownload(saved); } catch (java.io.IOException error) { throw new AssertionError(error); }
         }
+    }
+
+    private static boolean isUiRecord(Catalog.Item entry) {
+        // Older interrupted instrumentation runs used a UUID as the track ID in this regression profile.
+        return UI_RECORD.equals(entry.id) || entry.id.matches("test-auto-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}");
     }
 
     private static void verifyPolicy(MainActivity host, Catalog catalog, String prefix) throws Exception {

@@ -1,0 +1,9 @@
+INSTRUMENTATION_RESULT: stream=
+PASS smart-downloads 2 checks; viewport_dp=402x874
+workload_cpu_ms=5916 elapsed_ms=10204 initial_pss_kib=48917 final_pss_kib=57226
+Home is attached and accepts input
+Overview dismisses only its own banner; permanent downloaded-tracks header toggles the same setting. Existing and new favorites and station tracks produce real offline files; exact recording size=431046; blocked network, canceled queue, unsupported files, profile isolation and relaunch verified.
+QA_SCREEN_overview=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-downloads-overview.png
+QA_SCREEN_tracks=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-downloads-tracks.png
+
+INSTRUMENTATION_CODE: -1

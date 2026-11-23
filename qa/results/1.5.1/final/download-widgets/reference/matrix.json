@@ -1,0 +1,52 @@
+{
+  "suites": [
+    "smart-downloads"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-smart-downloads",
+      "transcript": "reference-smart-downloads.txt",
+      "screenshots": [
+        "reference-smart-downloads-overview.png",
+        "reference-smart-downloads-tracks.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 5916,
+        "elapsed_ms": 10204,
+        "cpu_percent_of_one_core": 58.0,
+        "pss_start_kib": 48917,
+        "pss_end_kib": 57226
+      },
+      "pass": true,
+      "elapsed_s": 25.92
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "792bfd544761a79c8a0c187d59a34825c90ad2eb286ec68f36a6f3dd4def10a3",
+      "compared_with": "build/qa151/widget-witness/aspect.apk"
+    }
+  ]
+}

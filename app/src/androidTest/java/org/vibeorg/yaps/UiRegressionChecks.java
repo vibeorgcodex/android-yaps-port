@@ -237,13 +237,22 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 SearchView search = (SearchView) ((ViewGroup) byId(R.id.main_content)).getChildAt(0);
                 return ShelfComponentChecks.discovery(host, search);
             });
-            require("music discovery uses a square cover and reserves caption below it", () -> {
+            require("music discovery uses a square cover with 6dp before the measured caption lines", () -> {
                 MusicCardView card = musicCard(activityRoot());
                 if (card == null) return false;
-                View image = card.getChildAt(0), caption = card.getChildAt(1);
-                return image.getWidth() > 0 && image.getWidth() == image.getHeight()
-                        && caption.getTop() - image.getBottom() == host.dp(6)
-                        && caption.getHeight() >= host.dp(38);
+                View image = card.getChildAt(0);
+                ViewGroup caption = (ViewGroup) card.getChildAt(1);
+                if (image.getWidth() <= 0 || image.getWidth() != image.getHeight()
+                        || caption.getTop() - image.getBottom() != host.dp(6) || caption.getChildCount() == 0) return false;
+                int bottom = 0;
+                for (int i = 0; i < caption.getChildCount(); i++) {
+                    TextView text = (TextView) caption.getChildAt(i);
+                    android.text.Layout lines = text.getLayout();
+                    if (lines == null || lines.getLineCount() < 1 || lines.getLineCount() > text.getMaxLines()
+                            || text.getHeight() < lines.getLineBottom(lines.getLineCount() - 1) - lines.getLineTop(0)) return false;
+                    bottom = Math.max(bottom, text.getBottom());
+                }
+                return bottom > 0 && caption.getHeight() == bottom + caption.getPaddingBottom();
             });
             android.widget.EditText field = read(() -> (android.widget.EditText) byId(R.id.search_query));
             onMain(() -> {
@@ -1107,20 +1116,53 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             Rect bounds = screenBounds(home);
             return visible.contains(bounds.centerX(), bounds.centerY());
         });
-        Rect target = read(() -> screenBounds(byId(R.id.tab_home)));
-        long down = SystemClock.uptimeMillis();
-        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-            MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
-                    target.centerX(), target.centerY(), 0);
-            event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            try {
-                if (!runner.getUiAutomation().injectInputEvent(event, true)) {
-                    throw new AssertionError("System did not deliver Home tab touch");
+        android.app.UiAutomation automation = runner.getUiAutomation();
+        android.accessibilityservice.AccessibilityServiceInfo service = automation.getServiceInfo();
+        service.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                | android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        automation.setServiceInfo(service);
+        String packageName = host.getPackageName();
+        String id = host.getResources().getResourceName(R.id.tab_home);
+        long deadline = SystemClock.uptimeMillis() + 12000;
+        String diagnostic = "";
+        do {
+            android.view.accessibility.AccessibilityNodeInfo root = automation.getRootInActiveWindow();
+            Rect home = new Rect();
+            if (root != null && packageName.contentEquals(root.getPackageName())) {
+                for (android.view.accessibility.AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByViewId(id)) {
+                    if (node.isVisibleToUser() && node.isClickable()) node.getBoundsInScreen(home);
+                    node.recycle();
                 }
-            } finally {
-                event.recycle();
             }
-        }
+            if (root != null) root.recycle();
+            boolean keyboardCoversHome = false;
+            StringBuilder windows = new StringBuilder();
+            for (android.view.accessibility.AccessibilityWindowInfo window : automation.getWindows()) {
+                Rect area = new Rect();
+                window.getBoundsInScreen(area);
+                windows.append(window.getType()).append('=').append(area.toShortString()).append(' ');
+                if (window.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
+                        && area.contains(home.centerX(), home.centerY())) keyboardCoversHome = true;
+                window.recycle();
+            }
+            Rect nativeHome = read(() -> screenBounds(byId(R.id.tab_home)));
+            android.graphics.Point real = new android.graphics.Point();
+            host.getWindowManager().getDefaultDisplay().getRealSize(real);
+            diagnostic = "Home=" + home.toShortString() + " native=" + nativeHome.toShortString()
+                    + " display=" + real + " windows=" + windows.toString().trim();
+            if (!home.isEmpty() && !keyboardCoversHome && nativeHome.contains(home.centerX(), home.centerY())) {
+                String geometry = diagnostic;
+                String command = "input tap " + home.centerX() + " " + home.centerY();
+                try (android.os.ParcelFileDescriptor fd = automation.executeShellCommand(command);
+                     java.io.InputStream output = new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)) {
+                    while (output.read() != -1) { /* Shell input returns when the injected tap completes. */ }
+                } catch (java.io.IOException failure) { throw new AssertionError(geometry, failure); }
+                await("Home opens after a system tap; " + geometry, this::homeReady);
+                return;
+            }
+            SystemClock.sleep(75);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("No unobstructed Home tab in the active accessibility window; " + diagnostic);
     }
 
     private void tap(Supplier<View> query, String name) {

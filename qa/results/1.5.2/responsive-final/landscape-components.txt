@@ -1,0 +1,65 @@
+INSTRUMENTATION_RESULT: stream=
+PASS components 60 checks; viewport_dp=1024x640
+workload_cpu_ms=29105 elapsed_ms=54627 initial_pss_kib=52878 final_pss_kib=125343
+Home is attached and accepts input
+shared ranked book artwork, full author rows and 24dp music column peek
+five tab frames stay in LTR order
+measured tap target tab_home
+48dp profile button and 40dp portrait on tab_home
+measured tap target tab_music
+48dp profile button and 40dp portrait on tab_music
+measured tap target tab_cinema
+48dp profile button and 40dp portrait on tab_cinema
+cinema poster fills viewport minus 42dp with 13dp of each neighbour
+film promo backlight follows fractional swipe in both directions
+Poster stroke RGB delta over base 25: top=27, quarter=18, three_quarters=6, bottom=0
+actual poster stroke fades to transparent at bottom
+measured tap target tab_books
+48dp profile button and 40dp portrait on tab_books
+book promo backlight continuously blends both directions at quarter, half and three quarters
+measured tap target tab_collection
+48dp profile button and 40dp portrait on tab_collection
+measured tap target Изменить порядок
+reorder mode shows Done
+the drag handle lifts the existing shelf
+edge drag swaps shelves in place
+neighbour slides into its slot during a drag
+released shelf settles with its original view and carousel
+measured tap target Готово
+reordered sections are saved
+measured tap target Профиль
+profile has opened
+profile backdrop starts above the safe area and the back button stays below it
+family widget keeps its 343:167 aspect and its three precisely placed invitation targets
+measured tap target Настройки
+shared settings navigation opens
+measured tap target Назад
+settings back returns to profile
+measured tap target profile_search_button
+profile search opens the global overlay
+measured tap target Назад
+closing search returns to the profile
+measured tap target Назад
+collection is focused and Home is above the system keyboard
+Home opens after a system tap; Home=[0,574][169,640] native=[0,574][169,640] display=Point(1024, 640) windows=
+Home has no duplicate collection entry
+measured tap target tab_collection
+the fifth tab opens the shared collection
+measured tap target tab_home
+Home restores its feed after visiting the collection
+measured tap target search_button
+empty search has three catalogue shelves
+search discovery keeps a 24dp peek in resized constrained containers
+music discovery uses a square cover with 6dp before the measured caption lines
+chart refresh preserves query, selection and focus
+measured tap target Анна Каренина
+public chart book opens from search
+opening a recommendation records the actual title
+return reveals populated history
+measured tap target Искали недавно
+full history displays the selected book
+measured tap target Назад
+back from full history keeps the search sheet
+history listing did not reorder records
+
+INSTRUMENTATION_CODE: -1

@@ -1,0 +1,71 @@
+{
+  "suites": [
+    "smart-downloads",
+    "collection-pages"
+  ],
+  "profiles": [
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "compact-smart-downloads",
+      "transcript": "compact-smart-downloads.txt",
+      "screenshots": [
+        "compact-smart-downloads-overview.png",
+        "compact-smart-downloads-tracks.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 5825,
+        "elapsed_ms": 7546,
+        "cpu_percent_of_one_core": 77.2,
+        "pss_start_kib": 46383,
+        "pss_end_kib": 52407
+      },
+      "pass": true,
+      "elapsed_s": 27.18
+    },
+    {
+      "name": "compact-collection-pages",
+      "transcript": "compact-collection-pages.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 25003,
+        "elapsed_ms": 39671,
+        "cpu_percent_of_one_core": 63.0,
+        "pss_start_kib": 45860,
+        "pss_end_kib": 58721
+      },
+      "pass": true,
+      "elapsed_s": 54.4
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "8464d5ba876078e6fda5b6192f6e974ab692248f0218e83d99ec5a56cf81c56d",
+      "compared_with": "build/qa151/widget-witness/checked-routes.apk"
+    }
+  ]
+}

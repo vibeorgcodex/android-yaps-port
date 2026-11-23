@@ -1,0 +1,86 @@
+{
+  "suites": [
+    "components"
+  ],
+  "profiles": [
+    "compact",
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "compact-components",
+      "transcript": "compact-components.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 60,
+      "instrumented_process": {
+        "cpu_ms": 26210,
+        "elapsed_ms": 47982,
+        "cpu_percent_of_one_core": 54.6,
+        "pss_start_kib": 45724,
+        "pss_end_kib": 90807
+      },
+      "pass": true,
+      "elapsed_s": 154.14
+    },
+    {
+      "name": "tablet-components",
+      "transcript": "tablet-components.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 60,
+      "instrumented_process": {
+        "cpu_ms": 26918,
+        "elapsed_ms": 47317,
+        "cpu_percent_of_one_core": 56.9,
+        "pss_start_kib": 51356,
+        "pss_end_kib": 124844
+      },
+      "pass": true,
+      "elapsed_s": 65.27
+    },
+    {
+      "name": "landscape-components",
+      "transcript": "landscape-components.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 60,
+      "instrumented_process": {
+        "cpu_ms": 29105,
+        "elapsed_ms": 54627,
+        "cpu_percent_of_one_core": 53.3,
+        "pss_start_kib": 52878,
+        "pss_end_kib": 125343
+      },
+      "pass": true,
+      "elapsed_s": 75.1
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "52a14881cb29654b3f3d87971b186c36e7c29fef78659979d5c8abfb502bbcb6",
+      "compared_with": "build/qa152/shipping/ProtoPlus-Android-1.5.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "7c2fdb4e31fa28af6c121c293553853288ab61c84b11e815c21a1c03ff14a99a",
+      "compared_with": "build/qa152/responsive/checks.apk"
+    }
+  ]
+}

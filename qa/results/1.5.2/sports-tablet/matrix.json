@@ -1,0 +1,48 @@
+{
+  "suites": [
+    "sports"
+  ],
+  "profiles": [
+    "tablet"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "tablet-sports",
+      "transcript": "tablet-sports.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 22793,
+        "elapsed_ms": 31871,
+        "cpu_percent_of_one_core": 71.5,
+        "pss_start_kib": 51704,
+        "pss_end_kib": 80763
+      },
+      "pass": true,
+      "elapsed_s": 54.59
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "52a14881cb29654b3f3d87971b186c36e7c29fef78659979d5c8abfb502bbcb6",
+      "compared_with": "build/qa152/shipping/ProtoPlus-Android-1.5.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "7c2fdb4e31fa28af6c121c293553853288ab61c84b11e815c21a1c03ff14a99a",
+      "compared_with": "build/qa152/responsive/checks.apk"
+    }
+  ]
+}

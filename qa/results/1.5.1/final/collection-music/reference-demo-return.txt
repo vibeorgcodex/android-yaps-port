@@ -1,0 +1,57 @@
+INSTRUMENTATION_RESULT: stream=
+PASS demo-return 52 checks; viewport_dp=402x874
+workload_cpu_ms=22837 elapsed_ms=38989 initial_pss_kib=37015 final_pss_kib=107642
+Home is attached and accepts input
+demo mode survives process death
+demo favorite survives process death
+normal favorite stays isolated after restart
+previous run recorded the book selected on Home
+demo reading history survives process death
+measured tap target home_lumen
+compact developer menu is shown
+demo menu exposes the four library actions, one reaction selector and one exit
+demo reaction selection survives restart
+compact developer menu is shown
+demo menu exposes the four library actions, one reaction selector and one exit
+measured tap target Выйти из деморежима
+exited demo at Home
+normal recent row restored
+normal favorite restored
+demo favorite never copied to normal account
+measured tap target Профиль
+profile has opened
+normal profile name restored
+measured tap target Назад
+returned to normal Home
+measured tap target home_lumen
+normal Lumen shortcut restored
+measured tap target Общее
+demo switch available
+measured tap target Демо-режим
+entered demo at Home
+fresh demo has no recent cards
+promo carousel remains available
+fresh demo has no stale mini-player
+cold-start shelf 2 is visible, attributed and opens real titles
+cold-start shelf 1 is visible, attributed and opens real titles
+cold-start shelf 3 is visible, attributed and opens real titles
+opening Home adds no recommendations to recent history
+reenabling demo clears previous demo favorite
+fresh demo resets the reaction mode to plus
+measured tap target Не рекомендовать
+negative reaction advances the promo card and leaves favorites empty
+measured tap target promo_save_reaction
+positive plus adds the next card to the demo collection
+measured tap target Профиль
+profile has opened
+measured tap target Настройки
+settings has opened
+measured tap target Девменю
+developer menu has opened from settings
+compact developer menu is shown
+demo menu exposes the four library actions, one reaction selector and one exit
+measured tap target Выйти из деморежима
+exited demo at Home
+repeated demo sessions preserve normal favorites
+
+INSTRUMENTATION_CODE: -1

@@ -99,8 +99,8 @@ final class CollectionNavigationChecks {
             prefs.edit().remove(seen).apply();
             click("Любимое");
             awaitRoute(null);
-            runner.waitForIdleSync();
             String tip = "Здесь можно менять порядок блоков";
+            awaitVisibleText(tip);
             runner.runOnMainSync(() -> {
                 View label = text(route(), tip);
                 check(label != null && prefs.getBoolean(seen, false), "eligible account sees reorder hint");
@@ -135,6 +135,20 @@ final class CollectionNavigationChecks {
             if (oldSeen) prefs.edit().putBoolean(seen, true).apply();
             else prefs.edit().remove(seen).apply();
         }
+    }
+
+    private void awaitVisibleText(String label) {
+        long deadline = SystemClock.uptimeMillis() + 10000;
+        boolean[] shown = {false};
+        do {
+            runner.runOnMainSync(() -> {
+                View view = text(route(), label);
+                shown[0] = view != null && view.isShown() && view.getWidth() > 0;
+            });
+            if (shown[0]) return;
+            SystemClock.sleep(40);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Missing visible collection label: " + label);
     }
 
     private void service(String name, String... titles) {
