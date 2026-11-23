@@ -52,6 +52,7 @@ public final class LibraryChecks extends Instrumentation {
             checkListeningHistory(library, context, catalog, namespace);
             checkHistory(library, context, catalog, namespace);
             checkCollection(library, context, catalog, namespace);
+            checkCollectionHistory(context, catalog, namespace + "-shelves");
             checkDownloads(library, context, catalog, namespace);
             checkConcurrentUpdates(library, context, catalog, namespace);
             report.putString("stream", "\nPASS LibraryChecks: charts, freshness, ten offline books, history, collection, and downloads\n");
@@ -128,6 +129,34 @@ public final class LibraryChecks extends Instrumentation {
         check(full.size() == 20, "recent limit matches iOS");
         check(full.get(0).equals("history-23") && full.get(19).equals("history-4"), "cap evicts least recent");
         check(ids(new Library(context, catalog, namespace).recent()).equals(full), "history survives a reopened store");
+    }
+
+    private static void checkCollectionHistory(Context context, Catalog catalog, String namespace) {
+        try {
+            Library clean = new Library(context, catalog, namespace, false);
+            check(clean.finishedBooks(false).isEmpty() && clean.startedItems(true).isEmpty()
+                    && clean.startedItems(false).isEmpty(), "clean profile has no read, reading or watching fixtures");
+            Catalog.Item book = item("shelf-book", "book");
+            Catalog.Item film = item("shelf-film", "movie");
+            clean.record(book);
+            clean.record(film);
+            for (int i = 0; i < Library.RECENT_LIMIT + 1; i++) clean.record(item("mix-track-" + i, "track"));
+            Library again = new Library(context, catalog, namespace, false);
+            check(again.startedItems(true).size() == 1 && again.startedItems(true).get(0).id.equals(book.id),
+                    "mixed history rotation preserves started books");
+            check(again.startedItems(false).size() == 1 && again.startedItems(false).get(0).id.equals(film.id),
+                    "mixed history rotation preserves started films");
+            clean.setBookFinished(book, true, false);
+            check(again.finishedBooks(false).size() == 1 && again.finishedBooks(false).get(0).key().equals(book.key()),
+                    "mark read survives opening the same profile again");
+            again.setBookFinished(book, false, false);
+            check(clean.finishedBooks(false).isEmpty(), "unmarking read updates the same shelf");
+            clean.clearRecent();
+            check(again.startedItems(true).isEmpty() && again.startedItems(false).isEmpty(),
+                    "clearing history clears both service histories");
+        } finally {
+            context.deleteSharedPreferences(namespace);
+        }
     }
 
     private static void checkCollection(Library library, Context context, Catalog catalog, String namespace) {

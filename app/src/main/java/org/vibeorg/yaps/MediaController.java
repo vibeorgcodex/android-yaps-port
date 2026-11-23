@@ -53,7 +53,6 @@ import android.view.WindowInsetsController;
 import android.view.animation.PathInterpolator;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.PopupMenu;
 import android.widget.Toast;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -115,8 +114,10 @@ final class MediaController {
     private boolean retriedPreview;
     private boolean restoredPaused;
     private boolean queueStep;
+    private boolean stationQueue;
     private String status = "";
     private PlayerDialog sheet;
+    private Dialog audioBookSheet;
     private Surface surface;
     private Artwork artwork;
     private Predicate<Catalog.Item> isSaved;
@@ -191,6 +192,7 @@ final class MediaController {
         } catch (JSONException ignored) {
             index = -1;
         }
+        stationQueue = index >= 0 && positions.getBoolean("station_queue", false);
         if (index < 0) {
             queue.clear();
             queue.add(entry);
@@ -225,8 +227,13 @@ final class MediaController {
     }
 
     void playQueue(List<Catalog.Item> entries, int startIndex) {
+        startQueue(entries, startIndex, false);
+    }
+
+    private void startQueue(List<Catalog.Item> entries, int startIndex, boolean station) {
         if (closed || startIndex < 0 || startIndex >= entries.size()) return;
         queueStep = false;
+        stationQueue = station;
         queue.clear();
         queue.addAll(entries);
         storeQueue();
@@ -242,24 +249,68 @@ final class MediaController {
         if (queue.size() > 1) {
             for (Catalog.Item member : queue) saved.put(member.toJson());
         }
-        positions.edit().putString("queue", saved.toString()).apply();
+        positions.edit().putString("queue", saved.toString()).putBoolean("station_queue", stationQueue).apply();
+    }
+
+    Catalog.Item neighborTrack(int direction) {
+        if (closed || item == null || !"track".equals(item.type) || Math.abs(direction) != 1) return null;
+        if (queue.size() > 1) return queue.get(Math.floorMod(index + direction, queue.size()));
+        return WaveTracks.contains(item) ? WaveTracks.neighbor(item, direction) : null;
     }
 
     boolean stepTrack(int direction) {
-        if (closed || item == null || !"track".equals(item.type) || Math.abs(direction) != 1) return false;
-        int next;
-        if (WaveTracks.contains(item)) {
-            queue.clear();
-            queue.add(WaveTracks.neighbor(item));
-            next = 0;
+        Catalog.Item next = neighborTrack(direction);
+        if (next == null) return false;
+        int target = Math.floorMod(index + direction, queue.size());
+        if (queue.size() == 1) {
+            queue.set(0, next);
             storeQueue();
-        } else {
-            if (queue.size() < 2) return false;
-            next = Math.floorMod(index + direction, queue.size());
         }
         queueStep = true;
-        changeTrack(next, wantsPlayback);
+        changeTrack(target, wantsPlayback);
         return true;
+    }
+
+    void enqueueNext(Catalog.Item entry) {
+        if (entry != null) enqueueNext(Collections.singletonList(entry));
+    }
+
+    void enqueueNext(List<Catalog.Item> entries) {
+        if (closed) return;
+        List<Catalog.Item> tracks = new ArrayList<>();
+        for (Catalog.Item entry : entries) if (entry != null && "track".equals(entry.type)) tracks.add(entry);
+        if (tracks.isEmpty()) return;
+        if (item == null || !"track".equals(item.type)) {
+            playQueue(tracks, 0);
+            return;
+        }
+        queue.addAll(index + 1, tracks);
+        storeQueue();
+        if (sheet != null) sheet.rebuild();
+    }
+
+    void playStationQueue(List<Catalog.Item> tracks) {
+        startQueue(tracks, 0, true);
+    }
+
+    void addStationPreviews(List<Catalog.Item> tracks) {
+        if (!stationQueue || tracks.isEmpty()) return;
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        for (Catalog.Item entry : queue) seen.add(entry.key());
+        int insert = index + 1;
+        for (Catalog.Item track : tracks) {
+            if ("track".equals(track.type) && !track.media.isEmpty() && seen.add(track.key())) {
+                queue.add(insert++, track);
+            }
+        }
+        storeQueue();
+        if (sheet != null && insert > index + 1 && !sheet.scrubbing) sheet.refreshNeighbors();
+    }
+
+    void dismissPlayer() {
+        if (audioBookSheet != null) audioBookSheet.dismiss();
+        audioBookSheet = null;
+        if (sheet != null) sheet.dialog.dismiss();
     }
 
     private void changeTrack(int target, boolean autoplay) {
@@ -314,7 +365,11 @@ final class MediaController {
         status = "Загрузка…";
         int ticket = ++generation;
         Catalog.Item entry = item;
-        if (sheet != null) sheet.rebuild();
+        if (audioBookSheet != null && !"audiobook".equals(entry.type)) audioBookSheet.dismiss();
+        if (sheet != null) {
+            if ("audiobook".equals(entry.type)) sheet.dialog.dismiss();
+            else sheet.rebuild();
+        }
         notifyChanged();
         scheduleTimeout(ticket);
         if (isVideo(entry) || !entry.media.isEmpty()) {
@@ -344,15 +399,47 @@ final class MediaController {
     private void prepare(int ticket, String source) {
         if (closed || ticket != generation || !pending) return;
         if (source == null || source.trim().isEmpty()) {
+            if (resumeLocalStation()) return;
             unavailable("Не удалось найти звуковое превью");
             return;
         }
+        if ((stationQueue || WaveTracks.contains(item) || "audiobook".equals(item.type)) && source.startsWith("https:")) {
+            // MediaPlayer.setDataSource(https) may block the UI before prepareAsync. These endpoints
+            // supply previews: fetch one bounded file off-thread, so cancellation and local fallback stay responsive.
+            resolve = executor.submit(() -> {
+                java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                try {
+                    Library.copyRemotePreview(source, output, 8L * 1024 * 1024, 1800, 1800);
+                    byte[] bytes = output.toByteArray();
+                    handler.post(() -> prepareDecoder(ticket, source, bytes));
+                } catch (IOException error) {
+                    handler.post(() -> {
+                        if (ticket == generation && pending && !resumeLocalStation()) unavailable("Не удалось открыть фрагмент");
+                    });
+                }
+            });
+        } else prepareDecoder(ticket, source, null);
+    }
+
+    private void prepareDecoder(int ticket, String source, byte[] bytes) {
+        if (closed || ticket != generation || !pending) return;
         MediaPlayer candidate = new MediaPlayer();
         player = candidate;
         try {
             candidate.setAudioAttributes(attributes);
             if (surface != null && isVideo(item)) candidate.setSurface(surface);
-            setSource(candidate, source);
+            if (bytes == null) setSource(candidate, source);
+            else candidate.setDataSource(new android.media.MediaDataSource() {
+                public long getSize() { return bytes.length; }
+                public int readAt(long position, byte[] target, int offset, int size) {
+                    if (size == 0) return 0;
+                    if (position < 0 || position >= bytes.length) return -1;
+                    int count = Math.min(size, bytes.length - (int) position);
+                    System.arraycopy(bytes, (int) position, target, offset, count);
+                    return count;
+                }
+                public void close() {}
+            });
             candidate.setOnPreparedListener(p -> {
                 if (!isCurrent(p, ticket)) return;
                 pending = false;
@@ -379,11 +466,36 @@ final class MediaController {
             });
             candidate.prepareAsync();
         } catch (IOException | RuntimeException e) {
-            unavailable("Не удалось открыть фрагмент");
+            if (!resumeLocalStation()) unavailable("Не удалось открыть фрагмент");
         }
     }
 
+    private boolean resumeLocalStation() {
+        if ((!stationQueue && !WaveTracks.contains(item)) || item.media.startsWith("file:")
+                || item.media.startsWith("asset:")) return false;
+        if (!stationQueue) {
+            if (!wantsPlayback) return false;
+            List<Catalog.Item> sources = new ArrayList<>();
+            for (Catalog.Item entry : catalog.local()) {
+                if ("track".equals(entry.type) && entry.media.startsWith("asset:///media/open/")) sources.add(entry);
+            }
+            if (sources.isEmpty()) return false;
+            playStationQueue(sources);
+            return true;
+        }
+        for (int offset = 1; offset < queue.size(); offset++) {
+            int next = (index + offset) % queue.size();
+            String source = queue.get(next).media;
+            if (source.startsWith("asset:") || source.startsWith("file:")) {
+                changeTrack(next, wantsPlayback);
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void onPlaybackError(String source) {
+        if (resumeLocalStation()) return;
         if (retriedPreview || !source.startsWith("https://") || !item.type.equals("track")) {
             unavailable("Не удалось воспроизвести фрагмент");
             return;
@@ -400,8 +512,9 @@ final class MediaController {
 
     private void scheduleTimeout(int ticket) {
         handler.postDelayed(() -> {
-            if (ticket == generation && pending) unavailable("Загрузка заняла слишком много времени");
-        }, PREPARE_TIMEOUT_MS);
+            if (ticket == generation && pending && !resumeLocalStation()) unavailable("Загрузка заняла слишком много времени");
+        }, (stationQueue || WaveTracks.contains(item) || "audiobook".equals(item.type)) && !item.media.startsWith("asset:") && !item.media.startsWith("file:")
+                ? 2000 : PREPARE_TIMEOUT_MS);
     }
 
     private boolean isCurrent(MediaPlayer candidate, int ticket) {
@@ -532,6 +645,16 @@ final class MediaController {
     }
 
     private void unavailable(String message) {
+        if (item != null && "audiobook".equals(item.type) && !item.media.startsWith("asset:")) {
+            Catalog.Item narration = BookVersions.exampleRecording(catalog);
+            if (narration != null && narration.media.startsWith("asset:")) {
+                boolean resume = wantsPlayback;
+                Toast.makeText(activity, "Аудиопример: «" + narration.title + "»", Toast.LENGTH_SHORT).show();
+                playQueue(Collections.singletonList(narration), 0);
+                if (!resume) pause();
+                return;
+            }
+        }
         generation++;
         if (resolve != null) resolve.cancel(true);
         releasePlayer();
@@ -573,6 +696,11 @@ final class MediaController {
 
     Dialog showPlayer() {
         if (item == null || closed || activity.isFinishing()) return null;
+        if ("audiobook".equals(item.type)) {
+            if (audioBookSheet == null || !audioBookSheet.isShowing()) audioBookSheet = AudioBookPlayer.show(activity, this);
+            return audioBookSheet;
+        }
+        if (audioBookSheet != null) audioBookSheet.dismiss();
         if (sheet != null) return sheet.dialog;
         PlayerDialog shown = new PlayerDialog();
         sheet = shown;
@@ -594,7 +722,7 @@ final class MediaController {
         closed = true;
         generation++;
         persistReadyPosition();
-        if (sheet != null) sheet.dialog.dismiss();
+        dismissPlayer();
         releasePlayer();
         activity.unregisterReceiver(becomingNoisy);
         handler.removeCallbacksAndMessages(null);
@@ -623,7 +751,10 @@ final class MediaController {
         SeekBar slider;
         TextureView texture;
         FrameLayout videoFrame;
-        FrameLayout coverStrip;
+        TrackSwipeView coverStrip;
+        ChromeFade musicHeaderShade;
+        final int[] headerColors = new int[3];
+        float coverOffset;
         ImageView cover;
         ImageView previousCover;
         ImageView nextCover;
@@ -680,6 +811,9 @@ final class MediaController {
             texture = null;
             videoFrame = null;
             coverStrip = null;
+            coverOffset = 0;
+            musicHeaderShade = null;
+            java.util.Arrays.fill(headerColors, Color.BLACK);
             saved = null;
             videoWidth = 0;
             videoHeight = 0;
@@ -790,7 +924,9 @@ final class MediaController {
             LinearLayout transport = row();
             transport.setGravity(Gravity.CENTER);
             addTransport(transport, icon("iconDislike", "Не нравится", 64, 26, false, () -> loadNext(false)));
-            ImageButton restart = icon("iconNext", "С начала", 64, 32, false, () -> seek(0));
+            ImageButton restart = icon("iconNext", "Предыдущий трек", 64, 32, false, () -> {
+                if (!stepTrack(-1)) seek(0);
+            });
             restart.setScaleX(-1);
             addTransport(transport, restart);
             transport.addView(new View(activity), new LinearLayout.LayoutParams(dp(12), 1));
@@ -817,13 +953,15 @@ final class MediaController {
             });
             if (index + 1 < queue.size()) addQueue(body);
 
+            musicHeaderShade = ChromeFade.header(viewport, scroll, dp(minimumTop + 44));
+            updateMusicHeader();
             FrameLayout header = new FrameLayout(activity);
             FrameLayout.LayoutParams collapseSlot = frame(dp(48), dp(44), Gravity.START);
             collapseSlot.leftMargin = dp(4);
-            header.addView(icon("iconChevronDown", "Свернуть", 48, 24, false, this::dismissPlayer), collapseSlot);
+            header.addView(headerButton("iconChevronDown", "Свернуть", this::dismissPlayer), collapseSlot);
             FrameLayout.LayoutParams castSlot = frame(dp(48), dp(44), Gravity.END);
             castSlot.rightMargin = dp(4);
-            header.addView(icon("iconCastMusic", "Слушать на другом устройстве", 48, 24, false, this::cast), castSlot);
+            header.addView(headerButton("iconCastMusic", "Слушать на другом устройстве", this::cast), castSlot);
             LinearLayout captions = column();
             TextView now = line("Сейчас играет", 13, MUTED, false);
             now.setGravity(Gravity.CENTER);
@@ -845,11 +983,34 @@ final class MediaController {
                 int bottom = insets.getSystemWindowInsetBottom();
                 headerSlot.topMargin = top;
                 header.setLayoutParams(headerSlot);
+                musicHeaderShade.height(top + dp(44));
                 body.setPadding(0, top + dp(56), 0, bottom + dp(56));
                 return insets;
             });
-            scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) ->
-                    header.setBackgroundColor(Color.argb(Math.round(214 * Math.min(1f, y / (float) dp(60))), 0, 0, 0)));
+        }
+
+        private ImageButton headerButton(String asset, String label, Runnable action) {
+            ImageButton button = icon(asset, label, 48, 24, false, action);
+            button.setPadding(dp(12), dp(10), dp(12), dp(10));
+            return button;
+        }
+
+        private void updateMusicHeader() {
+            if (musicHeaderShade == null) return;
+            // Bake the colour field once per sleeve. The alpha mask is the same perceptual ramp as every header.
+            Bitmap bake = Bitmap.createBitmap(64, 256, Bitmap.Config.ARGB_8888);
+            Canvas surface = new Canvas(bake);
+            Drawable mask = ChromeFade.gradient(Color.BLACK, true);
+            mask.setBounds(0, 0, bake.getWidth(), bake.getHeight());
+            mask.draw(surface);
+            Paint ink = new Paint(Paint.DITHER_FLAG);
+            ink.setShader(new LinearGradient(0, 0, bake.getWidth(), 0, headerColors, null, Shader.TileMode.CLAMP));
+            ink.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+            surface.drawRect(0, 0, bake.getWidth(), bake.getHeight(), ink);
+            BitmapDrawable tinted = new BitmapDrawable(activity.getResources(), bake);
+            tinted.setGravity(Gravity.FILL);
+            tinted.setFilterBitmap(true);
+            musicHeaderShade.setBackground(tinted);
         }
 
         private void setMusicBackdrop(FrameLayout target) {
@@ -859,18 +1020,25 @@ final class MediaController {
         }
 
         private void buildCovers(LinearLayout body) {
-            coverStrip = new FrameLayout(activity);
+            coverStrip = new TrackSwipeView(activity) {
+                @Override float pageWidth() { return Math.min(dp(560), getWidth() - dp(48)); }
+                @Override boolean canStep(int direction) { return neighborTrack(direction) != null; }
+                @Override void drawOffset(float pages) {
+                    coverOffset = pages;
+                    positionCovers(false);
+                }
+                @Override void step(int direction) { stepTrack(direction); }
+            };
+            coverStrip.setContentDescription("Обложки треков");
             coverStrip.setClipChildren(true);
-            previousCover = art(index > 0 ? queue.get(index - 1) : null, "mockPrevCover", 18);
-            previousCover.setRotation(-3);
-            nextCover = art(index + 1 < queue.size() ? queue.get(index + 1) : null, "mockPlayerCover", 18);
-            nextCover.setRotation(3);
-            nextCover.setVisibility(index + 1 < queue.size() ? View.VISIBLE : View.INVISIBLE);
+            previousCover = art(neighborTrack(-1), "mockPrevCover", 18);
+            nextCover = art(neighborTrack(1), "mockPlayerCover", 18);
+            previousCover.setVisibility(neighborTrack(-1) != null ? View.VISIBLE : View.INVISIBLE);
+            nextCover.setVisibility(neighborTrack(1) != null ? View.VISIBLE : View.INVISIBLE);
             cover = art(item, "mockPlayerCover", 18);
             GradientDrawable border = rounded(Color.TRANSPARENT, 18);
             border.setStroke(dp(.67f), 0x15ffffff);
             cover.setForeground(border);
-            cover.setElevation(dp(4));
             coverStrip.addView(previousCover, frame(1, 1, Gravity.CENTER));
             coverStrip.addView(nextCover, frame(1, 1, Gravity.CENTER));
             coverStrip.addView(cover, frame(1, 1, Gravity.CENTER));
@@ -891,22 +1059,37 @@ final class MediaController {
             });
         }
 
+        private void refreshNeighbors() {
+            if (coverStrip == null) return;
+            for (int direction : new int[]{-1, 1}) {
+                ImageView neighbor = direction < 0 ? previousCover : nextCover;
+                Catalog.Item entry = neighborTrack(direction);
+                neighbor.setVisibility(entry != null ? View.VISIBLE : View.INVISIBLE);
+                styleArtwork(neighbor, entry, "mockPlayerCover", 18, Math.max(dp(100), coverStrip.getWidth()));
+            }
+        }
+
         private void positionCovers(boolean animate) {
-            if (cover == null || coverStrip.getWidth() <= 0) return;
-            float side = Math.min(dp(560), coverStrip.getWidth() - dp(48));
-            float scale = coverPaused ? 277f / 327f : 1f;
+            if (cover == null || coverStrip == null || coverStrip.getWidth() <= 0) return;
+            float side = coverStrip.pageWidth();
+            float centerScale = coverPaused ? 277f / 327f : 1f;
             float neighborScale = 263.15f / 327f;
             double tilt = Math.toRadians(3);
             float rotatedBox = side * neighborScale * (float) (Math.cos(tilt) + Math.sin(tilt));
-            float spread = (side * scale + rotatedBox) / 2 + dp(12);
-            ((GradientDrawable) cover.getBackground()).setCornerRadius(dp(18f / scale));
-            ((GradientDrawable) cover.getForeground()).setCornerRadius(dp(18f / scale));
-            float neighborAlpha = coverPaused ? 1f : 0f;
-            moveCover(cover, scale, 0, 0, 1f, animate);
-            moveCover(previousCover, neighborScale, -(coverPaused ? spread : side), side * 13.78f / 327f,
-                    neighborAlpha, animate);
-            moveCover(nextCover, neighborScale, coverPaused ? spread : side, side * 13.78f / 327f,
-                    neighborAlpha, animate);
+            float spread = coverPaused ? (side * centerScale + rotatedBox) / 2 + dp(12) : side;
+            for (int slot = -1; slot <= 1; slot++) {
+                ImageView image = slot == -1 ? previousCover : slot == 0 ? cover : nextCover;
+                float position = coverOffset + slot;
+                float distance = Math.min(1f, Math.abs(position));
+                float scale = centerScale + (neighborScale - centerScale) * distance;
+                ((GradientDrawable) image.getBackground()).setCornerRadius(dp(18f / scale));
+                if (image.getForeground() instanceof GradientDrawable)
+                    ((GradientDrawable) image.getForeground()).setCornerRadius(dp(18f / scale));
+                image.setRotation(Math.max(-1f, Math.min(1f, position)) * 3);
+                image.setTranslationZ(dp(5) * (1 - distance));
+                moveCover(image, scale, position * spread, distance * side * 13.78f / 327f,
+                        coverPaused ? 1 : 1 - distance, animate);
+            }
         }
 
         private void moveCover(ImageView image, float scale, float x, float y, float opacity, boolean animated) {
@@ -914,6 +1097,7 @@ final class MediaController {
                 image.animate().scaleX(scale).scaleY(scale).translationX(x).translationY(y).alpha(opacity)
                         .setDuration(500).setInterpolator(new PathInterpolator(.2f, .95f, .35f, 1.08f)).start();
             } else {
+                image.animate().cancel();
                 image.setScaleX(scale);
                 image.setScaleY(scale);
                 image.setTranslationX(x);
@@ -1288,14 +1472,7 @@ final class MediaController {
         private ImageButton more(Catalog.Item entry, int size) {
             ImageButton button = icon("iconMore", "Ещё", size, 22, true, null);
             button.setOnClickListener(v -> {
-                PopupMenu menu = new PopupMenu(activity, button);
-                menu.getMenu().add("Поделиться").setOnMenuItemClickListener(selected -> {
-                    Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(Intent.EXTRA_TEXT, entry.title + (entry.url.isEmpty() ? "" : "\n" + entry.url));
-                    activity.startActivity(Intent.createChooser(share, "Поделиться"));
-                    return true;
-                });
-                menu.show();
+                ((MainActivity) activity).showItemMenu(entry, dialog.getWindow());
                 touch();
             });
             return button;
@@ -1353,6 +1530,14 @@ final class MediaController {
                 int[] pixels = new int[BLOCK * BLOCK];
                 int[] buffer = new int[pixels.length];
                 scaled.getPixels(pixels, 0, BLOCK, 0, 0, BLOCK, BLOCK);
+                // Sample the left, centre and right of the lower edge before backdrop blur mixes their hues.
+                for (int i = 0; i < headerColors.length; i++) {
+                    int w = BLOCK / 3, h = BLOCK / 4;
+                    int[] strip = new int[w * h];
+                    scaled.getPixels(strip, 0, w, i * w, BLOCK - h, w, h);
+                    headerColors[i] = ArtworkColor.swatch(strip, 0xff302d36);
+                }
+                updateMusicHeader();
                 SampledBackdrop.blur(pixels, buffer, BLOCK, BLOCK, 3);
                 coverShader = new BitmapShader(Bitmap.createBitmap(pixels, BLOCK, BLOCK, Bitmap.Config.ARGB_8888),
                         Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);

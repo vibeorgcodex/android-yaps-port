@@ -28,8 +28,9 @@ DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "build/reports/android-re
 PNG_HEADER = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
 
 
-def wait_for_views(device, state, timeout):
+def wait_for_views(device, state, timeout, required=()):
     deadline = time.monotonic() + timeout
+    expected = (*ROOT_IDS, *required)
     last = {}
     focus = ""
     scoped = getattr(device, "capture_sdk", 0) >= 36
@@ -40,7 +41,7 @@ def wait_for_views(device, state, timeout):
             focus = device.run("shell", "dumpsys", *window_args, timeout=40 if scoped else 15)
             if any(f"{PACKAGE}/" in line for line in focus.splitlines() if "mCurrentFocus=" in line):
                 last = parse_views(device.run("shell", "dumpsys", *tree_args, timeout=50 if scoped else 25))
-                if all(key in last for key in ROOT_IDS):
+                if all(key in last for key in expected):
                     selected = [tab for tab in TAB_IDS if last[tab]["selected"]]
                     if selected == [f"tab_{state}"]:
                         return last
@@ -49,7 +50,7 @@ def wait_for_views(device, state, timeout):
         time.sleep(0.5)
     focus = next((line.strip() for line in focus.splitlines() if "mCurrentFocus=" in line), "unavailable")
     selected = [tab for tab in TAB_IDS if last.get(tab, {}).get("selected")]
-    missing = [view for view in ROOT_IDS if view not in last]
+    missing = [view for view in expected if view not in last]
     raise RuntimeError(
         f"Timed out waiting for {state} to be selected with complete chrome. "
         f"Focus: {focus}. Selected: {selected}. Missing Views: {missing}."
@@ -186,8 +187,8 @@ def geometry(views, state, density, home_fixture):
                 promo = "service_cinema_promo" if state == "cinema" else "service_books_promo"
                 cover = "service_movie_cover" if state == "cinema" else "service_book_cover"
                 if state == "cinema":
-                    # Android's specified 24dp reveal on both sides changes the original 360pt film card.
-                    w = width - 2 * (24 + 8)
+                    # CinemaPromoLayout: 21pt side insets, comprising the 8pt gap and 13pt neighbour.
+                    w = width - 2 * 21
                     design_height = w * 536 / 360
                     size(promo, width, design_height - 16)
                     size(cover, w, design_height * 416 / 500)
@@ -279,6 +280,9 @@ def search_geometry(views, density):
 def capture_search(device, search_button, output, density, timeout):
     left, top, right, bottom = search_button["bounds"]
     device.shell("input", "tap", (left + right) // 2, (top + bottom) // 2)
+    if right - left <= bottom - top + 2:
+        # A compact search button first expands its field. The second tap focuses it.
+        device.shell("input", "tap", (left + right) // 2, (top + bottom) // 2)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -295,27 +299,19 @@ def capture_search(device, search_button, output, density, timeout):
     raise RuntimeError("Focused search and its Android keyboard did not become visible.")
 
 
-def view_token(hierarchy, name, first_child=False):
-    lines = hierarchy.splitlines()
-    for index, line in enumerate(lines):
+def view_token(hierarchy, name):
+    for line in hierarchy.splitlines():
         if re.search(rf"\bid/{name}\b", line):
-            if first_child:
-                if index + 1 == len(lines):
-                    return None
-                child = lines[index + 1]
-                if len(child) - len(child.lstrip()) <= len(line) - len(line.lstrip()):
-                    return None
-                line = child
             match = re.search(r"\{(\w+) ", line)
             if match:
                 return match[1]
     return None
 
 
-def capture_changed(device, name, timeout, gesture, first_child=False):
+def capture_changed(device, name, timeout, gesture):
     def current():
         tree = device.run("shell", "dumpsys", "activity", "top", timeout=25)
-        return view_token(tree, name, first_child)
+        return view_token(tree, name)
 
     before = current()
     if not before:
@@ -354,8 +350,14 @@ def capture_transitions(device, state, views, output, timeout):
     capture_changed(device, "mini_player", timeout, toggle)
     screenshot(device, output / "drum-before.png")
     # The bottom of the station petals sits underneath the floating tab bar.
-    gesture = swipe(views["service_vibe_drum"]["bounds"], height_fraction=.27)
-    capture_changed(device, "service_vibe_drum", timeout, gesture, first_child=True)
+    # The continuous wheel retains its children. Observe the slot which actually becomes
+    # selected and use one slow step so a long fling cannot land on the initial playlist.
+    left, top, right, bottom = views["service_vibe_drum"]["bounds"]
+    x = (left + right) // 2
+    y = round(top + (bottom - top) * .27)
+    step = round((bottom - top) * 120.6 / 278)
+    gesture = ("swipe", x + step // 2, y, x - step // 2, y, 650)
+    capture_changed(device, "service_vibe_selected", timeout, gesture)
     screenshot(device, output / "drum-after.png", output / "drum-before.png",
                views["service_vibe_drum"]["bounds"])
     capture_changed(device, "mini_player", timeout, toggle)
@@ -428,10 +430,8 @@ def open_ordinary_tab(device, options, screen, state, previous, selected):
         if "Error:" in launch:
             raise RuntimeError(launch)
         time.sleep(options.delay)
-        previous = wait_for_views(device, "home", options.wait_seconds)
+        previous = wait_for_views(device, "home", options.wait_seconds, ("recent_first_art",))
         selected = "home"
-        if "recent_first_art" not in previous:
-            raise ValueError("Ordinary seeded account with recent media did not open on Home")
         device.capture_tile = previous["tab_home_tile"]["bounds"]
         if state != "home" and not (options.output / "ordinary-home.png").exists():
             screen["starting_home_px"] = screenshot(device, options.output / "ordinary-home.png")

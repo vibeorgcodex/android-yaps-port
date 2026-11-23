@@ -70,6 +70,12 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             long startWall = SystemClock.elapsedRealtime();
             long initialPss = android.os.Debug.getPss();
             switch (scope) {
+                case "collection-pages": passed.add(CollectionNavigationChecks.run(runner, host)); break;
+                case "music-controls": passed.add(MusicControlChecks.run(runner, host)); break;
+                case "services": passed.add(ServiceNavigationChecks.run(runner, host)); break;
+                case "mix-art": passed.add(HomeMixChecks.run(runner, () -> host)); break;
+                case "book-reading": passed.add(BookReadingChecks.run(runner, host)); break;
+                case "overflow": passed.add(OverflowSheetChecks.run(runner, host)); break;
                 case "design":
                     passed.add(ChromeScrollChecks.run(runner, host));
                     passed.add(HomeFeedbackChecks.run(runner, host));
@@ -160,17 +166,22 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             });
             if (tab == R.id.tab_books) {
                 require("book promo backlight continuously blends both directions at quarter, half and three quarters",
-                        () -> ShelfComponentChecks.bookGlow((ServiceSwipeStrip) byId(R.id.service_books_promo),
+                        () -> ShelfComponentChecks.promoGlow((ServiceSwipeStrip) byId(R.id.service_books_promo),
                                 (android.widget.FrameLayout) byId(R.id.service_book_glow)));
             }
             if (tab == R.id.tab_cinema) {
-                await("cinema width exposes 24dp of adjacent promo", () -> {
+                await("cinema poster fills viewport minus 42dp with 13dp of each neighbour", () -> {
                     ViewGroup strip = (ViewGroup) byId(R.id.service_cinema_promo);
                     if (strip == null || strip.getChildCount() < 3) return false;
                     View next = strip.getChildAt(2);
                     Rect rect = screenBounds(next);
-                    return Math.abs(screenBounds(strip).right - rect.left - host.dp(24)) <= 2;
+                    View center = strip.getChildAt(1);
+                    return Math.abs(center.getWidth() - strip.getWidth() + host.dp(42)) <= 2
+                            && Math.abs(screenBounds(strip).right - rect.left - host.dp(13)) <= 2;
                 });
+                require("film promo backlight follows fractional swipe in both directions",
+                        () -> ShelfComponentChecks.promoGlow((ServiceSwipeStrip) byId(R.id.service_cinema_promo),
+                                (android.widget.FrameLayout) byId(R.id.service_cinema_glow)));
                 require("actual poster stroke fades to transparent at bottom", this::cinemaEdgeFades);
             }
         }
@@ -201,7 +212,9 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         try {
             recent.clear();
             dev.edit().putBoolean("searchCarousels", true).apply();
+            boolean compactSearch = read(() -> byId(R.id.search_button).getWidth() <= host.dp(61));
             tapId(R.id.search_button);
+            if (compactSearch) tapId(R.id.search_button);
             await("empty search has three catalogue shelves", () -> {
                 if (!routeTag("Поиск")) return false;
                 for (int domain = 1; domain <= 3; domain++) {
@@ -504,12 +517,15 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 activityRoot().findViewWithTag(CollectionView.Section.BOOKS) != null
                         && text(activityRoot(), "Здесь будет любимое") == null);
         tap(() -> text(activityRoot().findViewWithTag(CollectionView.Section.BOOKS), "Книги"), "saved books shelf");
+        tapText("Буду читать");
         tapText(book.title);
         await("saved book opens from its collection list", () -> routeItem(book));
         tapId(R.id.save_button);
         require("book detail unsaves the last favorite", () -> !host.isSaved(book));
         tapText("Назад");
         await("back to the collection list reflects removal", () -> shown(text(activityRoot(), "Здесь пока пусто")));
+        tapText("Назад");
+        await("back to the book service restores its three sections", () -> measured(text(activityRoot(), "Буду читать")));
         tapText("Назад");
         await("removing the last saved item restores empty favorites", () ->
                 shown(text(activityRoot(), "Здесь будет любимое"))

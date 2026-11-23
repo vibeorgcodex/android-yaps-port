@@ -14,7 +14,7 @@ spec = importlib.util.spec_from_file_location("registered_transitions", Path(__f
 frames = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(frames)
 
-SCREENS = {"cinema": "07-kinopoisk-top.jpg", "books": "08-books-top.jpg"}
+SCREENS = {"cinema": "07-kinopoisk-top.jpg", "books": "08-books-top.jpg", "music": "06-music-top.jpg"}
 SIDES = {"left": (0, 100), "right": (302, 402)}
 
 
@@ -57,6 +57,27 @@ def run(reference, candidate):
         [row["candidate"]["seam_median_max_channel_jump"] for row in rows.values()])), 3), "pass": passed}
 
 
+def wave(image):
+    # The original wave darkens naturally towards the top. Compare the jump at the safe
+    # area to its neighbouring row differences in the same frame, regardless of video phase.
+    rgb = np.asarray(image, dtype=np.float32)[:, 108:294]
+    brightness = rgb.max(axis=2).mean(axis=1)
+    row_steps = np.abs(np.diff(rgb, axis=0)).max(axis=2).mean(axis=1)
+    jump = float(row_steps[60:63].max())
+    adjacent = float(np.median(np.r_[row_steps[52:60], row_steps[64:72]]))
+    upper = float(brightness[55:60].mean())
+    lower = float(brightness[63:68].mean())
+    return {"x_range_pt": [108, 294], "safe_top_pt": 62, "upper_ink": round(upper, 3),
+            "lower_ink": round(lower, 3), "seam_step": round(jump, 3),
+            "adjacent_median_step": round(adjacent, 3),
+            "pass": lower >= 12 and upper >= max(3, .1 * lower) and jump <= max(9, 3 * adjacent)}
+
+
+def wave_pair(reference, candidate):
+    ios, android = wave(reference), wave(candidate)
+    return {"ios": ios, "candidate": android, "pass": ios["pass"] and android["pass"]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, help="extracted first iOS archive")
@@ -64,6 +85,7 @@ def main():
     source.add_argument("--android", type=Path, help="capture-android.py reference profile frame directory")
     source.add_argument("--calibrate", action="store_true", help="run reference and negative controls")
     parser.add_argument("--apk", type=Path, help="identify the tested APK")
+    parser.add_argument("--screens", nargs="+", choices=tuple(SCREENS), default=("cinema", "books"))
     args = parser.parse_args()
     report = {"mode": "ios-calibration" if args.calibrate else "android", "logical_viewport_pt": frames.VIEWPORT,
               "band_y_pt": [40, 60], "above_boundary_y_pt": [59, 62], "below_boundary_y_pt": [62, 66], "screens": {}}
@@ -75,21 +97,25 @@ def main():
             for block in iter(lambda: handle.read(1024 * 1024), b""):
                 digest.update(block)
         report["android_apk_sha256"] = digest.hexdigest()
-    for name, filename in SCREENS.items():
+    for name in args.screens:
+        filename = SCREENS[name]
+        compare = wave_pair if name == "music" else run
         try:
             ref = frames.normalized(args.archive / "screenshots" / filename)
             path = None if args.calibrate else args.android / (name + ".png")
             candidate = ref if path is None else frames.normalized(path, frames.VIEWPORT)
-            row = run(ref, candidate)
+            row = compare(ref, candidate)
             if args.calibrate:
                 black = ref.copy()
                 black.paste((0, 0, 0), (0, 0, 402, 62))
-                failed = run(ref, black)
-                row["rejects_black_band_on_both_sides"] = all(not item["candidate"]["pass"] for item in failed["sides"].values())
+                failed = compare(ref, black)
+                rejected = not failed["candidate"]["pass"] if name == "music" else all(
+                    not item["candidate"]["pass"] for item in failed["sides"].values())
+                row["rejects_black_band" if name == "music" else "rejects_black_band_on_both_sides"] = rejected
                 r, g, b = ref.split()
                 alternate = Image.merge("RGB", (b, r, g))
-                row["accepts_different_continuous_palette"] = run(ref, alternate)["pass"]
-                row["pass"] &= row["rejects_black_band_on_both_sides"] and row["accepts_different_continuous_palette"]
+                row["accepts_different_continuous_palette"] = compare(ref, alternate)["pass"]
+                row["pass"] &= rejected and row["accepts_different_continuous_palette"]
             else:
                 row["frame_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
             report["screens"][name] = row

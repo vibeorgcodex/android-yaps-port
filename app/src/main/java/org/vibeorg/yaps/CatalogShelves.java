@@ -2,10 +2,12 @@ package org.vibeorg.yaps;
 
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.List;
@@ -21,35 +23,93 @@ final class CatalogShelves {
         ui = new IosShelfUi(host);
     }
 
-    void media(LinearLayout feed, String title, List<Catalog.Item> items, int service,
-               boolean ranked, Runnable headerAction) {
+    void media(LinearLayout feed, String title, List<Catalog.Item> items, int service, boolean ranked) {
         if (items.isEmpty()) return;
-        heading(feed, title, !ranked, ranked, headerAction);
+        List<Catalog.Item> shown = ranked ? items.subList(0, Math.min(10, items.size())) : items;
+        heading(feed, title, !ranked, ranked, () -> open(title, shown, service));
         feed.addView(ui.rail(16, 8, (row, viewport) -> {
             float width = IosContentLayout.shelfCard(viewport, 2, 8, 224);
-            int limit = ranked ? Math.min(10, items.size()) : items.size();
-            for (int i = 0; i < limit; i++) {
-                Catalog.Item entry = items.get(i);
-                View tile;
-                if (service == MUSIC) {
-                    View art = ui.artwork(entry, Math.round(width), Math.round(width));
-                    tile = new MusicCardView(host, art, entry.title, entry.subtitle,
-                            IosShelfUi.circular(entry), MusicCardView.Size.MEDIUM);
-                } else {
-                    tile = poster(entry, width, service == BOOKS, ranked ? i + 1 : 0);
-                }
-                tile.setContentDescription((ranked ? (i + 1) + ". " : "") + entry.title);
-                tile.setFocusable(true);
-                IosShelfUi.pressScale(tile, .97f);
-                tile.setOnClickListener(v -> {
-                    if ("track".equals(entry.type)) host.playSearchResult(entry, items);
-                    else host.open(entry);
-                });
+            for (int i = 0; i < shown.size(); i++) {
+                View tile = card(shown.get(i), shown, width, service, ranked ? i + 1 : 0);
                 LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(ui.dp(width), -2);
                 if (i > 0) slot.leftMargin = ui.dp(8);
                 row.addView(tile, slot);
             }
         }), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private View card(Catalog.Item item, List<Catalog.Item> items, float width, int service, int rank) {
+        View tile;
+        if (service == MUSIC) {
+            View art = ui.artwork(item, Math.round(width), Math.round(width));
+            tile = new MusicCardView(host, art, item.title, item.subtitle,
+                    IosShelfUi.circular(item), MusicCardView.Size.MEDIUM);
+        } else {
+            tile = poster(item, width, service == BOOKS, rank);
+        }
+        tile.setContentDescription((rank == 0 ? "" : rank + ". ") + item.title);
+        tile.setFocusable(true);
+        IosShelfUi.pressScale(tile, .97f);
+        tile.setOnClickListener(v -> {
+            if ("track".equals(item.type)) host.playSearchResult(item, items);
+            else host.open(item);
+        });
+        return tile;
+    }
+
+    /** The same items and card actions as the rail, in a vertical, viewport-sized collection. */
+    void open(String title, List<Catalog.Item> items, int service) {
+        ScrollView page = new ScrollView(host);
+        page.setTag(title);
+        page.setId(R.id.expanded_shelf);
+        page.setVerticalScrollBarEnabled(false);
+        page.setBackgroundColor(Color.BLACK);
+        if (!items.isEmpty() && items.stream().allMatch(item -> "track".equals(item.type))) {
+            LinearLayout list = ui.column();
+            list.setPadding(0, ui.dp(8), 0, host.chromeClearance() + ui.dp(16));
+            for (Catalog.Item item : items) {
+                LinearLayout row = trackRow(item, () -> host.playSearchResult(item, items));
+                row.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
+                list.addView(row);
+                ui.divider(list, 16, 16);
+            }
+            page.addView(list);
+            host.push(page);
+            return;
+        }
+        LinearLayout grid = new LinearLayout(host) {
+            int builtWidth;
+
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int width = MeasureSpec.getSize(widthSpec);
+                if (width > 0 && width != builtWidth) {
+                    builtWidth = width;
+                    removeAllViews();
+                    int gap = ui.dp(8);
+                    int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
+                    int columns = Math.max(2, (available + gap) / (ui.dp(146) + gap));
+                    int tileWidth = Math.max(1, (available - gap * (columns - 1)) / columns);
+                    float logicalWidth = tileWidth / getResources().getDisplayMetrics().density;
+                    for (int first = 0; first < items.size(); first += columns) {
+                        LinearLayout row = ui.row();
+                        row.setGravity(Gravity.TOP);
+                        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+                        rowParams.bottomMargin = ui.dp(16);
+                        addView(row, rowParams);
+                        for (int col = 0; col < columns && first + col < items.size(); col++) {
+                            LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(tileWidth, -2);
+                            slot.leftMargin = col == 0 ? 0 : gap;
+                            row.addView(card(items.get(first + col), items, logicalWidth, service, 0), slot);
+                        }
+                    }
+                }
+                super.onMeasure(widthSpec, heightSpec);
+            }
+        };
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), host.chromeClearance() + ui.dp(16));
+        page.addView(grid, new ScrollView.LayoutParams(-1, -2));
+        host.push(page);
     }
 
     void heading(LinearLayout container, String title, boolean arrow, boolean ranked, Runnable action) {
@@ -77,7 +137,7 @@ final class CatalogShelves {
         float scale = slot / (design + (place == 0 ? 0 : 48));
         float lead = place == 0 ? 0 : 48 * scale;
         float width = slot - lead;
-        float height = 1.5f * width;
+        float height = "audiobook".equals(item.type) ? width : 1.5f * width;
         FrameLayout card = new FrameLayout(host);
         card.setClipChildren(false);
         card.setClipToPadding(false);
@@ -110,6 +170,42 @@ final class CatalogShelves {
             card.addView(rank, ink);
             card.setTranslationZ(ui.dp(10 - place));
         }
+        return card;
+    }
+
+    LinearLayout resumeMovie(Catalog.Item movie, float width) {
+        LinearLayout card = ui.column();
+        FrameLayout cover = new FrameLayout(host);
+        cover.setBackground(ui.capsule(0xff191919, 12));
+        cover.setClipToOutline(true);
+        String still = IosAssets.recentArtworkKey(movie);
+        View picture = still.isEmpty() ? ui.image(movie, 0) : host.exactArtwork(still, 0);
+        cover.addView(picture, new FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(host);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0, 0x30000000}));
+        cover.addView(shade, new FrameLayout.LayoutParams(-1, ui.dp(40), Gravity.BOTTOM));
+        double progress = host.movieFraction(movie);
+        int duration = movie.duration > 0 ? movie.duration
+                : host.sessionPreferences("media_positions").getInt("duration:" + movie.key(), 0) / 1000;
+        if (duration > 0) {
+            int minutes = Math.max(1, (int) Math.ceil((1 - progress) * duration / 60));
+            String remaining = minutes < 60 ? minutes + " мин"
+                    : minutes / 60 + " ч" + (minutes % 60 == 0 ? "" : " " + minutes % 60 + " мин");
+            TextView time = ui.text(remaining, 13, 0x99ffffff, false);
+            time.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            FrameLayout.LayoutParams timeBox = new FrameLayout.LayoutParams(-1, ui.dp(16), Gravity.BOTTOM);
+            timeBox.setMargins(ui.dp(8), 0, ui.dp(8), ui.dp(15));
+            cover.addView(time, timeBox);
+            FrameLayout.LayoutParams bar = new FrameLayout.LayoutParams(-1, ui.dp(3), Gravity.BOTTOM);
+            bar.setMargins(ui.dp(8), 0, ui.dp(8), ui.dp(8));
+            cover.addView(ui.progressBar(progress, width - 16), bar);
+        }
+        card.addView(cover, new LinearLayout.LayoutParams(-1, ui.dp(width * 9f / 16)));
+        TextView title = ui.text(movie.title, 13, Color.WHITE, false);
+        ui.lines(title, 1);
+        LinearLayout.LayoutParams caption = new LinearLayout.LayoutParams(-1, ui.dp(16));
+        caption.topMargin = ui.dp(6);
+        card.addView(title, caption);
         return card;
     }
 

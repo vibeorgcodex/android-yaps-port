@@ -25,7 +25,7 @@ final class DetailSections {
         this.ui = new IosShelfUi(host);
     }
 
-    View trackRow(Catalog.Item track, int number, Runnable share) {
+    View trackRow(Catalog.Item track, int number) {
         FrameLayout row = new FrameLayout(host);
         row.setMinimumHeight(ui.dp(56));
         row.setContentDescription(number + ". " + track.title);
@@ -41,8 +41,8 @@ final class DetailSections {
         content.addView(titles, textBox);
         caption(titles, track.title, Color.WHITE, 1);
         if (!track.subtitle.isEmpty()) caption(titles, track.subtitle, IosShelfUi.SUBTITLE, 1);
-        content.addView(ui.icon("iconMore", "Поделиться треком " + track.title,
-                40, 20, IosShelfUi.SUBTITLE, share));
+        content.addView(ui.icon("iconMore", "Действия " + track.title,
+                40, 20, IosShelfUi.SUBTITLE, () -> host.showItemMenu(track)));
         View line = new View(host);
         line.setBackgroundColor(IosShelfUi.DIVIDER);
         row.addView(line, new FrameLayout.LayoutParams(-1, Math.max(1, ui.dp(.67f)), Gravity.BOTTOM));

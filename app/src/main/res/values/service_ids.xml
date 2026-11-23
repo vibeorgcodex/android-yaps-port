@@ -8,4 +8,8 @@
     <item type="id" name="service_book_glow" />
     <item type="id" name="service_my_vibe_play" />
     <item type="id" name="service_vibe_drum" />
+    <item type="id" name="service_cinema_glow"/>
+    <item type="id" name="service_wave_shader"/>
+    <item type="id" name="service_vibe_selected"/>
+    <item type="id" name="expanded_shelf"/>
 </resources>

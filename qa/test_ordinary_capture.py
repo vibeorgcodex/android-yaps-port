@@ -2,7 +2,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 
 spec = importlib.util.spec_from_file_location("capture", Path(__file__).with_name("capture-android.py"))
@@ -11,6 +11,16 @@ spec.loader.exec_module(capture)
 
 
 class OrdinaryCollectionCaptureTests(unittest.TestCase):
+    def test_tab_chrome_can_arrive_before_the_seeded_home_content(self):
+        device = Mock(capture_sdk=26)
+        device.run.return_value = f'mCurrentFocus=Window{{ {capture.PACKAGE}/.MainActivity }}'
+        chrome = {key: {"selected": key == "tab_home"} for key in capture.ROOT_IDS}
+        complete = dict(chrome, recent_first_art={"selected": False})
+        with patch.object(capture, "parse_views", side_effect=[chrome, complete]) as parse, \
+                patch.object(capture.time, "sleep"):
+            self.assertIs(capture.wait_for_views(device, "home", 10, ("recent_first_art",)), complete)
+        self.assertEqual(parse.call_count, 2)
+
     def test_only_an_explicit_absent_active_network_is_accepted(self):
         device = Mock()
         for state in ('none', 'null', '-1'):

@@ -1,5 +1,6 @@
 package org.vibeorg.yaps;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -15,8 +16,7 @@ import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
-import android.view.MotionEvent;
-import android.view.VelocityTracker;
+import android.view.animation.DecelerateInterpolator;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -65,6 +65,7 @@ final class BottomChromeView extends FrameLayout {
     private Catalog.Item book;
     private boolean playing;
     private boolean musicExpanded = true;
+    private ValueAnimator widthAnimation;
     private boolean saved;
     private TextView placeholder;
     private int phrase;
@@ -162,8 +163,8 @@ final class BottomChromeView extends FrameLayout {
     void setPlayback(Catalog.Item item, boolean playing, boolean saved) {
         boolean changed = playback != item || this.playing != playing || this.saved != saved;
         if (item != null && (playback == null || !playback.key().equals(item.key()))) {
+            if (playback == null || book != null || host.isVideo(playback)) musicExpanded = true;
             book = null;
-            musicExpanded = true;
         }
         playback = item;
         this.playing = playing;
@@ -178,8 +179,44 @@ final class BottomChromeView extends FrameLayout {
 
     void setMusicExpanded(boolean expanded) {
         if (musicExpanded == expanded) return;
+        int from = action.getChildCount() == 0 ? 0 : action.getChildAt(0).getWidth();
+        int compact = host.dp(BAR_HEIGHT);
+        int available = action.getWidth() - action.getPaddingLeft() - action.getPaddingRight() - host.dp(8);
         musicExpanded = expanded;
         renderAction();
+        if (action.getChildCount() != 2 || from <= 0 || available <= compact * 2
+                || !ValueAnimator.areAnimatorsEnabled()) return;
+        View finder = action.getChildAt(0);
+        View chip = action.getChildAt(1);
+        int to = expanded ? compact : available - compact;
+        resizePill(finder, from);
+        resizePill(chip, available - from);
+        widthAnimation = ValueAnimator.ofInt(from, to);
+        widthAnimation.setDuration(260);
+        widthAnimation.setInterpolator(new DecelerateInterpolator());
+        widthAnimation.addUpdateListener(anim -> {
+            int width = (int) anim.getAnimatedValue();
+            resizePill(finder, width);
+            resizePill(chip, available - width);
+        });
+        widthAnimation.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                if (widthAnimation != animation) return;
+                widthAnimation = null;
+                setPillSize(finder, expanded ? compact : 0, expanded ? 0 : 1);
+                setPillSize(chip, expanded ? 0 : compact, expanded ? 1 : 0);
+            }
+        });
+        widthAnimation.start();
+    }
+
+    private static void resizePill(View pill, int width) { setPillSize(pill, width, 0); }
+
+    private static void setPillSize(View pill, int width, int weight) {
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) pill.getLayoutParams();
+        params.width = width;
+        params.weight = weight;
+        pill.setLayoutParams(params);
     }
 
     @Override protected void onAttachedToWindow() {
@@ -247,6 +284,10 @@ final class BottomChromeView extends FrameLayout {
     }
 
     private void renderAction() {
+        if (widthAnimation != null) {
+            widthAnimation.cancel();
+            widthAnimation = null;
+        }
         action.removeAllViews();
         placeholder = null;
         mini = null;
@@ -267,7 +308,10 @@ final class BottomChromeView extends FrameLayout {
             textParams.leftMargin = host.dp(lumen ? 12 : 8);
             finder.addView(placeholder, textParams);
         }
-        finder.setOnClickListener(v -> host.showChromeSearch());
+        finder.setOnClickListener(v -> {
+            if (audio && musicExpanded) setMusicExpanded(false);
+            else host.showChromeSearch();
+        });
         IosShelfUi.pressScale(finder, .95f);
         LinearLayout.LayoutParams finderParams = audio && musicExpanded
                 ? new LinearLayout.LayoutParams(host.dp(BAR_HEIGHT), -1)
@@ -316,113 +360,84 @@ final class BottomChromeView extends FrameLayout {
     }
 
     private View makeMini() {
-        mini = musicExpanded ? new MusicPill(host) : new FrameLayout(host);
+        MusicPill pager = musicExpanded && "track".equals(playback.type) ? new MusicPill() : null;
+        mini = pager == null ? new FrameLayout(host) : pager;
         mini.setId(R.id.mini_player);
         bindFrost(mini, new Glass(host, 32, .08f, .67f));
+        mini.setClipToOutline(true);
         mini.addView(new ProgressView(host), new LayoutParams(-1, -1));
-
-        LinearLayout lane = new LinearLayout(host);
-        lane.setGravity(Gravity.CENTER_VERTICAL);
-        lane.setPadding(host.dp(4), 0, musicExpanded ? host.dp(6) : host.dp(4), 0);
-        mini.addView(lane, new LayoutParams(-1, -1));
-        View cover = host.art(playback, 26);
-        lane.addView(cover, new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
+        LinearLayout row = new LinearLayout(host);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(host.dp(4), 0, host.dp(musicExpanded ? 6 : 4), 0);
+        mini.addView(row, new LayoutParams(-1, -1));
+        FrameLayout pages = new FrameLayout(host);
+        View current = trackFace(playback, musicExpanded);
+        pages.addView(current, new LayoutParams(-1, -1));
+        row.addView(pages, new LinearLayout.LayoutParams(0, -1, 1));
+        if (pager != null) {
+            pager.pages = pages;
+            pager.current = current;
+        }
         if (musicExpanded) {
-            LinearLayout metadata = new LinearLayout(host);
-            metadata.setOrientation(LinearLayout.VERTICAL);
-            for (TextView line : new TextView[]{text(playback.title, 13, Color.WHITE, false),
-                    text(playback.subtitle, 13, 0x80ffffff, false)}) {
-                line.setSingleLine(true);
-                line.setEllipsize(TextUtils.TruncateAt.END);
-                metadata.addView(line, new LinearLayout.LayoutParams(-1, host.dp(16)));
-            }
-            LinearLayout.LayoutParams content = new LinearLayout.LayoutParams(0, -2, 1);
-            content.leftMargin = host.dp(8);
-            lane.addView(metadata, content);
-            lane.addView(transport(saved ? "iconLiked" : "iconLove",
+            row.addView(transport(saved ? "iconLiked" : "iconLove",
                     saved ? "Убрать из любимых" : "Нравится", () -> host.toggleSaved(playback)),
                     new LinearLayout.LayoutParams(host.dp(42), -1));
-            lane.addView(transport(playing ? "iconPause" : "iconPlay",
+            row.addView(transport(playing ? "iconPause" : "iconPlay",
                     playing ? "Пауза" : "Продолжить воспроизведение", host::toggleChromePlayer),
                     new LinearLayout.LayoutParams(host.dp(42), -1));
         }
-        mini.setContentDescription("Открыть плеер, " + playback.title);
+        mini.setContentDescription((musicExpanded ? "Открыть плеер, " : "Развернуть мини-плеер, ") + playback.title);
         mini.setOnClickListener(v -> {
             if (musicExpanded) host.openChromePlayer();
             else setMusicExpanded(true);
         });
-        mini.setOnLongClickListener(v -> {
-            setMusicExpanded(!musicExpanded);
-            return true;
-        });
         return mini;
     }
 
-    /** A horizontal swipe changes the queue, an upward pull opens the full player.
-     * Until an axis is locked, normal taps reach the heart, transport and pill face. */
-    private final class MusicPill extends FrameLayout {
-        private float startX;
-        private float startY;
-        private int axis;
-        private VelocityTracker speed;
-
-        MusicPill(Context context) { super(context); }
-
-        @Override public boolean dispatchTouchEvent(MotionEvent event) {
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                recycleSpeed();
-                speed = VelocityTracker.obtain();
-                axis = 0;
-                startX = event.getX();
-                startY = event.getY();
-            }
-            if (speed == null) return super.dispatchTouchEvent(event);
-            speed.addMovement(event);
-            float dx = event.getX() - startX;
-            float dy = event.getY() - startY;
-            if (action == MotionEvent.ACTION_MOVE && axis == 0
-                    && Math.max(Math.abs(dx), Math.abs(dy)) >= host.dp(8)) {
-                axis = Math.abs(dx) > Math.abs(dy) ? 1 : 2;
-                MotionEvent cancel = MotionEvent.obtain(event);
-                cancel.setAction(MotionEvent.ACTION_CANCEL);
-                super.dispatchTouchEvent(cancel);
-                cancel.recycle();
-                getParent().requestDisallowInterceptTouchEvent(true);
-            }
-            if (axis == 0) {
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) recycleSpeed();
-                return super.dispatchTouchEvent(event);
-            }
-            View face = getChildAt(1);
-            if (action == MotionEvent.ACTION_MOVE) {
-                if (axis == 1) face.setTranslationX(Math.max(-getWidth(), Math.min(getWidth(), dx)));
-                else face.setTranslationY(Math.max(-host.dp(10), Math.min(0, dy * .3f)));
-            }
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                speed.computeCurrentVelocity(1000);
-                float vx = speed.getXVelocity();
-                float vy = speed.getYVelocity();
-                boolean step = axis == 1 && (Math.abs(dx) >= getWidth() * .3f
-                        || (Math.abs(dx) >= host.dp(16) && Math.signum(dx) * vx >= host.dp(500)));
-                boolean expand = axis == 2 && (-dy >= host.dp(44)
-                        || (-dy >= host.dp(16) && -vy >= host.dp(500)));
-                recycleSpeed();
-                face.animate().translationX(0).translationY(0).setDuration(160).start();
-                if (action == MotionEvent.ACTION_UP && step) host.stepChromeTrack(dx < 0 ? 1 : -1);
-                else if (action == MotionEvent.ACTION_UP && expand) host.openChromePlayer();
-            }
-            return true;
+    private View trackFace(Catalog.Item item, boolean expanded) {
+        LinearLayout lane = new LinearLayout(host);
+        lane.setGravity(Gravity.CENTER_VERTICAL);
+        lane.addView(host.art(item, 26), new LinearLayout.LayoutParams(host.dp(52), host.dp(52)));
+        if (!expanded) return lane;
+        LinearLayout metadata = new LinearLayout(host);
+        metadata.setOrientation(LinearLayout.VERTICAL);
+        for (TextView line : new TextView[]{text(item.title, 13, Color.WHITE, false),
+                text(item.subtitle, 13, 0x80ffffff, false)}) {
+            line.setSingleLine(true);
+            line.setEllipsize(TextUtils.TruncateAt.END);
+            metadata.addView(line, new LinearLayout.LayoutParams(-1, host.dp(16)));
         }
+        LinearLayout.LayoutParams content = new LinearLayout.LayoutParams(0, -2, 1);
+        content.leftMargin = host.dp(8);
+        lane.addView(metadata, content);
+        return lane;
+    }
 
-        private void recycleSpeed() {
-            if (speed != null) speed.recycle();
-            speed = null;
-        }
+    private final class MusicPill extends TrackSwipeView {
+        FrameLayout pages;
+        View current, companion;
+        int companionSide;
 
-        @Override protected void onDetachedFromWindow() {
-            recycleSpeed();
-            super.onDetachedFromWindow();
+        MusicPill() { super(host); }
+        @Override float pageWidth() { return pages.getWidth(); }
+        @Override boolean canStep(int direction) { return host.chromeNeighbor(direction) != null; }
+        @Override void pullUp() { host.openChromePlayer(); }
+        @Override void step(int direction) { host.stepChromeTrack(direction); }
+
+        @Override void drawOffset(float offset) {
+            int side = offset < 0 ? 1 : offset > 0 ? -1 : 0;
+            if (side != companionSide) {
+                if (companion != null) pages.removeView(companion);
+                Catalog.Item next = side == 0 ? null : host.chromeNeighbor(side);
+                companion = next == null ? null : trackFace(next, true);
+                if (companion != null) {
+                    companion.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                    pages.addView(companion, new LayoutParams(-1, -1));
+                }
+                companionSide = side;
+            }
+            current.setTranslationX(offset * pageWidth());
+            if (companion != null) companion.setTranslationX((offset + side) * pageWidth());
         }
     }
 

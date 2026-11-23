@@ -5,15 +5,11 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Path;
-import android.graphics.RectF;
 import android.graphics.Paint;
-import android.graphics.Shader;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.os.Build;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -56,6 +52,7 @@ public final class HomeView extends FrameLayout {
     private static final int HEADER_HEIGHT = 56;
     private final MainActivity host;
     private final CatalogShelves shelves;
+    private final List<Catalog.Item> catalogItems;
     private final PromoReceipt receipt;
     private final ScrollView feedScroll;
     private final LinearLayout feed;
@@ -101,6 +98,7 @@ public final class HomeView extends FrameLayout {
     private HomeView(MainActivity host, List<Catalog.Item> items, List<Catalog.Item> recent) {
         super(host);
         this.host = host;
+        catalogItems = items;
         shelves = new CatalogShelves(host);
         receipt = new PromoReceipt(host);
         prefs = preferences(host);
@@ -136,13 +134,19 @@ public final class HomeView extends FrameLayout {
             Catalog.Shelf books = host.discoveryShelf(3);
             List<Catalog.Item> mixed = new ArrayList<>();
             Set<String> included = new HashSet<>();
-            List<Catalog.Shelf> shelves = Arrays.asList(films, music, books);
+            List<Catalog.Item> albums = new ArrayList<>();
+            for (Catalog.Item item : items) {
+                if ("album".equals(item.type) && !IosAssets.artworkKey(item).isEmpty()
+                        && HomeMusicCaption.artistFor(item, items) != null) albums.add(item);
+            }
+            // Albums belong to the public mix; the provider's ranked shelves retain their own membership and order.
+            List<List<Catalog.Item>> groups = Arrays.asList(films.items, albums, books.items, music.items);
             int length = 0;
-            for (Catalog.Shelf shelf : shelves) length = Math.max(length, shelf.items.size());
+            for (List<Catalog.Item> group : groups) length = Math.max(length, group.size());
             for (int rank = 0; rank < length; rank++) {
-                for (Catalog.Shelf shelf : shelves) {
-                    if (rank < shelf.items.size()) {
-                        Catalog.Item item = shelf.items.get(rank);
+                for (List<Catalog.Item> group : groups) {
+                    if (rank < group.size()) {
+                        Catalog.Item item = group.get(rank);
                         if (included.add(item.key())) mixed.add(item);
                     }
                 }
@@ -172,13 +176,7 @@ public final class HomeView extends FrameLayout {
 
     private void addDiscovery(Catalog.Shelf shelf, int tab) {
         if (shelf.items.isEmpty()) return;
-        shelves.media(feed, shelf.title, shelf.items, tab, shelf.ranked, () -> host.showTab(tab));
-        if (!shelf.source.isEmpty()) {
-            TextView credit = label(shelf.source, 13, MUTED, false);
-            credit.setPadding(host.dp(16), 0, host.dp(16), host.dp(8));
-            if (!shelf.url.isEmpty()) credit.setOnClickListener(view -> host.openSource(shelf.url));
-            feed.addView(credit, new LinearLayout.LayoutParams(MATCH, WRAP));
-        }
+        shelves.media(feed, shelf.title, shelf.items, tab, shelf.ranked);
     }
 
     private void addRegularFeed(List<Catalog.Item> items) {
@@ -194,13 +192,13 @@ public final class HomeView extends FrameLayout {
                 "local-shelf-fortuna", "local-shelf-prince", "local-shelf-lutik");
         List<Catalog.Item> tracks = filter(items, "track");
         addDiscovery(host.personalFilms(), 2);
-        shelves.media(feed, "Кино для вас", movies, 2, false, () -> host.showTab(2));
+        shelves.media(feed, "Кино для вас", movies, 2, false);
         addFavorites(feed);
-        shelves.media(feed, "Музыка для вас", artists, 1, false, () -> host.showTab(1));
-        shelves.media(feed, "Книги для вас", books, 3, false, () -> host.showTab(3));
-        shelves.media(feed, "Топ кино за месяц", host.cinemaFeed().top, 2, true, () -> host.showTab(2));
+        shelves.media(feed, "Музыка для вас", artists, 1, false);
+        shelves.media(feed, "Книги для вас", books, 3, false);
+        shelves.media(feed, "Топ кино за месяц", host.cinemaFeed().top, 2, true);
         shelves.tracks(feed, "Популярная музыка", tracks);
-        shelves.media(feed, "Топ книг за месяц", host.topBooks(), 3, true, () -> host.showTab(3));
+        shelves.media(feed, "Топ книг за месяц", host.topBooks(), 3, true);
     }
 
     private List<Catalog.Item> sample(List<Catalog.Item> all, List<Catalog.Item> fallback, String... ids) {
@@ -908,6 +906,7 @@ public final class HomeView extends FrameLayout {
         private int stageHeight;
         private float step;
         private View movingArt;
+        private ImageView stationPlay;
         private long motionStart;
         private final Rect motionBounds = new Rect();
         private final Runnable advanceStation = this::advanceStation;
@@ -1008,90 +1007,16 @@ public final class HomeView extends FrameLayout {
         }
 
         private void addGlow(PromoSlot slot) {
-            String image = promoAsset(slot.item);
-            Drawable preview = HomeFixture.waveArtwork(host, slot.item);
-            if (preview == null) preview = IosAssets.image(host, image, 128);
-            if (preview == null) return;
-            ImageView glow = new ImageView(host);
-            glow.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            glow.setImageDrawable(preview);
-            if (glow.getDrawable() == null) return;
-            if (Build.VERSION.SDK_INT >= 31) {
-                // Fixed, composited blur of three local artwork layers. Only alpha changes during swipe.
-                float radius = host.dp(40 * scale);
-                glow.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(radius, radius,
-                        Shader.TileMode.DECAL));
-            } else {
-                // Swift blurs the source portrait, not the finished wave artwork.
-                // Convolve a small premultiplied raster on older Android versions.
-                Drawable source = IosAssets.image(host, image, 96);
-                glow.setScaleType(ImageView.ScaleType.FIT_XY);
-                glow.setImageBitmap(legacyGlow(slot, source != null ? source : preview));
-            }
-            int extra = host.dp(240 * scale);
-            if (Build.VERSION.SDK_INT >= 31) {
-                int pad = extra / 2;
-                glow.setPadding(pad, pad, pad, pad);
-            }
-            LayoutParams layout = new LayoutParams(host.dp(slot.width) + extra,
-                    host.dp(slot.height) + extra, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            boolean portrait = artistWave(slot.item) || "artist".equals(slot.item.type);
+            float corner = portrait ? slot.width / 2 : "station".equals(slot.item.type) ? 0 : 18;
+            HomePromoGlow glow = new HomePromoGlow(host, slot.item, promoAsset(slot.item),
+                    slot.width, slot.height, corner, scale);
+            int margin = host.dp(2 * HomePromoGlow.PADDING * scale);
+            LayoutParams layout = new LayoutParams(host.dp(slot.width) + margin,
+                    host.dp(slot.height) + margin, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             layout.topMargin = centerY - layout.height / 2;
             artLayers.addView(glow, layout);
-            glow.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             slot.glow = glow;
-        }
-
-        private android.graphics.Bitmap legacyGlow(PromoSlot slot, Drawable source) {
-            float sample = .125f;
-            float pad = 120 * scale * sample;
-            float w = slot.width * sample, h = slot.height * sample;
-            int width = Math.max(1, Math.round(w + 2 * pad));
-            int height = Math.max(1, Math.round(h + 2 * pad));
-            android.graphics.Bitmap.Config config = android.graphics.Bitmap.Config.ARGB_8888;
-            android.graphics.Bitmap base = android.graphics.Bitmap.createBitmap(width, height, config);
-            Canvas art = new Canvas(base);
-            RectF frame = new RectF(pad, pad, pad + w, pad + h);
-            boolean portrait = artistWave(slot.item) || "artist".equals(slot.item.type);
-            float corner = portrait ? Math.min(w, h) / 2 : "station".equals(slot.item.type) ? 0 : 18 * sample;
-            Path clip = new Path();
-            clip.addRoundRect(frame, corner, corner, Path.Direction.CW);
-            art.clipPath(clip);
-            float factor = Math.max(w / Math.max(1, source.getIntrinsicWidth()),
-                    h / Math.max(1, source.getIntrinsicHeight()));
-            float halfW = source.getIntrinsicWidth() * factor / 2, halfH = source.getIntrinsicHeight() * factor / 2;
-            source.setBounds(Math.round(frame.centerX() - halfW), Math.round(frame.centerY() - halfH),
-                    Math.round(frame.centerX() + halfW), Math.round(frame.centerY() + halfH));
-            source.draw(art);
-
-            android.graphics.Bitmap horizontal = android.graphics.Bitmap.createBitmap(width, height, config);
-            android.graphics.Bitmap output = android.graphics.Bitmap.createBitmap(width, height, config);
-            Canvas across = new Canvas(horizontal), down = new Canvas(output);
-            float sigma = 40 * scale * sample;
-            int radius = (int) Math.ceil(3 * sigma);
-            double[] weights = new double[2 * radius + 1];
-            double total = 0;
-            for (int dx = -radius; dx <= radius; dx++) {
-                double weight = Math.exp(-dx * dx / (2 * sigma * sigma));
-                total += weight;
-                weights[dx + radius] = weight;
-            }
-            Paint sum = new Paint();
-            sum.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD));
-            for (int axis = 0; axis < 2; axis++) {
-                double cumulative = 0;
-                for (int dx = -radius; dx <= radius; dx++) {
-                    int previous = (int) Math.round(255 * cumulative / total);
-                    cumulative += weights[dx + radius];
-                    int alpha = (int) Math.round(255 * cumulative / total) - previous;
-                    if (alpha == 0) continue;
-                    sum.setAlpha(alpha);
-                    if (axis == 0) across.drawBitmap(base, dx, 0, sum);
-                    else down.drawBitmap(horizontal, 0, dx, sum);
-                }
-            }
-            base.recycle();
-            horizontal.recycle();
-            return output;
         }
 
         private void addPage(PromoSlot slot) {
@@ -1138,7 +1063,7 @@ public final class HomeView extends FrameLayout {
                 if (center) {
                     area.intro = false;
                     if ("track".equals(item.type)) host.playSearchResult(item, area.deck);
-                    else if ("station".equals(item.type)) host.openRecent(item);
+                    else if ("station".equals(item.type)) host.playStation(item);
                     else host.open(item);
                 } else {
                     advance(Integer.signum(slot.offset));
@@ -1184,6 +1109,7 @@ public final class HomeView extends FrameLayout {
 
         void rebuildFeedback() {
             detail.removeAllViews();
+            stationPlay = null;
             Catalog.Item item = area.current();
             if (item == null) return;
             float width = promoWidth(item);
@@ -1206,15 +1132,39 @@ public final class HomeView extends FrameLayout {
                         WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 lp.topMargin = bottom + host.dp(12);
                 detail.addView(synopsis, lp);
-            } else if (album || artist || station || track) {
-                LinearLayout caption = column();
-                if (station && artistWave(item)) caption.addView(promoCaption("Моя волна в стиле", MUTED, true));
-                caption.addView(promoCaption(item.title, TEXT, !album));
-                if (album || track) caption.addView(promoCaption(item.subtitle, MUTED, false));
-                if (station && !artistWave(item)) caption.addView(promoCaption("Моя волна", MUTED, true));
+            } else if (album || track || artist || station) {
                 LayoutParams lp = new LayoutParams(host.dp(width), WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 lp.topMargin = bottom + host.dp(8);
-                detail.addView(album ? withAlbumArtist(item, caption) : caption, lp);
+                if (album || track) {
+                    detail.addView(new HomeMusicCaption(host, item, catalogItems, target -> {
+                        if (settle == null && !dragging) host.open(target);
+                    }), lp);
+                } else {
+                    LinearLayout caption = column();
+                    if (station && artistWave(item)) caption.addView(promoCaption("Моя волна в стиле", MUTED, true));
+                    caption.addView(promoCaption(item.title, TEXT, true));
+                    if (station && !artistWave(item)) caption.addView(promoCaption("Моя волна", MUTED, true));
+                    detail.addView(caption, lp);
+                }
+            }
+
+            if (station) {
+                stationPlay = new ImageView(host);
+                stationPlay.setId(R.id.promo_station_play);
+                stationPlay.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                stationPlay.setPadding(host.dp(11), host.dp(11), host.dp(11), host.dp(11));
+                stationPlay.setColorFilter(Color.WHITE);
+                artLayers.glass(stationPlay, 22, 0x66303030, 0x25ffffff);
+                stationPlay.setForeground(ripple());
+                stationPlay.setFocusable(true);
+                stationPlay.setOnClickListener(v -> {
+                    if (settle == null && !dragging && !area.removing) host.playStation(item);
+                });
+                LayoutParams button = new LayoutParams(host.dp(44), host.dp(44), Gravity.TOP | Gravity.RIGHT);
+                button.rightMargin = Math.max(host.dp(8), inset + host.dp(4));
+                button.topMargin = bottom - host.dp(44);
+                detail.addView(stationPlay, button);
+                updateStationButton(item);
             }
 
             if (album && !area.intro && !host.isDemoMode()) {
@@ -1271,28 +1221,6 @@ public final class HomeView extends FrameLayout {
             controlsLayout.rightMargin = Math.max(host.dp(8), inset + (station ? 0 : host.dp(8)));
             controlsLayout.topMargin = Math.max(0, top - host.dp(station ? 48 : artist ? 0 : 20));
             detail.addView(controls, controlsLayout);
-        }
-
-        private View withAlbumArtist(Catalog.Item album, View caption) {
-            String id = album.relatedId.replace("dz-", "");
-            if (!id.matches("[0-9]+")) return caption;
-            Catalog.Item artist = new Catalog.Item("dz-" + id, "artist", album.subtitle, "", "",
-                    "https://api.deezer.com/artist/" + id + "/image?size=medium", "", "https://www.deezer.com/artist/" + id);
-            LinearLayout body = row();
-            body.setGravity(Gravity.CENTER_VERTICAL);
-            View avatar = host.art(artist, 20);
-            avatar.setId(R.id.promo_album_artist);
-            avatar.setContentDescription("Портрет " + artist.title);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(host.dp(40), host.dp(40));
-            lp.rightMargin = host.dp(8);
-            body.addView(avatar, lp);
-            body.addView(caption, new LinearLayout.LayoutParams(0, WRAP, 1));
-            body.setContentDescription(album.subtitle);
-            body.setFocusable(true);
-            body.setOnClickListener(view -> {
-                if (settle == null && !dragging) host.open(artist);
-            });
-            return body;
         }
 
         private ImageView reaction(String assetKey, String text) {
@@ -1519,7 +1447,16 @@ public final class HomeView extends FrameLayout {
             positionCards(0);
         }
 
+        private void updateStationButton(Catalog.Item item) {
+            boolean playing = host.isStationPlaying(item);
+            if (stationPlay.getDrawable() != null && playing == stationPlay.isSelected()) return;
+            IosAssets.apply(stationPlay, playing ? "iconPause" : "iconPlay");
+            stationPlay.setSelected(playing);
+            stationPlay.setContentDescription((playing ? "Пауза · " : "Слушать · ") + item.title);
+        }
+
         private void updateStationMotion() {
+            if (stationPlay != null) updateStationButton(area.current());
             View next = null;
             if (isAttachedToWindow() && getWindowVisibility() == VISIBLE && hasWindowFocus()
                     && ValueAnimator.areAnimatorsEnabled()) {
@@ -1599,6 +1536,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private String promoAsset(Catalog.Item item) {
+        if (item.image.startsWith("asset:")) return item.image.substring(6);
         switch (item.id) {
             case "zamirovskaya-things": return "mockBookZamirovskaya";
             case "fedorova-35-july": return "mockBookFedorova";
@@ -1668,7 +1606,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private void addFavorites(LinearLayout feed) {
-        feed.addView(new IosShelfUi(host).sectionHeading("Моё избранное", null, 16, 12, 28));
+        feed.addView(new IosShelfUi(host).sectionHeading("Моё избранное", () -> host.showTab(4), 16, 12, 28));
         LinearLayout shortcuts = row();
         shortcuts.setPadding(host.dp(16), 0, host.dp(16), host.dp(8));
         String[] titles = {"Кино", "Музыка", "Книги"};

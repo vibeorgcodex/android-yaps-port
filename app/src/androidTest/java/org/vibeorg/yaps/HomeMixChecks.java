@@ -1,0 +1,211 @@
+package org.vibeorg.yaps;
+
+import android.app.Instrumentation;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import org.json.JSONObject;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+
+/** Regression cases for an unmasked artist, full-screen film glow and drifting music bylines. */
+final class HomeMixChecks {
+    static String run(Instrumentation runner, Supplier<MainActivity> activity) {
+        MainActivity host = onUi(runner, activity);
+        String geometry = checkGlows(host);
+        Catalog catalog = new Catalog(host);
+        Catalog.Item track;
+        try {
+            JSONObject artist = new JSONObject().put("id", 399).put("name", "Radiohead")
+                    .put("picture_medium", "https://example.org/radiohead.jpg");
+            JSONObject row = new JSONObject().put("id", 100).put("title", "A long song title that must ellipsize in one line")
+                    .put("artist", artist).put("album", new JSONObject().put("id", 14880659));
+            Catalog.Item parsed = Catalog.music(row, "track", null);
+            track = Catalog.Item.fromJson(parsed.withMedia("asset:///example").toJson());
+            if (!track.relatedId.equals("14880659") || !track.artistId.equals("399")
+                    || !track.artistImage.equals("https://example.org/radiohead.jpg")) {
+                throw new AssertionError("Album, artist and portrait not preserved independently");
+            }
+        } catch (org.json.JSONException e) { throw new AssertionError(e); }
+        Catalog.Item unknown = new Catalog.Item("open-unknown", "track", "Запись", "Неизвестный Исполнитель", "", "", "", "");
+        onUi(runner, () -> {
+            for (int width : new int[]{138, 205, 238, 272}) {
+                checkCaption(host, track, catalog.local(), width, true);
+                checkCaption(host, unknown, catalog.local(), width, false);
+            }
+            return null;
+        });
+        ImageView play = stationControl(runner, host);
+        if (onUi(runner, host::chromeMusicPlaying)) {
+            onUi(runner, () -> {host.toggleChromePlayer(); return null;});
+            await(() -> onUi(runner, () -> !host.chromeMusicPlaying()), "Initial player did not pause");
+        }
+        onUi(runner, play::performClick);
+        await(() -> onUi(runner, () -> playbackMatches(host, true)), "Station did not start with a Pause control");
+        Catalog.Item started = onUi(runner, host::chromeMusic);
+        // First playback adds a Recently entry and can replace the Home hierarchy.
+        onUi(runner, () -> host.findViewById(R.id.promo_station_play).performClick());
+        await(() -> onUi(runner, () -> playbackMatches(host, false)), "Station did not pause with a Play control");
+        if (!onUi(runner, () -> started.key().equals(host.chromeMusic().key()))) throw new AssertionError("Pause switched tracks");
+        String demoAlbum = checkCleanDemo(runner, activity, host, catalog.local());
+        return "Clean demo album with portrait and artist navigation: «" + demoAlbum + "»; " + geometry + "; 8 aligned bylines at 138–272 dp, portrait and initials verified; station started and paused «" + started.title + "»";
+    }
+
+    private static String checkCleanDemo(Instrumentation runner, Supplier<MainActivity> activity,
+                                         MainActivity normal, List<Catalog.Item> catalog) {
+        onUi(runner, () -> { normal.setDemoMode(true); return null; });
+        await(() -> onUi(runner, () -> activity.get() != null && activity.get() != normal
+                && activity.get().isDemoMode() && activity.get().findViewById(R.id.promo_center_art) != null),
+                "Clean Home did not appear");
+        MainActivity demo = onUi(runner, activity);
+        try {
+            if (onUi(runner, () -> demo.findViewById(R.id.recent_row) != null)) throw new AssertionError("Demo had a preexisting history");
+            String name = null;
+            for (int i = 0; i < 8 && name == null; i++) {
+                name = onUi(runner, () -> {
+                    String title = selectedTitle(demo);
+                    for (Catalog.Item album : catalog) {
+                        if (album.type.equals("album") && title.equals("Открыть рекомендацию: " + album.title)) return album.title;
+                    }
+                    return null;
+                });
+                if (name == null) advance(runner, demo);
+            }
+            if (name == null) throw new AssertionError("Clean Home offered no catalog album");
+            String albumTitle = name;
+            HomeMusicCaption caption = onUi(runner, () -> {
+                ImageView portrait = demo.findViewById(R.id.promo_album_artist);
+                if (portrait == null || !portrait.isShown() || portrait.getDrawable() == null)
+                    throw new AssertionError("Actual demo album has no portrait: " + albumTitle);
+                return (HomeMusicCaption) portrait.getParent().getParent();
+            });
+            onUi(runner, () -> {
+                ViewGroup labels = (ViewGroup) caption.getChildAt(1);
+                TextView title = (TextView) labels.getChildAt(0), byline = (TextView) labels.getChildAt(1);
+                if (!title.getText().toString().equals(albumTitle) || title.getLeft() != byline.getLeft()
+                        || title.getLineCount() != 1 || byline.getLineCount() != 1 || !caption.performClick())
+                    throw new AssertionError("Album caption did not open its artist");
+                return null;
+            });
+            await(() -> onUi(runner, () -> {
+                ViewGroup container = demo.findViewById(R.id.main_content);
+                if (container == null || container.getChildCount() == 0) return false;
+                Object route = container.getChildAt(0).getTag();
+                return route instanceof Catalog.Item && "artist".equals(((Catalog.Item) route).type);
+            }), "Real portrait tap did not open an artist route");
+            return albumTitle;
+        } finally {
+            onUi(runner, () -> { demo.setDemoMode(false); return null; });
+            await(() -> onUi(runner, () -> activity.get() != null && activity.get() != demo && !activity.get().isDemoMode()
+                    && activity.get().findViewById(R.id.promo_center_art) != null), "Normal profile did not return");
+        }
+    }
+
+    private static String checkGlows(MainActivity host) {
+        Drawable solid = new ColorDrawable(Color.WHITE);
+        Bitmap circle = HomePromoGlow.render(solid, 240, 240, 120, 1);
+        Bitmap square = HomePromoGlow.render(solid, 240, 240, 0, 1);
+        int c = circle.getWidth() / 2;
+        int roundCorner = alpha(circle,c + 25,c + 25), squareCorner = alpha(square,c + 25,c + 25);
+        // (24,18) and (30,0) lie at the same 30-pixel radius.
+        int axis = alpha(circle,c + 30,c), diagonal = alpha(circle,c + 24,c + 18);
+        if (squareCorner - roundCorner < 35 || Math.abs(axis - diagonal) > 12) {
+            throw new AssertionError("Glow doesn't follow a circle: corners=" + roundCorner + "/" + squareCorner + ", radial=" + axis + "/" + diagonal);
+        }
+        int maxEdge = 0;
+        for (int y = 0; y < circle.getHeight(); y++) maxEdge = Math.max(maxEdge, alpha(circle,0,y));
+        if (maxEdge > 2) throw new AssertionError("Glow has a visible cut edge: " + maxEdge);
+        circle.recycle(); square.recycle();
+        Catalog.Item shurik = new Catalog.Item("kp-42782", "movie", "Операция «Ы»", "", "", "", "", "");
+        Drawable source = IosAssets.image(host, IosAssets.artworkKey(shurik), 128);
+        if (source == null) throw new AssertionError("Missing offline film poster");
+        int maxViewportEdge = 0;
+        for (int viewport : new int[]{320,375,402,540,800}) {
+            float width = (float) HomePolicy.mediaWidth(true, viewport), scale = (float) HomePolicy.viewportScale(viewport);
+            Bitmap glow = HomePromoGlow.render(source,width,width * 1.5f,18,scale);
+            float canvasWidth = width + 2 * HomePromoGlow.PADDING * scale;
+            if (viewport < canvasWidth) {
+                int x = Math.round((canvasWidth - viewport) / 2 / canvasWidth * glow.getWidth());
+                for (int y = 0; y < glow.getHeight(); y++) {
+                    maxViewportEdge = Math.max(maxViewportEdge, Math.max(alpha(glow,x,y),alpha(glow,glow.getWidth()-1-x,y)));
+                }
+            }
+            glow.recycle();
+        }
+        if (maxViewportEdge > 25) throw new AssertionError("Shurik glow fills screen edge: " + maxViewportEdge);
+        return "Artist/rectangle corner alpha " + roundCorner + "/" + squareCorner + ", radial samples " + axis + "/" + diagonal
+                + ", maximum film glow alpha at viewport edge on 5 sizes=" + maxViewportEdge + "/255 before 50% layer opacity";
+    }
+
+    private static int alpha(Bitmap bmp, int x, int y) { return Color.alpha(bmp.getPixel(x,y)); }
+
+    private static void checkCaption(MainActivity host, Catalog.Item item, List<Catalog.Item> catalog, int dp, boolean portrait) {
+        HomeMusicCaption caption = new HomeMusicCaption(host,item,catalog,unused -> {});
+        caption.measure(View.MeasureSpec.makeMeasureSpec(host.dp(dp), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        caption.layout(0,0,caption.getMeasuredWidth(),caption.getMeasuredHeight());
+        ViewGroup avatar = (ViewGroup) caption.getChildAt(0), lines = (ViewGroup) caption.getChildAt(1);
+        TextView title = (TextView) lines.getChildAt(0), byline = (TextView) lines.getChildAt(1);
+        int lead = lines.getLeft();
+        if (avatar.getLeft() != 0 || avatar.getWidth() != host.dp(40) || lead != host.dp(40) + host.dp(8)
+                || title.getLeft() != byline.getLeft() || lead + title.getRight() > caption.getWidth() - host.dp(8)
+                || title.getLineCount() != 1 || byline.getLineCount() != 1 || byline.getTop() <= title.getTop()) {
+            throw new AssertionError("Music caption does not fit at " + dp + " dp");
+        }
+        ImageView image = avatar.findViewById(R.id.promo_album_artist);
+        if ((image.getDrawable() != null) != portrait) throw new AssertionError("Artist identity mismatch: " + item.subtitle);
+        if (!portrait && !"НИ".contentEquals(((TextView) avatar.getChildAt(0)).getText())) throw new AssertionError("Missing initials");
+    }
+
+    private static boolean playbackMatches(MainActivity host, boolean playing) {
+        ImageView button = host.findViewById(R.id.promo_station_play);
+        return button != null && button.isShown() && button.isSelected() == playing && host.chromeMusicPlaying() == playing
+                && button.getContentDescription().toString().startsWith(playing ? "Пауза" : "Слушать");
+    }
+
+    private static ImageView stationControl(Instrumentation runner, MainActivity host) {
+        for (int n = 0; n < 30; n++) {
+            ImageView button = onUi(runner, () -> host.findViewById(R.id.promo_station_play));
+            if (button != null && onUi(runner,button::isShown)) return button;
+            advance(runner, host);
+        }
+        throw new AssertionError("No playable station in the home mix");
+    }
+
+    private static void advance(Instrumentation runner, MainActivity host) {
+        View pager = onUi(runner, () -> host.findViewById(R.id.promo_pager));
+        String previous = onUi(runner, () -> selectedTitle(host));
+        onUi(runner, () -> pager.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+        await(() -> onUi(runner, () -> !previous.equals(selectedTitle(host))), "Mix did not advance");
+    }
+
+    private static String selectedTitle(MainActivity host) { return String.valueOf(host.findViewById(R.id.promo_center_art).getContentDescription()); }
+
+    private static <T> T onUi(Instrumentation runner, Supplier<T> supplier) {
+        AtomicReference<T> value = new AtomicReference<>();
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        runner.runOnMainSync(() -> {try { value.set(supplier.get()); } catch (Throwable failure) { error.set(failure); }});
+        if (error.get()!=null) throw new AssertionError(error.get());
+        return value.get();
+    }
+
+    private static void await(Supplier<Boolean> state, String error) {
+        long deadline = SystemClock.uptimeMillis() + 18000;
+        while (SystemClock.uptimeMillis()<deadline) {
+            if (state.get()) return;
+            SystemClock.sleep(50);
+        }
+        throw new AssertionError(error);
+    }
+    private HomeMixChecks() {}
+}

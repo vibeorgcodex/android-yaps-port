@@ -259,9 +259,10 @@ final class CollectionView extends LinearLayout {
                     }
                 }
             } else if (!music) {
-                double fraction = item.duration > 0 ? (double) item.position / item.duration : 0;
+                double fraction = section == Section.BOOKS ? host.bookFraction(item)
+                        : section == Section.CINEMA ? host.movieFraction(item) : 0;
                 if (fraction == 0 && host.referenceState()) fraction = IosReferenceData.progress(item, selectedShelf);
-                if (fraction > 0 && fraction < 1) addProgress(cardView, fraction);
+                ui.addProgress(cardView, fraction);
             }
             if (!editing) {
                 IosShelfUi.pressScale(cardView, .97f);
@@ -280,19 +281,6 @@ final class CollectionView extends LinearLayout {
         strip.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
         block.addView(strip, new LayoutParams(-1, -2));
         rememberRail(strip, section);
-    }
-
-    private void addProgress(LinearLayout cardView, double fraction) {
-        FrameLayout progress = new FrameLayout(host);
-        progress.setBackground(ui.capsule(0x26ffffff, 4));
-        View played = new View(host);
-        played.setBackground(ui.capsule(0xffd88dfc, 4));
-        progress.addView(played, new FrameLayout.LayoutParams(ui.dp((float) (40 * fraction)), -1));
-        LayoutParams progressBox = new LayoutParams(ui.dp(40), ui.dp(3));
-        progressBox.gravity = Gravity.CENTER_HORIZONTAL;
-        progressBox.topMargin = ui.dp(4);
-        progress.setContentDescription("Прогресс " + Math.round(100 * fraction) + "%");
-        cardView.addView(progress, progressBox);
     }
 
     private void drawTracks(LinearLayout block, List<Catalog.Item> tracks) {
@@ -705,8 +693,9 @@ final class CollectionView extends LinearLayout {
         Map<String, Catalog.Item> mixed = new LinkedHashMap<>();
         if (shelf == 0) {
             for (Catalog.Item item : recent) {
-                if (item.position > 0 && (Section.forItem(item) == Section.CINEMA
-                        || Section.forItem(item) == Section.BOOKS)) mixed.put(item.key(), item);
+                if (Section.forItem(item) == Section.CINEMA || Section.forItem(item) == Section.BOOKS) {
+                    mixed.putIfAbsent(item.key(), item);
+                }
             }
         }
         for (Catalog.Item item : items) mixed.putIfAbsent(item.key(), item);

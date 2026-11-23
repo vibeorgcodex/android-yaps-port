@@ -1,0 +1,18 @@
+{
+  "recording": "reading-shark.m4a",
+  "seconds": 179.965986,
+  "model": "sherpa-onnx-nemo-ctc-giga-am-v2-russian-2025-04-19",
+  "final_window_start_seconds": 154,
+  "recognized": "дым разошелся над водою со всех сторон послышался сначала тихий ропот потом ропот этот стал сильнее и наконец со всех сторон раздался громкий радостный крик старый артиллерист открыл лицо поднялся и посмотрел на море по волнам колыхалось желтое брюхо мертвой акулы в несколько минут лодка подплыла к мальчикам и привезла их на корабль",
+  "end_of_source": "в несколько минут лодка подплыла к мальчикам и привезла их на корабль",
+  "matched_final_sentence_tokens": 12,
+  "final_sentence_tokens": 12,
+  "sha256": "568b8fb5bd0ee749a0118ad2294632c1bcbc29d9b9c3a05635af8d98af10ffd9",
+  "source": "https://github.com/tolstoydigital/TEI/blob/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/azbuka/v21_185_187_Akula.xml",
+  "source_xml_sha256": "96218bc4a8d6d346483d7e28885b928288679a73597388ea01d92514de1d0467",
+  "book_text_sha256": "41588e908ff81f30886cee44067db2e5709258aa01ea6ef56f2e5bcde9bf99e1",
+  "paragraphs_read": 17,
+  "word_count": 381,
+  "narration": "Piper ru_RU-irina-medium",
+  "final_sentence_matches_in_order": true
+}

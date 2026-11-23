@@ -3,54 +3,14 @@
   "selection": "Редакционная подборка семейного кино. Порядок не обозначает позицию в рейтинге.",
   "movies": [
     {
-      "id": "kp-42664",
+      "id": "kp-775276",
       "type": "movie",
-      "title": "Иван Васильевич меняет профессию",
-      "subtitle": "1973",
-      "description": "Машина времени инженера Тимофеева меняет местами управдома Буншу и царя Ивана Грозного.",
-      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_42664.jpg",
-      "url": "https://www.kinopoisk.ru/film/42664/",
-      "duration": 5280
-    },
-    {
-      "id": "kp-42782",
-      "type": "movie",
-      "title": "Операция «Ы» и другие приключения Шурика",
-      "subtitle": "1965",
-      "description": "Три истории о студенте Шурике, его необычной подработке, экзамене и ночном дежурстве на складе.",
-      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_42782.jpg",
-      "url": "https://www.kinopoisk.ru/film/42782/",
-      "duration": 5700
-    },
-    {
-      "id": "kp-46225",
-      "type": "movie",
-      "title": "Бриллиантовая рука",
-      "subtitle": "1968",
-      "description": "Во время круиза Семён Горбунков получает гипс с контрабандой. Дома за ним уже охотятся преступники.",
-      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_46225.jpg",
-      "url": "https://www.kinopoisk.ru/film/46225/",
-      "duration": 5640
-    },
-    {
-      "id": "kp-77331",
-      "type": "movie",
-      "title": "Ирония судьбы, или С лёгким паром!",
-      "subtitle": "1975",
-      "description": "31 декабря Женя Лукашин по ошибке попадает в Ленинград. В квартире с таким же адресом его ждёт встреча с Надей.",
-      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_77331.jpg",
-      "url": "https://www.kinopoisk.ru/film/77331/",
-      "duration": 11100
-    },
-    {
-      "id": "kp-279102",
-      "type": "movie",
-      "title": "ВАЛЛ·И",
-      "subtitle": "2008",
-      "description": "Робот-уборщик на опустевшей Земле встречает исследовательницу ЕВУ и отправляется за ней к звёздам.",
-      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_279102.jpg",
-      "url": "https://www.kinopoisk.ru/film/279102/",
-      "duration": 5880
+      "title": "Зверополис",
+      "subtitle": "2016",
+      "description": "Офицер Джуди Хопс и лис Ник Уайлд распутывают дело о таинственных исчезновениях в городе зверей.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_775276.jpg",
+      "url": "https://www.kinopoisk.ru/film/775276/",
+      "duration": 6480
     },
     {
       "id": "kp-679486",
@@ -73,6 +33,36 @@
       "duration": 6180
     },
     {
+      "id": "kp-42664",
+      "type": "movie",
+      "title": "Иван Васильевич меняет профессию",
+      "subtitle": "1973",
+      "description": "Машина времени инженера Тимофеева меняет местами управдома Буншу и царя Ивана Грозного.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_42664.jpg",
+      "url": "https://www.kinopoisk.ru/film/42664/",
+      "duration": 5280
+    },
+    {
+      "id": "kp-279102",
+      "type": "movie",
+      "title": "ВАЛЛ·И",
+      "subtitle": "2008",
+      "description": "Робот-уборщик на опустевшей Земле встречает исследовательницу ЕВУ и отправляется за ней к звёздам.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_279102.jpg",
+      "url": "https://www.kinopoisk.ru/film/279102/",
+      "duration": 5880
+    },
+    {
+      "id": "kp-42782",
+      "type": "movie",
+      "title": "Операция «Ы» и другие приключения Шурика",
+      "subtitle": "1965",
+      "description": "Три истории о студенте Шурике, его необычной подработке, экзамене и ночном дежурстве на складе.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_42782.jpg",
+      "url": "https://www.kinopoisk.ru/film/42782/",
+      "duration": 5700
+    },
+    {
       "id": "kp-645118",
       "type": "movie",
       "title": "Головоломка",
@@ -81,6 +71,16 @@
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_645118.jpg",
       "url": "https://www.kinopoisk.ru/film/645118/",
       "duration": 5700
+    },
+    {
+      "id": "kp-46225",
+      "type": "movie",
+      "title": "Бриллиантовая рука",
+      "subtitle": "1968",
+      "description": "Во время круиза Семён Горбунков получает гипс с контрабандой. Дома за ним уже охотятся преступники.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_46225.jpg",
+      "url": "https://www.kinopoisk.ru/film/46225/",
+      "duration": 5640
     },
     {
       "id": "kp-89514",
@@ -93,14 +93,14 @@
       "duration": 6660
     },
     {
-      "id": "kp-775276",
+      "id": "kp-77331",
       "type": "movie",
-      "title": "Зверополис",
-      "subtitle": "2016",
-      "description": "Офицер Джуди Хопс и лис Ник Уайлд распутывают дело о таинственных исчезновениях в городе зверей.",
-      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_775276.jpg",
-      "url": "https://www.kinopoisk.ru/film/775276/",
-      "duration": 6480
+      "title": "Ирония судьбы, или С лёгким паром!",
+      "subtitle": "1975",
+      "description": "31 декабря Женя Лукашин по ошибке попадает в Ленинград. В квартире с таким же адресом его ждёт встреча с Надей.",
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_77331.jpg",
+      "url": "https://www.kinopoisk.ru/film/77331/",
+      "duration": 11100
     }
   ],
   "books": [
@@ -192,5 +192,254 @@
         "https://github.com/IlyaGusev/PoetryCorpus/blob/7a5f70e6a46b4717f7c903671f9a6a917aee6162/datasets/corpus/all.xml#L60919-L61199"
       ]
     }
-  ]
+  ],
+  "editions": [
+    {
+      "id": "kp-2360",
+      "type": "movie",
+      "title": "Король Лев",
+      "subtitle": "1994",
+      "altTitle": "The Lion King",
+      "duration": 5280,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_2360.jpg",
+      "url": "https://www.kinopoisk.ru/film/2360/"
+    },
+    {
+      "id": "kp-540",
+      "type": "movie",
+      "title": "Красавица и чудовище",
+      "subtitle": "1991",
+      "altTitle": "Beauty and the Beast",
+      "duration": 5040,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_540.jpg",
+      "url": "https://www.kinopoisk.ru/film/540/"
+    },
+    {
+      "id": "kp-280172",
+      "type": "movie",
+      "title": "Как приручить дракона",
+      "subtitle": "2010",
+      "altTitle": "How to Train Your Dragon",
+      "duration": 5880,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_280172.jpg",
+      "url": "https://www.kinopoisk.ru/film/280172/"
+    },
+    {
+      "id": "kp-4374",
+      "type": "movie",
+      "title": "Пираты Карибского моря: Проклятие Черной жемчужины",
+      "subtitle": "2003",
+      "altTitle": "Pirates of the Caribbean: The Curse of the Black Pearl",
+      "duration": 8580,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_4374.jpg",
+      "url": "https://www.kinopoisk.ru/film/4374/"
+    },
+    {
+      "id": "kp-476",
+      "type": "movie",
+      "title": "Назад в будущее",
+      "subtitle": "1985",
+      "altTitle": "Back to the Future",
+      "duration": 6960,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_476.jpg",
+      "url": "https://www.kinopoisk.ru/film/476/"
+    },
+    {
+      "id": "kp-5502",
+      "type": "movie",
+      "title": "Назад в будущее 2",
+      "subtitle": "1989",
+      "altTitle": "Back to the Future Part II",
+      "duration": 6480,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_5502.jpg",
+      "url": "https://www.kinopoisk.ru/film/5502/"
+    },
+    {
+      "id": "kp-328",
+      "type": "movie",
+      "title": "Властелин колец: Братство кольца",
+      "subtitle": "2001",
+      "altTitle": "The Lord of the Rings: The Fellowship of the Ring",
+      "duration": 10680,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_328.jpg",
+      "url": "https://www.kinopoisk.ru/film/328/"
+    },
+    {
+      "id": "kp-3498",
+      "type": "movie",
+      "title": "Властелин колец: Возвращение Короля",
+      "subtitle": "2003",
+      "altTitle": "The Lord of the Rings: The Return of the King",
+      "duration": 12060,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_3498.jpg",
+      "url": "https://www.kinopoisk.ru/film/3498/"
+    },
+    {
+      "id": "kp-4541",
+      "type": "movie",
+      "title": "Шоу Трумана",
+      "subtitle": "1998",
+      "altTitle": "The Truman Show",
+      "duration": 6180,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_4541.jpg",
+      "url": "https://www.kinopoisk.ru/film/4541/"
+    },
+    {
+      "id": "kp-497",
+      "type": "movie",
+      "title": "Римские каникулы",
+      "subtitle": "1953",
+      "altTitle": "Roman Holiday",
+      "duration": 7080,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_497.jpg",
+      "url": "https://www.kinopoisk.ru/film/497/"
+    },
+    {
+      "id": "kp-356",
+      "type": "movie",
+      "title": "В джазе только девушки",
+      "subtitle": "1959",
+      "altTitle": "Some Like It Hot",
+      "duration": 7140,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_356.jpg",
+      "url": "https://www.kinopoisk.ru/film/356/"
+    },
+    {
+      "id": "kp-627",
+      "type": "movie",
+      "title": "Изгой",
+      "subtitle": "2000",
+      "altTitle": "Cast Away",
+      "duration": 8580,
+      "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_627.jpg",
+      "url": "https://www.kinopoisk.ru/film/627/"
+    },
+    {
+      "id": "graeber-truth",
+      "type": "book",
+      "title": "Главная тайная истина мира",
+      "subtitle": "Дэвид Гребер",
+      "description": "Сборник эссе о воображении, человеческом сотрудничестве и возможности менять общество.",
+      "image": "asset:mockBookGraeberTruth"
+    }
+  ],
+  "shelves": [
+    {
+      "tab": 2,
+      "title": "На большом экране",
+      "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13/PlusProtoApp/Assets.xcassets",
+      "items": [
+        "movie:local-shelf-project",
+        "movie:kp-4540126",
+        "movie:kp-5283168"
+      ],
+      "featured": false
+    },
+    {
+      "tab": 2,
+      "title": "Для семейного просмотра",
+      "source": "https://github.com/vvyadrincev/kp_simple_recommendation_system/blob/9606649577f13f27a1c184e95c6562973b3dbf0c/kp_data/sample/movies.csv",
+      "items": [
+        "movie:kp-2360",
+        "movie:kp-540",
+        "movie:kp-280172",
+        "movie:kp-4374"
+      ],
+      "featured": false
+    },
+    {
+      "tab": 2,
+      "title": "Путешествия во времени и пространстве",
+      "source": "https://github.com/vvyadrincev/kp_simple_recommendation_system/blob/9606649577f13f27a1c184e95c6562973b3dbf0c/kp_data/sample/movies.csv",
+      "items": [
+        "movie:kp-476",
+        "movie:kp-5502",
+        "movie:kp-258687",
+        "movie:kp-328",
+        "movie:kp-3498"
+      ],
+      "featured": false
+    },
+    {
+      "tab": 2,
+      "title": "Кино на выходные",
+      "source": "https://github.com/vvyadrincev/kp_simple_recommendation_system/blob/9606649577f13f27a1c184e95c6562973b3dbf0c/kp_data/sample/movies.csv",
+      "items": [
+        "movie:kp-4541",
+        "movie:kp-497",
+        "movie:kp-356",
+        "movie:kp-627"
+      ],
+      "featured": false
+    },
+    {
+      "tab": 3,
+      "title": "Что почитать",
+      "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13",
+      "items": [
+        "book:gb-5UhmEQAAQBAJ",
+        "book:gb-JY5EDwAAQBAJ",
+        "book:local-shelf-dragons",
+        "book:gb-6rbPEQAAQBAJ",
+        "book:zamirovskaya-things",
+        "book:gb-wuiaEAAAQBAJ",
+        "book:gb-E_xrEAAAQBAJ",
+        "book:local-shelf-ninth",
+        "book:gb-mAWwDQAAQBAJ",
+        "book:gb-AMoTDgAAQBAJ"
+      ],
+      "featured": true
+    },
+    {
+      "tab": 3,
+      "title": "Фантастика и фэнтези",
+      "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13",
+      "items": [
+        "book:local-shelf-atomic",
+        "book:local-shelf-ninth",
+        "book:local-shelf-dragons"
+      ],
+      "featured": false
+    },
+    {
+      "tab": 3,
+      "title": "Взгляд на общество",
+      "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13",
+      "items": [
+        "book:gb-mAWwDQAAQBAJ",
+        "book:bullshit-jobs",
+        "book:graeber-truth"
+      ],
+      "featured": false
+    },
+    {
+      "tab": 3,
+      "title": "Мировая классика",
+      "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13",
+      "items": [
+        "book:gb-6rbPEQAAQBAJ",
+        "book:gb-JY5EDwAAQBAJ",
+        "book:gb-E_xrEAAAQBAJ",
+        "book:gb-AMoTDgAAQBAJ",
+        "book:gb-5UhmEQAAQBAJ",
+        "book:gb-wuiaEAAAQBAJ"
+      ],
+      "featured": false
+    },
+    {
+      "tab": 3,
+      "title": "Современная проза",
+      "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13",
+      "items": [
+        "book:zamirovskaya-things",
+        "book:fedorova-35-july"
+      ],
+      "featured": false
+    }
+  ],
+  "shelfSelection": "Офлайн-витрина для знакомства. Подборки собраны из изданий, фильмов и обложек прототипа и открытого каталога 23.11.2026. Порядок не обозначает место на главной внешнего сервиса.",
+  "bookArticles": {
+    "Анна_Каренина_(Толстой)": "book:gb-5UhmEQAAQBAJ",
+    "Мастер_и_Маргарита_(Булгаков)": "book:gb-wuiaEAAAQBAJ"
+  }
 }

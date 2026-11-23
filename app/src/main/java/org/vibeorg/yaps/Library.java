@@ -43,6 +43,9 @@ final class Library {
     private static final String HAS_KINO_IMPORT = "kinopoisk.hasImports";
     private static final String KINO_IMPORTED = "kinopoisk.imported";
     private static final String KINO_RATING = "kinopoisk.rating.";
+    private static final String STARTED_BOOKS = "collection.startedBooks";
+    private static final String STARTED_FILMS = "collection.startedFilms";
+    private static final String FINISHED_BOOKS = "collection.finishedBooks";
     private static final String DOWNLOADED = "downloaded";
     private static final String BUNDLED_MEDIA = "asset:///media/";
     static final Object DOWNLOAD_LOCK = new Object();
@@ -75,6 +78,9 @@ final class Library {
             if (!state.contains(RECENT)) {
                 store(RECENT, initialLibrary ? initial(catalog.initialRecents(), true) : new ArrayList<>());
             }
+            for (String history : new String[]{STARTED_BOOKS, STARTED_FILMS}) {
+                if (!state.contains(history)) store(history, serviceEntries(history));
+            }
             if (!state.contains(SAVED)) {
                 store(SAVED, initialLibrary ? initial(catalog.initialCollection(), false) : new ArrayList<>());
             }
@@ -84,6 +90,51 @@ final class Library {
     List<Catalog.Item> recent() {
         synchronized (state) {
             return items(load(RECENT), RECENT_LIMIT);
+        }
+    }
+
+    private static String serviceHistory(Catalog.Item item) {
+        switch (item.type) {
+            case "book": case "audiobook": return STARTED_BOOKS;
+            case "movie": case "series": case "episode": return STARTED_FILMS;
+            default: return null;
+        }
+    }
+
+    // Inherit the old mixed recent history. A long run of music must not evict a book from «Читаю».
+    private List<Entry> serviceEntries(String history) {
+        if (state.contains(history)) return load(history);
+        List<Entry> entries = load(RECENT);
+        entries.removeIf(entry -> !history.equals(serviceHistory(entry.item)));
+        return entries;
+    }
+
+    List<Catalog.Item> startedItems(boolean books) {
+        synchronized (state) {
+            return items(serviceEntries(books ? STARTED_BOOKS : STARTED_FILMS), Integer.MAX_VALUE);
+        }
+    }
+
+    List<Catalog.Item> finishedBooks(boolean includeSeeds) {
+        synchronized (state) {
+            if (state.contains(FINISHED_BOOKS)) return items(load(FINISHED_BOOKS), Integer.MAX_VALUE);
+            List<Catalog.Item> result = new ArrayList<>();
+            if (includeSeeds) {
+                for (String id : new String[]{"gb-E_xrEAAAQBAJ", "gb-JY5EDwAAQBAJ", "gb-6rbPEQAAQBAJ"}) {
+                    for (Catalog.Item item : catalog.local()) if (id.equals(item.id)) result.add(item);
+                }
+            }
+            return result;
+        }
+    }
+
+    void setBookFinished(Catalog.Item item, boolean finished, boolean includeSeeds) {
+        synchronized (state) {
+            List<Entry> entries = initial(finishedBooks(includeSeeds), false);
+            String key = itemKey(item);
+            entries.removeIf(entry -> entry.key.equals(key));
+            if (finished) entries.add(0, new Entry(key, persistentItem(item)));
+            store(FINISHED_BOOKS, entries);
         }
     }
 
@@ -116,7 +167,13 @@ final class Library {
 
     void seedRecents(List<Catalog.Item> items) {
         synchronized (state) {
-            store(RECENT, initial(items, true));
+            List<Entry> recent = initial(items, true);
+            store(RECENT, recent);
+            for (String history : new String[]{STARTED_BOOKS, STARTED_FILMS}) {
+                List<Entry> service = new ArrayList<>();
+                for (Entry entry : recent) if (history.equals(serviceHistory(entry.item))) service.add(entry);
+                store(history, service);
+            }
         }
     }
 
@@ -214,6 +271,13 @@ final class Library {
         synchronized (state) {
             List<Entry> entries = load(RECENT);
             String key = recentKey(item, container);
+            String service = serviceHistory(item);
+            if (service != null) {
+                List<Entry> started = serviceEntries(service);
+                started.removeIf(entry -> itemKey(entry.item).equals(itemKey(item)));
+                started.add(0, new Entry(itemKey(item), persistentItem(item)));
+                store(service, started);
+            }
             entries.removeIf(entry -> entry.key.equals(key));
             entries.add(0, new Entry(key, persistentItem(item)));
             if (entries.size() > RECENT_LIMIT) {
@@ -225,7 +289,8 @@ final class Library {
 
     void clearRecent() {
         synchronized (state) {
-            state.edit().putString(RECENT, "[]").putString(HEARD, "[]").apply();
+            state.edit().putString(RECENT, "[]").putString(HEARD, "[]")
+                    .putString(STARTED_BOOKS, "[]").putString(STARTED_FILMS, "[]").apply();
         }
     }
 
@@ -263,7 +328,8 @@ final class Library {
     }
 
     boolean canDownload(Catalog.Item item) {
-        if (OpenMedia.bundledVideoPreview(item)) return true;
+        if (OpenMedia.bundledVideoPreview(item) || OpenMedia.hasBook(item)) return true;
+        if ("book".equals(item.type)) return !item.text.isEmpty() || !item.description.isEmpty();
         return (item.media.startsWith(BUNDLED_MEDIA) && MEDIA_FILE.matcher(item.media.substring(BUNDLED_MEDIA.length())).matches())
             || previewUri(item.media) != null;
     }
@@ -276,6 +342,7 @@ final class Library {
     }
 
     Catalog.Item playable(Catalog.Item item) {
+        if ("book".equals(item.type)) return item;
         synchronized (state) {
             String key = itemKey(item);
             File file = downloadedFile(key);
@@ -290,6 +357,17 @@ final class Library {
                 local = local.buildUpon().fragment(OpenMedia.PREVIEW_FRAGMENT).build();
             }
             return item.withMedia(local.toString());
+        }
+    }
+
+    String downloadedBookText(Catalog.Item item) {
+        if (!"book".equals(item.type)) return "";
+        synchronized (state) {
+            if (!isDownloaded(item)) return "";
+            try {
+                return new String(Files.readAllBytes(downloadedFile(itemKey(item)).toPath()),
+                        java.nio.charset.StandardCharsets.UTF_8);
+            } catch (IOException missing) { return ""; }
         }
     }
 
@@ -323,9 +401,17 @@ final class Library {
             String key = itemKey(item);
             File destination = downloadedFile(key);
             try {
-                String source = OpenMedia.bundledVideoPreview(item) ? OpenMedia.videoSource(item) : item.media;
-                if (!source.startsWith(BUNDLED_MEDIA)) source = catalog.preview(item);
-                copyMedia(source, temporary, available);
+                if ("book".equals(item.type)) {
+                    String text = OpenMedia.bookText(context, item);
+                    if (text.isEmpty()) text = item.text.isEmpty() ? item.description : item.text;
+                    byte[] bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    if (bytes.length == 0 || bytes.length > available) throw new IOException("Текст недоступен");
+                    Files.write(temporary.toPath(), bytes);
+                } else {
+                    String source = OpenMedia.bundledVideoPreview(item) ? OpenMedia.videoSource(item) : item.media;
+                    if (!source.startsWith(BUNDLED_MEDIA)) source = catalog.preview(item);
+                    copyMedia(source, temporary, available);
+                }
                 synchronized (state) {
                     Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE,
                         StandardCopyOption.REPLACE_EXISTING);
@@ -361,13 +447,19 @@ final class Library {
     }
 
     private void copyMedia(String source, File temporary, long available) throws IOException {
-        if (source.startsWith(BUNDLED_MEDIA)) {
-            try (InputStream input = context.getAssets().open(source.substring("asset:///".length()))) {
-                copy(input, temporary, available, -1);
+        try (OutputStream output = new BufferedOutputStream(new FileOutputStream(temporary))) {
+            if (source.startsWith(BUNDLED_MEDIA)) {
+                try (InputStream input = context.getAssets().open(source.substring("asset:///".length()))) {
+                    copy(input, output, available, -1);
+                }
+            } else {
+                copyRemotePreview(source, output, available, 8_000, 12_000);
             }
-            return;
         }
+    }
 
+    static void copyRemotePreview(String source, OutputStream output, long available,
+                                  int connectTimeout, int readTimeout) throws IOException {
         URI uri = previewUri(source);
         for (int attempt = 0; attempt < 4; attempt++) {
             if (uri == null) {
@@ -377,8 +469,8 @@ final class Library {
             try {
                 connection.setInstanceFollowRedirects(false);
                 connection.setUseCaches(false);
-                connection.setConnectTimeout(8_000);
-                connection.setReadTimeout(12_000);
+                connection.setConnectTimeout(connectTimeout);
+                connection.setReadTimeout(readTimeout);
                 int status = connection.getResponseCode();
                 String location = connection.getHeaderField("Location");
                 if (status >= 300 && status < 400 && location != null) {
@@ -401,7 +493,7 @@ final class Library {
                     throw new IOException("Недостаточно места для этого файла");
                 }
                 try (InputStream input = connection.getInputStream()) {
-                    copy(input, temporary, available, expected);
+                    copy(input, output, available, expected);
                 }
                 return;
             } finally {
@@ -439,11 +531,10 @@ final class Library {
             || contentType.equals("application/octet-stream");
     }
 
-    private static void copy(InputStream source, File temporary, long available, long expected) throws IOException {
+    private static void copy(InputStream source, OutputStream output, long available, long expected) throws IOException {
         long written = 0;
         long deadline = android.os.SystemClock.elapsedRealtime() + 90_000;
-        try (BufferedInputStream input = new BufferedInputStream(source);
-             OutputStream output = new BufferedOutputStream(new FileOutputStream(temporary))) {
+        try (BufferedInputStream input = new BufferedInputStream(source)) {
             byte[] buffer = new byte[16 * 1024];
             int count;
             while ((count = input.read(buffer)) >= 0) {
@@ -451,7 +542,7 @@ final class Library {
                 if (written > available) {
                     throw new IOException("Недостаточно места для этого файла");
                 }
-                if (android.os.SystemClock.elapsedRealtime() > deadline) {
+                if (Thread.currentThread().isInterrupted() || android.os.SystemClock.elapsedRealtime() > deadline) {
                     throw new IOException("Истекло время загрузки");
                 }
                 output.write(buffer, 0, count);

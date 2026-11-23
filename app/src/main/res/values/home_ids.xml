@@ -8,6 +8,7 @@
     <item name="recent_row" type="id" />
     <item name="recent_first_art" type="id" />
     <item name="promo_pager" type="id" />
+    <item name="promo_station_play" type="id" />
     <item name="promo_center_art" type="id" />
     <item name="promo_reference_cream_soda" type="id" />
 </resources>

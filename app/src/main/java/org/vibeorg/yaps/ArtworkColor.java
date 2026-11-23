@@ -22,14 +22,20 @@ final class ArtworkColor {
         if (bitmap == null || bitmap.isRecycled() || bitmap.getConfig() == Bitmap.Config.HARDWARE) return fallback;
         Integer known = CACHE.get(bitmap);
         if (known != null) return known == 0 ? fallback : known;
-        final int bins = 24;
-        float[] weight = new float[bins], red = new float[bins], green = new float[bins], blue = new float[bins];
-        float[] hsv = new float[3];
-        int neutral = 0, neutralCount = 0;
         Bitmap thumbnail = Bitmap.createScaledBitmap(bitmap, 20, 20, false);
         int[] samples = new int[400];
         thumbnail.getPixels(samples, 0, 20, 0, 0, 20, 20);
         if (thumbnail != bitmap) thumbnail.recycle();
+        int result = swatch(samples, 0);
+        CACHE.put(bitmap, result);
+        return result == 0 ? fallback : result;
+    }
+
+    static int swatch(int[] samples, int fallback) {
+        final int bins = 24;
+        float[] weight = new float[bins], red = new float[bins], green = new float[bins], blue = new float[bins];
+        float[] hsv = new float[3];
+        int neutral = 0, neutralCount = 0;
         for (int pixel : samples) {
             if (Color.alpha(pixel) < 160) continue;
             Color.colorToHSV(pixel, hsv);
@@ -60,7 +66,6 @@ final class ArtworkColor {
             int level = Math.max(48, Math.min(105, neutral / neutralCount));
             swatch = Color.rgb(level, level, level);
         }
-        CACHE.put(bitmap, swatch);
         return swatch == 0 ? fallback : swatch;
     }
 

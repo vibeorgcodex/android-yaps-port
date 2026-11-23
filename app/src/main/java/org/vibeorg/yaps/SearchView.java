@@ -530,7 +530,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
         }
         historyExpanded = false;
         if (host.referenceState()) {
-            addDiscovery(2, "Что смотреть на выходных", "", IosReferenceData.weekend(true));
+            addDiscovery(2, "Что смотреть на выходных", IosReferenceData.weekend(true));
             for (int domain : new int[]{1, 3}) {
                 List<Catalog.Item> items = new ArrayList<>();
                 if (domain == 1) items.add(IosReferenceData.aquarium());
@@ -538,12 +538,12 @@ final class SearchView extends FrameLayout implements TextWatcher {
                     if ((domain == 1 ? "artist" : "book").equals(item.type)) items.add(item);
                     if (items.size() >= SearchRecents.PREVIEW_LIMIT) break;
                 }
-                addDiscovery(domain, domain == 1 ? "Музыка для вас" : "Вам может понравиться", "", items);
+                addDiscovery(domain, domain == 1 ? "Музыка для вас" : "Вам может понравиться", items);
             }
         } else {
             for (int domain : new int[]{2, 1, 3}) {
                 Catalog.Shelf shelf = host.discoveryShelf(domain);
-                addDiscovery(domain, shelf.title, shelf.source, shelf.items);
+                addDiscovery(domain, shelf.title, shelf.items);
             }
         }
     }
@@ -571,15 +571,10 @@ final class SearchView extends FrameLayout implements TextWatcher {
         });
     }
 
-    private void addDiscovery(int domain, String title, String source, List<Catalog.Item> items) {
+    private void addDiscovery(int domain, String title, List<Catalog.Item> items) {
         if (items.isEmpty()) return;
         content.setGravity(Gravity.TOP);
-        ui.heading(content, title, null, domain == 2 ? 8 : 24, source.isEmpty() ? 12 : 4, 24);
-        if (!source.isEmpty()) {
-            TextView attribution = ui.text(source, 13, IosShelfUi.SUBTITLE, false);
-            attribution.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(12));
-            content.addView(attribution, new LinearLayout.LayoutParams(-1, -2));
-        }
+        ui.heading(content, title, () -> new CatalogShelves(host).open(title, items, domain), domain == 2 ? 8 : 24, 12, 24);
         HorizontalScrollView strip = discoveryRail(items);
         strip.setTag(domain);
         content.addView(strip, new LinearLayout.LayoutParams(-1, -2));

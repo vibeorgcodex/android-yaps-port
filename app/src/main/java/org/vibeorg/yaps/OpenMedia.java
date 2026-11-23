@@ -77,9 +77,16 @@ final class OpenMedia {
     }
 
     static String bookText(Context context, Catalog.Item book) {
-        if (!hasBook(book)) return "";
+        return hasBook(book) ? readBookAsset(context, book.id) : "";
+    }
+
+    static String bookExcerpt(Context context, Catalog.Item book) {
+        return "gb-5UhmEQAAQBAJ".equals(book.id) ? readBookAsset(context, "excerpt-anna-karenina") : "";
+    }
+
+    private static String readBookAsset(Context context, String file) {
         try (BufferedReader input = new BufferedReader(new InputStreamReader(
-                context.getAssets().open("media/open/books/" + book.id + ".txt"), StandardCharsets.UTF_8))) {
+                context.getAssets().open("media/open/books/" + file + ".txt"), StandardCharsets.UTF_8))) {
             StringBuilder text = new StringBuilder();
             String line;
             while ((line = input.readLine()) != null) {

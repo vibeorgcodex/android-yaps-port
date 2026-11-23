@@ -11,8 +11,8 @@ android {
         applicationId 'org.vibeorg.yaps'
         minSdk 26
         targetSdk 36
-        versionCode 9
-        versionName '1.4.1'
+        versionCode 10
+        versionName '1.5'
         testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
     }
 
@@ -31,4 +31,8 @@ android {
             signingConfig signingConfigs.debug
         }
     }
+}
+
+dependencies {
+    implementation files('libs/jsoup-1.18.3.jar')
 }

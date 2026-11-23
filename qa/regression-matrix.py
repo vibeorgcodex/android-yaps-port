@@ -14,7 +14,8 @@ from pathlib import Path
 from android_smoke import Device, PACKAGE, PROFILES, measure
 
 RUNNER = PACKAGE + '.test/' + PACKAGE + '.LibraryChecks'
-SCOPES = ('demo', 'details', 'components', 'design', 'material', 'music-feed', 'library', 'playback', 'import-ui', 'public-votes', 'load')
+UI15 = ('collection-pages', 'music-controls', 'services', 'mix-art', 'book-reading', 'overflow')
+SCOPES = UI15 + ('demo', 'details', 'components', 'design', 'material', 'music-feed', 'library', 'playback', 'import-ui', 'public-votes', 'load')
 
 
 def digest(path):
@@ -50,13 +51,23 @@ def run_scope(device, scope, output, dimensions):
             device.run('pull', frame[1], output.with_suffix('.png'), timeout=30)
         raise RuntimeError(f'{scope} failed, see {output.name}')
     row = {'transcript': output.name}
+    for key, remote in re.findall(r'(?m)^QA_SCREEN_([a-z0-9-]+)=(/[^\r\n]+/qa-[a-z0-9-]+\.png)$', transcript):
+        frame = output.with_name(f'{output.stem}-{key}.png')
+        device.run('pull', remote, frame, timeout=30)
+        row.setdefault('screenshots', []).append(frame.name)
+    if scope == 'music-controls':
+        saved = re.search(r'(?m)^QA_MINI_DRAG=(/[^\r\n]+/qa-mini-drag\.png)$', transcript)
+        if saved:
+            frame = output.with_name(output.stem + '-swipe.png')
+            device.run('pull', saved[1], frame, timeout=30)
+            row['swipe_frame'] = frame.name
     if scope == 'material':
         for phase, remote in re.findall(r'(?m)^QA_MATERIAL_(BEFORE|AFTER)=(/[^\r\n]+/qa-material-[a-z]+\.png)$', transcript):
             frame = output.with_name(f'{output.stem}-{phase.lower()}.png')
             device.run('pull', remote, frame, timeout=30)
             row[f'{phase.lower()}_frame'] = frame.name
     viewport = re.search(r'viewport_dp=(\d+)x(\d+)', transcript)
-    if scope in ('details', 'components', 'profile', 'design', 'material', 'music-feed',
+    if scope in UI15 + ('details', 'components', 'profile', 'design', 'material', 'music-feed',
                  'demo-enable', 'demo-return', 'import-ui', 'public-votes'):
         if not viewport:
             raise RuntimeError(f'{scope} measurement is missing')

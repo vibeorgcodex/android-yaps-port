@@ -1,7 +1,5 @@
 package org.vibeorg.yaps;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 final class WaveTracks {
     private static final String[][] TRACKS = {
             {"741235352", "Disorder", "Joy Division", "013c601da70bf83a0fea61bd9c526449"},
@@ -19,18 +17,17 @@ final class WaveTracks {
         return item != null && item.id.startsWith("my-vibe-t");
     }
 
-    static Catalog.Item neighbor(Catalog.Item item) {
-        int skip = -1;
-        if (contains(item)) {
-            for (int i = 0; i < TRACKS.length; i++) {
-                if (item.id.equals("my-vibe-t" + TRACKS[i][0])) {
-                    skip = i;
-                    break;
-                }
+    static Catalog.Item neighbor(Catalog.Item item, int direction) {
+        for (int i = 0; i < TRACKS.length; i++) {
+            if (item.id.equals("my-vibe-t" + TRACKS[i][0])) {
+                return trackAt(Math.floorMod(i + direction, TRACKS.length));
             }
         }
-        int index = ThreadLocalRandom.current().nextInt(TRACKS.length - (skip < 0 ? 0 : 1));
-        String[] picked = TRACKS[skip >= 0 && index >= skip ? index + 1 : index];
+        return trackAt(direction > 0 ? 0 : TRACKS.length - 1);
+    }
+
+    private static Catalog.Item trackAt(int index) {
+        String[] picked = TRACKS[index];
         String cover = "https://cdn-images.dzcdn.net/images/cover/" + picked[3] + "/1000x1000-000000-80-0-0.jpg";
         return new Catalog.Item("my-vibe-t" + picked[0], "track", picked[1], picked[2], "",
                 cover, "", "https://www.deezer.com/track/" + picked[0]);

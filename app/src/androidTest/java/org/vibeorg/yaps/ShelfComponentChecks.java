@@ -27,7 +27,7 @@ final class ShelfComponentChecks {
         }
         LinearLayout feed = new LinearLayout(host);
         feed.setOrientation(LinearLayout.VERTICAL);
-        shelves.media(feed, "Топ книг", books, 3, true, null);
+        shelves.media(feed, "Топ книг", books, 3, true);
         shelves.tracks(feed, "Популярная музыка", tracks);
         int exact = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY);
         feed.measure(exact, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -111,7 +111,7 @@ final class ShelfComponentChecks {
         return true;
     }
 
-    static boolean bookGlow(ServiceSwipeStrip strip, FrameLayout layers) {
+    static boolean promoGlow(ServiceSwipeStrip strip, FrameLayout layers) {
         if (strip == null || layers == null || layers.getChildCount() < 2) return false;
         long down = SystemClock.uptimeMillis();
         float center = strip.getWidth() * .5f, y = strip.getHeight() * .5f;

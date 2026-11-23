@@ -98,6 +98,12 @@ public final class Catalog {
                 for (int i = 0; i < poetry.length(); i++) open.put(poetry.getJSONObject(i));
                 discovery = new DiscoveryCatalog(context.getSharedPreferences("public_discovery_v1", Context.MODE_PRIVATE),
                         movies, open, itemIndex);
+                JSONArray editions = published.getJSONArray("editions");
+                for (int i = 0; i < editions.length(); i++) {
+                    Item edition = Item.fromJson(editions.getJSONObject(i));
+                    itemIndex.putIfAbsent(edition.key(), edition);
+                }
+                discovery.configureShelves(published.getJSONArray("shelves"), published.getJSONObject("bookArticles"), itemIndex);
             }
             local = Collections.unmodifiableList(new ArrayList<>(itemIndex.values()));
             collection = resolve(array(data, "collection"), itemIndex);
@@ -123,7 +129,7 @@ public final class Catalog {
 
     public static final class Item {
         public final String id, type, title, subtitle, description, image, media, url;
-        public final String altTitle, relatedId, source, text;
+        public final String altTitle, relatedId, source, text, artistId, artistImage;
         /** Runtime and starting position in seconds. Zero means unknown or unset. */
         public final int duration, position;
         public final double authority;
@@ -136,6 +142,13 @@ public final class Catalog {
         private Item(String id, String type, String title, String subtitle, String description,
                 String image, String media, String url, String altTitle, String relatedId, String source,
                 String text, int duration, int position, double authority) {
+            this(id, type, title, subtitle, description, image, media, url, altTitle, relatedId, source,
+                    text, duration, position, authority, "", "");
+        }
+
+        private Item(String id, String type, String title, String subtitle, String description,
+                String image, String media, String url, String altTitle, String relatedId, String source,
+                String text, int duration, int position, double authority, String artistId, String artistImage) {
             this.id = clean(id);
             this.type = clean(type);
             this.title = clean(title);
@@ -146,6 +159,8 @@ public final class Catalog {
             this.url = clean(url);
             this.altTitle = clean(altTitle);
             this.relatedId = clean(relatedId);
+            this.artistId = clean(artistId);
+            this.artistImage = https(clean(artistImage));
             this.source = clean(source);
             this.text = clean(text);
             this.duration = Math.max(0, duration);
@@ -159,7 +174,7 @@ public final class Catalog {
 
         public Item withMedia(String uri) {
             return new Item(id, type, title, subtitle, description, image, uri, url, altTitle,
-                    relatedId, source, text, duration, position, authority);
+                    relatedId, source, text, duration, position, authority, artistId, artistImage);
         }
 
         public JSONObject toJson() {
@@ -168,7 +183,8 @@ public final class Catalog {
                         .put("subtitle", subtitle).put("description", description).put("image", image)
                         .put("media", media).put("url", url).put("altTitle", altTitle).put("relatedId", relatedId)
                         .put("source", source).put("text", text).put("duration", duration)
-                        .put("position", position).put("authority", authority);
+                        .put("position", position).put("authority", authority)
+                        .put("artistId", artistId).put("artistImage", artistImage);
             } catch (JSONException impossible) {
                 throw new IllegalStateException(impossible);
             }
@@ -179,7 +195,8 @@ public final class Catalog {
                     data.optString("subtitle"), data.optString("description"), data.optString("image"),
                     data.optString("media"), data.optString("url"), data.optString("altTitle"),
                     data.optString("relatedId"), data.optString("source"), data.optString("text"),
-                    data.optInt("duration"), data.optInt("position"), data.optDouble("authority", 0));
+                    data.optInt("duration"), data.optInt("position"), data.optDouble("authority", 0),
+                    data.optString("artistId"), data.optString("artistImage"));
         }
     }
 
@@ -201,12 +218,22 @@ public final class Catalog {
         return discovery.shelf(tab);
     }
 
+    public List<Shelf> discoveryRows(int tab) { return discovery.rows(tab); }
+
     /** Returns a changed shelf only. An unavailable provider never erases a previous snapshot. */
     public List<Item> refreshDiscovery(int tab) {
         if (tab == 0) return runProviders(Arrays.asList(() -> refreshDiscovery(1), () -> refreshDiscovery(2),
                 () -> refreshDiscovery(3)), 18);
         if (!discovery.needsRefresh(tab)) return Collections.emptyList();
         try {
+            if (tab == 2 || tab == 3) {
+                try {
+                    List<Shelf> official = PublicStorefront.fetch(tab);
+                    if (!official.isEmpty()) return discovery.saveRows(tab, official);
+                } catch (IOException unavailable) {
+                    // Public homepages can be offline, blocked, or client-rendered. Try the existing providers.
+                }
+            }
             Shelf changed;
             if (tab == 2) {
                 Configuration config = configuration;
@@ -399,7 +426,28 @@ public final class Catalog {
     }
 
     List<Item> bundledChildren(Item item) {
-        return localChildren.getOrDefault(item.key(), Collections.emptyList());
+        List<Item> seeded = localChildren.getOrDefault(item.key(), Collections.emptyList());
+        if (!item.id.startsWith("own-")) return seeded;
+        List<Item> result = new ArrayList<>(seeded);
+        try {
+            JSONArray added = new JSONArray(preferences.getString("playlist." + item.id, "[]"));
+            for (int i = 0; i < added.length(); i++) result.add(Item.fromJson(added.getJSONObject(i)));
+        } catch (JSONException ignored) { /* Keep the seeded tracks if a stored entry is unavailable. */ }
+        return result;
+    }
+
+    boolean addPlaylistTrack(Item playlist, Item track) {
+        if (!playlist.id.startsWith("own-") || !"track".equals(track.type)) return false;
+        synchronized (preferences) {
+            for (Item existing : bundledChildren(playlist)) if (existing.key().equals(track.key())) return false;
+            try {
+                String key = "playlist." + playlist.id;
+                JSONArray added = new JSONArray(preferences.getString(key, "[]"));
+                added.put(track.toJson());
+                preferences.edit().putString(key, added.toString()).apply();
+                return true;
+            } catch (JSONException ignored) { return false; }
+        }
     }
 
     public List<Item> children(Item item) {
@@ -880,20 +928,31 @@ public final class Catalog {
             int count = row.optInt("nb_tracks");
             if (count > 0) details = first(details, "Треков: " + count);
         }
+        String artistId = value(artist, "id");
+        String portrait = first(https(value(artist, "picture_medium")), https(value(artist, "picture_big")),
+                https(value(artist, "picture")));
         if (context != null) {
             if (context.type.equals("album") || context.type.equals("audiobook")) {
                 if (relation.isEmpty()) relation = numericSuffix(context.id, "dz-");
                 subtitle = first(subtitle, context.subtitle);
                 image = first(image, context.image);
+                if (subtitle.equalsIgnoreCase(context.subtitle)) {
+                    artistId = first(artistId, context.artistId, context.relatedId);
+                    portrait = first(portrait, context.artistImage);
+                }
             } else if (context.type.equals("artist")) {
                 subtitle = first(subtitle, context.title);
-                if (type.equals("album") && relation.isEmpty()) relation = numericSuffix(context.id, "dz-");
+                if (subtitle.equalsIgnoreCase(context.title)) {
+                    artistId = first(artistId, numericSuffix(context.id, "dz-"));
+                    portrait = first(portrait, context.image);
+                }
+                if (type.equals("album") && relation.isEmpty()) relation = artistId;
             }
         }
         String resource = type.equals("audiobook") ? "album" : type;
         return new Item(prefix + id, type, title, subtitle, details, image, https(value(row, "preview")),
                 first(https(value(row, "link")), "https://www.deezer.com/" + resource + "/" + id),
-                "", relation, "", "", row.optInt("duration"), 0, rank);
+                "", relation, "", "", row.optInt("duration"), 0, rank, artistId, portrait);
     }
 
     static Item kinoPerson(JSONObject row) {
@@ -936,7 +995,8 @@ public final class Catalog {
                 first(detailed.url, original.url), first(detailed.altTitle, original.altTitle),
                 first(detailed.relatedId, original.relatedId), original.source, original.text,
                 detailed.duration > 0 ? detailed.duration : original.duration, original.position,
-                Math.max(original.authority, detailed.authority));
+                Math.max(original.authority, detailed.authority), first(detailed.artistId, original.artistId),
+                first(detailed.artistImage, original.artistImage));
     }
 
     private static String personRole(String description) {

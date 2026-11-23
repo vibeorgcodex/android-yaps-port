@@ -28,11 +28,65 @@ public final class CatalogLogicCheck {
         equal("Original media after replacement", item.media, "");
         System.out.println("Catalog JVM assertions passed: 11");
 
+        publicStorefront();
         cinemaShelves();
         bookVersions();
         kinopoiskDocuments();
         searchHistory();
         contentLayout();
+    }
+
+    private static void publicStorefront() {
+        String books = PublicStorefront.BOOKS;
+        String template = "<section><header><h2>%s</h2></header><div>%s</div></section>";
+        String card = "<article><a href='/books/hello'><img alt='Книга' src='https://avatars.mds.yandex.net/one.jpg'></a>"
+                + "<a href='/books/hello'><span class='title'>Книга с обложкой</span></a><p class='author'>Автор</p></article>";
+        String audio = "<a href='/audiobooks/world'><img alt='Письма другу' src='https://avatars.mds.yandex.net/two.jpg'></a>";
+        String page = String.format(template, "Выбор редакции", card + card + audio)
+                + String.format(template, "Классика", card + audio)
+                + String.format(template, "Войти", "<a href='/login'>Войти</a>");
+        List<Catalog.Shelf> shelves = PublicStorefront.parse(3, org.jsoup.Jsoup.parse(page, books));
+        equal("Only named public shelves", shelves.size(), 2);
+        equal("Preserve public order", shelves.get(1).title, "Классика");
+        equal("Collapse duplicate links to the same edition", shelves.get(0).items.size(), 2);
+        equal("Caption next to cover", shelves.get(0).items.get(0).title, "Книга с обложкой");
+        equal("Real author", shelves.get(0).items.get(0).subtitle, "Автор");
+        equal("Separate audiobook identity", shelves.get(0).items.get(1).key(), "audiobook:yb-world");
+        equal("Captcha has no recommendations", PublicStorefront.parse(3,
+                org.jsoup.Jsoup.parse("<form action='/showcaptcha'></form>" + page, books)).size(), 0);
+        equal("Off-site pictures rejected", PublicStorefront.parse(3,
+                org.jsoup.Jsoup.parse(page.replace("avatars.mds.yandex.net","example.org"), books)).size(), 0);
+        String films = String.format(template, "На выходные",
+                "<a href='/film/42/'><img alt='Фильм А' src='https://st.kp.yandex.net/a.jpg'></a>"
+                + "<a href='/series/456/'><img alt='Сериал Б' src='https://st.kp.yandex.net/b.jpg'></a>");
+        List<Catalog.Item> items = PublicStorefront.parse(2, org.jsoup.Jsoup.parse(films, PublicStorefront.FILMS)).get(0).items;
+        equal("Film id stays compatible with provider", items.get(0).key(), "movie:kp-42");
+        equal("Series route", items.get(1).key(), "series:kp-456");
+        String adult = String.format(template, "Топ", card + "<a href='/books/anotherid'>"
+                + "<img alt='35 июля. Но это не точно' src='https://avatars.mds.yandex.net/test.jpg'></a>");
+        equal("18+ title with an unknown provider ID cannot enter the primary shelf",
+                PublicStorefront.parse(3, org.jsoup.Jsoup.parse(adult, books)).size(), 0);
+        equal("Provider punctuation cannot reintroduce the 18+ essay", DiscoveryCatalog.generalBook(
+                new Catalog.Item("other-edition", "book", "Главная тайная истина мира…", "", "", "", "", "")), false);
+        String image = "<img alt='Постер' src='https://st.kp.yandex.net/a.jpg'>";
+        String tile = "<article><a href='/film/%1$d/'>" + image + "<h2>%2$s</h2></a></article>";
+        String split = "<article><a href='/film/%1$d/'>" + image + "</a><div role='heading'>"
+                + "<a href='/film/%1$d/'>%2$s</a></div></article>";
+        String first = "<section><a href='/lists/movies/premieres/'><h2>Премьеры</h2></a>"
+                + String.format(tile, 64, "Новый фильм") + String.format(split, 65, "Новая история") + "</section>";
+        String second = "<section><h2><a href='/lists/movies/family/'>Семейное кино</a></h2>"
+                + String.format(split, 71, "Большая семья") + String.format(tile, 72, "Друзья") + "</section>";
+        String shortRow = "<section><h2>Один тайтл</h2>" + String.format(tile, 42, "Только здесь") + "</section>";
+        List<Catalog.Shelf> linked = PublicStorefront.parse(2,
+                org.jsoup.Jsoup.parse("<main>" + shortRow + first + second + "</main>", PublicStorefront.FILMS));
+        equal("No synthetic shelf from card headings or neighbouring sections", linked.size(), 2);
+        equal("Shelf-level link outside a heading", linked.get(0).title, "Премьеры");
+        equal("Shelf-level link inside a heading", linked.get(1).title, "Семейное кино");
+        equal("First section retains its two films", Arrays.asList(linked.get(0).items.get(0).id, linked.get(0).items.get(1).id), Arrays.asList("kp-64", "kp-65"));
+        equal("Second section starts with its own film", linked.get(1).items.get(0).id, "kp-71");
+        equal("Read H2 inside film link", linked.get(0).items.get(0).title, "Новый фильм");
+        equal("Read film link inside role heading", linked.get(0).items.get(1).title, "Новая история");
+        System.out.println("Public homepage parser assertions passed: 19");
     }
 
     private static void cinemaShelves() {

@@ -59,7 +59,6 @@ final class ServiceView extends FrameLayout {
     private static final int CONTENT_TOP = 60;
     private static final int EDGE = 16;
     private static final int GAP = 8;
-    private static final int MOVIE_PROGRESS = palette(0xffd88dfc);
     private static final LruCache<String, Bitmap> REFERENCE_COVERS = new LruCache<String, Bitmap>(7 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap bitmap) { return bitmap.getAllocationByteCount(); }
     };
@@ -88,9 +87,7 @@ final class ServiceView extends FrameLayout {
 
     private static final class Session {
         final int[] promos = new int[4];
-        Catalog.Item lastWave;
-        int publicStation;
-        String lastStation;
+        int stationIndex;
     }
 
     private final MainActivity host;
@@ -151,7 +148,7 @@ final class ServiceView extends FrameLayout {
     }
 
     boolean drawsPromoUnderStatusBar() {
-        return tab == CINEMA || tab == BOOKS;
+        return tab == MUSIC || tab == CINEMA || tab == BOOKS;
     }
 
     void setStatusInset(int inset) {
@@ -166,13 +163,16 @@ final class ServiceView extends FrameLayout {
             region.height = promoHeight + inset;
             promoRegion.setLayoutParams(region);
         }
-        content.setPadding(0, filter == 0 ? 0 : statusInset, 0, 0);
+        if (feed != null && filter != 0) {
+            View column = feed.getChildAt(0);
+            column.setPadding(0, statusInset, 0, column.getPaddingBottom());
+        }
     }
 
     void updateOnline(List<Catalog.Item> entries) {
         if (entries.isEmpty() || online.equals(entries)) return;
         online = new ArrayList<>(entries);
-        if (host.isDemoMode() || (filter == 0 && tab != MUSIC) || (filter == 1 && tab == MUSIC)) {
+        if ((filter == 0 && tab != MUSIC) || (filter == 1 && tab == MUSIC)) {
             int offset = feed == null ? 0 : feed.getScrollY();
             render();
             ScrollView refreshed = feed;
@@ -191,16 +191,13 @@ final class ServiceView extends FrameLayout {
         if (feed != null) feed.smoothScrollTo(0, 0);
     }
 
-    @Override
-    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-        super.onSizeChanged(width, height, oldWidth, oldHeight);
-        int dpWidth = Math.round(width / getResources().getDisplayMetrics().density);
-        if (dpWidth > 0 && dpWidth != layoutWidth) {
-            layoutWidth = dpWidth;
-            post(() -> {
-                if (getWidth() == width) render();
-            });
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int viewport = Math.round(MeasureSpec.getSize(widthSpec) / getResources().getDisplayMetrics().density);
+        if (viewport > 0 && viewport != layoutWidth) {
+            layoutWidth = viewport;
+            render();
         }
+        super.onMeasure(widthSpec, heightSpec);
     }
 
     private void buildTopBar() {
@@ -264,7 +261,6 @@ final class ServiceView extends FrameLayout {
         recentMusicSection = null;
         recentlyHeardRow = null;
         artistButtons.clear();
-        content.setPadding(0, filter == 0 ? 0 : statusInset, 0, 0);
         headerFade.bind(content);
         if (tab == MUSIC && filter == 0) {
             musicHero = new MusicHero();
@@ -282,7 +278,7 @@ final class ServiceView extends FrameLayout {
         feed.setVerticalScrollBarEnabled(false);
         feed.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout column = column();
-        column.setPadding(0, 0, 0, host.chromeClearance() + dp(16));
+        column.setPadding(0, filter == 0 ? 0 : statusInset, 0, host.chromeClearance() + dp(16));
         feed.addView(column, new ScrollView.LayoutParams(-1, -2));
         content.addView(feed, new LayoutParams(-1, -1));
         switch (tab) {
@@ -295,24 +291,39 @@ final class ServiceView extends FrameLayout {
 
     private void cinema(LinearLayout column) {
         List<Promo> promos = new ArrayList<>();
-        Catalog.Shelf discovery = host.isDemoMode() ? host.discoveryShelf(CINEMA) : null;
+        List<Catalog.Shelf> discovery = host.isDemoMode() ? host.discoveryRows(CINEMA) : Collections.emptyList();
         CinemaFeed catalog = host.cinemaFeed();
-        List<Catalog.Item> openFilms = itemsOf(items, "movie");
-        openFilms.removeIf(item -> !item.id.startsWith("open-film-"));
-        // The family chart and the open film shelf should not repeat any featured title.
-        List<Catalog.Item> featured = discovery == null ? catalog.promos : limit(openFilms, 3);
+        // Reserve the first chart's ordering. Where the public home has other shelves,
+        // their titles can lead the promo without repeating the same film in every row.
+        List<Catalog.Item> featured = new ArrayList<>();
+        Set<String> chartIds = new HashSet<>();
+        if (!discovery.isEmpty()) {
+            for (Catalog.Item item : discovery.get(0).items) chartIds.add(item.key());
+            Set<String> chosen = new HashSet<>();
+            for (int i = 1; i < discovery.size() && featured.size() < 6; i++) {
+                for (Catalog.Item item : discovery.get(i).items) {
+                    if (!chartIds.contains(item.key()) && chosen.add(item.key())) featured.add(item);
+                    if (featured.size() == 6) break;
+                }
+            }
+            if (featured.isEmpty()) featured.addAll(limit(discovery.get(0).items, 6));
+        } else {
+            featured.addAll(catalog.promos);
+        }
         for (Catalog.Item item : featured) {
             boolean yura = "yura".equals(item.id);
             String lead = yura ? "Двое братьев и один необычный день, который перевернёт их жизнь" : item.description;
             promos.add(new Promo(item, IosAssets.recentArtworkKey(item), yura ? "mockLogoYura" : "", lead, item.media, true));
         }
 
-        int cardWidth = Math.max(1, layoutWidth - 2 * (Math.round(IosContentLayout.PEEK) + GAP));
+        // CinemaPromoLayout centers the cover with 21 pt insets: 8 pt gap and 13 pt of each neighbour.
+        int cardWidth = Math.max(1, layoutWidth - 42);
         float frameHeight = cardWidth * 536f / 360f;
         int height = dp(frameHeight - 16);
         int coverHeight = dp(frameHeight * 416f / 500f);
         FrameLayout promo = promoContainer(column, height + dp(CONTENT_TOP));
-        FrameLayout backdrop = new FrameLayout(host);
+        PromoGlow backdrop = new PromoGlow(promos, .35f);
+        backdrop.setId(R.id.service_cinema_glow);
         promo.addView(backdrop, new LayoutParams(-1, -1));
         ServiceSwipeStrip strip = new ServiceSwipeStrip(host, promos.size(), session.promos[CINEMA],
                 1, dp(cardWidth), height, dp(cardWidth + GAP)) {
@@ -328,16 +339,14 @@ final class ServiceView extends FrameLayout {
                 meta.setAlpha(Math.max(0, 1 - Math.abs(relative)));
             }
 
-            @Override protected void onPage(int index) {
-                session.promos[CINEMA] = index;
-                cinemaBackdrop(backdrop, promos.get(index));
-            }
+            @Override protected void onProgress(int index, float offset) { backdrop.blend(index, offset); }
+
+            @Override protected void onPage(int index) { session.promos[CINEMA] = index; }
         };
         LayoutParams slideParams = new LayoutParams(-1, height, Gravity.BOTTOM);
         strip.setId(R.id.service_cinema_promo);
         promo.addView(strip, slideParams);
         strip.populate();
-        cinemaBackdrop(backdrop, promos.get(Math.floorMod(session.promos[CINEMA], promos.size())));
 
         List<Promo> watching = new ArrayList<>();
         SharedPreferences progress = host.sessionPreferences("media_positions");
@@ -348,59 +357,31 @@ final class ServiceView extends FrameLayout {
             watching.add(new Promo(item, still, "", "", media, true));
         }
         if (!watching.isEmpty()) {
-            LinearLayout row = shelf(column, "Смотреть дальше", true, false, 8);
+            List<Catalog.Item> entries = new ArrayList<>();
+            for (Promo movie : watching) entries.add(movie.item);
+            LinearLayout row = shelf(column, "Смотреть дальше", 8, entries);
             int width = Math.max(124, 252 + layoutWidth - 402);
+            CatalogShelves shelves = new CatalogShelves(host);
             for (Promo item : watching) {
-                View card = continueMovie(item, width, progress.getInt(item.item.key(), 0));
+                View card = shelves.resumeMovie(item.item, width);
                 press(card, .97f, () -> primaryAction.accept(item.playable()));
                 addShelfItem(row, card, dp(width), dp(width * 9f / 16 + 22));
             }
         }
-        if (discovery != null) {
-            showSource(column, discovery);
-            movieShelf(column, discovery.title, discovery.items, discovery.ranked);
-            List<Catalog.Item> remaining = new ArrayList<>(openFilms);
-            remaining.removeAll(featured);
-            if (!remaining.isEmpty()) movieShelf(column, "Открытая кинотека", remaining, false);
+        if (!discovery.isEmpty()) {
+            Set<String> visible = new HashSet<>();
+            for (Catalog.Item item : featured) visible.add(item.key());
+            for (Catalog.Shelf section : discovery) {
+                List<Catalog.Item> remaining = new ArrayList<>();
+                for (Catalog.Item item : section.items) {
+                    if (visible.add(item.key())) remaining.add(item);
+                }
+                movieShelf(column, section.title, remaining, section.ranked && remaining.size() == section.items.size());
+            }
             return;
         }
         movieShelf(column, "Топ кино за месяц", catalog.top, true);
         for (Catalog.Shelf section : catalog.rows) movieShelf(column, section.title, section.items, false);
-    }
-
-    private View continueMovie(Promo movie, int width, int positionMs) {
-        LinearLayout card = column();
-        float coverHeight = width * 9f / 16;
-        FrameLayout art = coverBox(movie.item, movie.art, 12);
-        card.addView(art, new LinearLayout.LayoutParams(dp(width), dp(coverHeight)));
-        art.addView(new FadeView(new int[] {0, 0x30000000}, null),
-                new LayoutParams(-1, dp(40), Gravity.BOTTOM));
-        if (movie.item.duration > 0) {
-            double progress = Math.max(0, Math.min(1, positionMs / (movie.item.duration * 1000.0)));
-            int minutes = Math.max(1, (int) Math.ceil((movie.item.duration - positionMs / 1000.0) / 60));
-            String until = minutes < 60 ? minutes + " мин"
-                    : minutes / 60 + " ч" + (minutes % 60 == 0 ? "" : " " + minutes % 60 + " мин");
-            TextView time = text(until, 13, 16, 0x99ffffff, false);
-            time.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            LayoutParams timeParams = new LayoutParams(-1, dp(16), Gravity.BOTTOM);
-            timeParams.setMargins(dp(8), 0, dp(8), dp(15));
-            art.addView(time, timeParams);
-            FrameLayout track = new FrameLayout(host);
-            track.setBackground(round(dp(2), 0x26ffffff, 0));
-            View filled = new View(host);
-            filled.setBackground(round(dp(2), MOVIE_PROGRESS, 0));
-            track.addView(filled, new LayoutParams(dp((float) ((width - 16) * progress)), -1, Gravity.START));
-            LayoutParams trackParams = new LayoutParams(-1, dp(3), Gravity.BOTTOM);
-            trackParams.setMargins(dp(8), 0, dp(8), dp(8));
-            art.addView(track, trackParams);
-        }
-        TextView title = text(movie.item.title, 13, 16, WHITE, false);
-        title.setSingleLine();
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(16));
-        params.topMargin = dp(6);
-        card.addView(title, params);
-        return card;
     }
 
     private FrameLayout cinemaCard(Promo promo, int coverHeight) {
@@ -464,12 +445,8 @@ final class ServiceView extends FrameLayout {
         return slide;
     }
 
-    private void cinemaBackdrop(FrameLayout target, Promo promo) {
-        setBackdrop(target, promo, .35f);
-    }
-
     private void movieShelf(LinearLayout parent, String title, List<Catalog.Item> cards, boolean ranked) {
-        new CatalogShelves(host).media(parent, title, cards, CINEMA, ranked, null);
+        new CatalogShelves(host).media(parent, title, cards, CINEMA, ranked);
     }
 
     static List<Catalog.Item> rankedBooks(List<Catalog.Item> local, List<Catalog.Item> live) {
@@ -487,8 +464,8 @@ final class ServiceView extends FrameLayout {
     }
 
     private void books(LinearLayout column) {
-        Catalog.Shelf discovery = host.isDemoMode() ? host.discoveryShelf(BOOKS) : null;
-        List<Catalog.Item> ranked = discovery == null ? host.topBooks() : discovery.items;
+        List<Catalog.Shelf> discovery = host.isDemoMode() ? host.discoveryRows(BOOKS) : Collections.emptyList();
+        List<Catalog.Item> ranked = discovery.isEmpty() ? host.topBooks() : discovery.get(0).items;
         List<Promo> books = new ArrayList<>();
         for (Catalog.Item item : ranked) {
             books.add(new Promo(item, IosAssets.artworkKey(item), "", item.description, "", true));
@@ -507,7 +484,7 @@ final class ServiceView extends FrameLayout {
         int coverWidth = dp(Math.round(290 * scale * 2f / 3f));
         int height = carouselHeight + dp(60 + 20 + 48 + 24);
         FrameLayout promo = promoContainer(column, height + dp(CONTENT_TOP));
-        BookGlow backdrop = new BookGlow(promos);
+        PromoGlow backdrop = new PromoGlow(promos, .6f);
         backdrop.setId(R.id.service_book_glow);
         promo.addView(backdrop, new LayoutParams(-1, -1));
         LinearLayout stack = column();
@@ -569,9 +546,9 @@ final class ServiceView extends FrameLayout {
         strip.populate();
         bookMeta(description, promos.get(Math.floorMod(session.promos[BOOKS], promos.size())));
 
-        if (discovery != null) {
-            showSource(column, discovery);
-            bookShelf(column, discovery.title, books, discovery.ranked);
+        if (!discovery.isEmpty()) {
+            CatalogShelves shelves = new CatalogShelves(host);
+            for (Catalog.Shelf section : discovery) shelves.media(column, section.title, section.items, BOOKS, section.ranked);
             return;
         }
         bookShelf(column, "Топ книг за месяц", books, true);
@@ -589,15 +566,18 @@ final class ServiceView extends FrameLayout {
         description.setText(current.blurb.isEmpty() ? current.item.subtitle : current.blurb);
     }
 
-    /** Keep the settled book under its two neighbours. Opacity follows the finger and the settle animation. */
-    private final class BookGlow extends FrameLayout {
+    /** Keep the settled poster under its two neighbours. Opacity follows the finger and the settle animation. */
+    private final class PromoGlow extends FrameLayout {
         final List<Promo> promos;
         final android.util.SparseArray<View> layers = new android.util.SparseArray<>();
         int selected = -1;
 
-        BookGlow(List<Promo> promos) {
+        final float intensity;
+
+        PromoGlow(List<Promo> promos, float intensity) {
             super(host);
             this.promos = promos;
+            this.intensity = intensity;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
 
@@ -617,7 +597,7 @@ final class ServiceView extends FrameLayout {
                 for (int page : new int[]{index, left, right}) {
                     View layer = layers.get(page);
                     if (layer == null) {
-                        layer = backdropLayer(promos.get(page), .6f);
+                        layer = backdropLayer(promos.get(page), intensity);
                         layer.setBackgroundColor(Color.BLACK);
                         layers.put(page, layer);
                         addView(layer, new LayoutParams(-1, -1));
@@ -637,7 +617,7 @@ final class ServiceView extends FrameLayout {
     private void bookShelf(LinearLayout parent, String title, List<Promo> books, boolean ranked) {
         List<Catalog.Item> entries = new ArrayList<>();
         for (Promo book : books) entries.add(book.item);
-        new CatalogShelves(host).media(parent, title, entries, BOOKS, ranked, null);
+        new CatalogShelves(host).media(parent, title, entries, BOOKS, ranked);
     }
 
     private void musicForYou(LinearLayout column) {
@@ -645,12 +625,11 @@ final class ServiceView extends FrameLayout {
         List<Catalog.Item> history = musicHistory();
         recentMusicSection = column();
         column.addView(recentMusicSection, new LinearLayout.LayoutParams(-1, -2));
-        recentlyHeardRow = shelf(recentMusicSection, "Слушали недавно", false, false, 24);
+        recentlyHeardRow = shelf(recentMusicSection, "Слушали недавно", 24, Collections.emptyList());
         setListeningVisibility(history);
         fillListeningHistory(history);
         if (host.isDemoMode()) {
             Catalog.Shelf discovery = host.discoveryShelf(MUSIC);
-            showSource(column, discovery);
             musicDiscoveryRow(column, discovery.title, discovery.items);
         }
 
@@ -663,7 +642,7 @@ final class ServiceView extends FrameLayout {
             }
         }
         if (!tracks.isEmpty() && !host.isDemoMode()) {
-            LinearLayout repeated = shelf(column, "На повторе в этом месяце", false, false, 16);
+            LinearLayout repeated = shelf(column, "На повторе в этом месяце", 16, Collections.emptyList());
             int[] counts = {184, 93, 701};
             int index = 0;
             for (Catalog.Item item : limit(tracks, counts.length)) {
@@ -681,7 +660,7 @@ final class ServiceView extends FrameLayout {
             if (artists.stream().noneMatch(existing -> artist.key().equals(existing.key()))) artists.add(artist);
         }
         if (!artists.isEmpty() && !host.isDemoMode()) {
-            LinearLayout heroes = shelf(column, "Герои вашего месяца", false, false, 16);
+            LinearLayout heroes = shelf(column, "Герои вашего месяца", 16, Collections.emptyList());
             int[] minutes = {17, 6, 17};
             int index = 0;
             for (Catalog.Item item : limit(artists, minutes.length)) {
@@ -693,7 +672,7 @@ final class ServiceView extends FrameLayout {
         boolean catalogAlbums = releases.isEmpty();
         if (catalogAlbums) releases = itemsOf(items, "album");
         if (!releases.isEmpty()) {
-            LinearLayout row = shelf(column, catalogAlbums ? "Альбомы" : "Новые релизы", true, false, 24);
+            LinearLayout row = shelf(column, catalogAlbums ? "Альбомы" : "Новые релизы", 24, releases);
             float large = IosContentLayout.shelfCard(layoutWidth, 1, 8, 400);
             for (Catalog.Item item : limit(releases, 8)) {
                 View card = musicCard(item, "", item.title, item.subtitle, large, false, MusicCardView.Size.LARGE);
@@ -728,23 +707,9 @@ final class ServiceView extends FrameLayout {
         column.addView(legal, legalParams);
     }
 
-    private void showSource(LinearLayout column, Catalog.Shelf shelf) {
-        TextView source = text(shelf.source, 13, 18, 0x99ffffff, false);
-        source.setPadding(dp(EDGE), dp(12), dp(EDGE), 0);
-        column.addView(source, new LinearLayout.LayoutParams(-1, -2));
-        if (shelf.url.startsWith("https://")) {
-            source.setOnClickListener(view -> {
-                try {
-                    host.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse(shelf.url)));
-                } catch (android.content.ActivityNotFoundException unavailable) { /* No installed browser. */ }
-            });
-        }
-    }
-
     private void musicDiscoveryRow(LinearLayout column, String title, List<Catalog.Item> entries) {
         if (entries.isEmpty()) return;
-        LinearLayout row = shelf(column, title, false, false, 16);
+        LinearLayout row = shelf(column, title, 16, Collections.emptyList());
         float width = IosContentLayout.mediumMusicCard(layoutWidth);
         for (Catalog.Item item : entries) {
             View card = musicCard(item, recordCover(item), item.title, item.subtitle, width, "artist".equals(item.type),
@@ -780,7 +745,7 @@ final class ServiceView extends FrameLayout {
         row.removeAllViews();
         float width = IosContentLayout.shelfCard(layoutWidth, 3, 8, 154);
         View liked = musicCard(null, "musicLikedCover", "Мне нравится", "", width, false);
-        press(liked, .97f, () -> host.showTab(4));
+        press(liked, .97f, () -> host.openCollectionRoute("track", false));
         addShelfItem(row, liked, dp(width), -2);
         Set<String> shown = new java.util.HashSet<>();
         for (Catalog.Item item : history) {
@@ -1012,7 +977,7 @@ final class ServiceView extends FrameLayout {
     }
 
     private void stationShelf(LinearLayout parent, String title, String[] names, String[] assets, boolean includePlayer) {
-        LinearLayout row = shelf(parent, title, false, false, 24);
+        LinearLayout row = shelf(parent, title, 24, Collections.emptyList());
         if (includePlayer) {
             float width = IosContentLayout.shelfCard(layoutWidth, 2, 8, 224);
             boolean showActive = currentTrack != null && "track".equals(currentTrack.type) && !WaveTracks.contains(currentTrack);
@@ -1097,26 +1062,19 @@ final class ServiceView extends FrameLayout {
         });
     }
 
+    // The public playlists also exist in the offline catalog. The petal uses the original iOS artwork.
     private static final Station[] STATIONS = {
-            new Station("testosterone", "Укол тестостерона", "vibeAgentElectronicsPink", "", 0xffe7338f, 0xfff4a4cd),
-            new Station("cream-soda", "Cream soda", "",
-                    "https://cdn-images.dzcdn.net/images/artist/e41bf19f0bd5fbe74298b1981a21cd77/250x250-000000-80-0-0.jpg",
-                    0xff5c8e9b, 0xff99f2ff),
-            new Station("garage", "Спальничный гэридж", "vibeStationPopIndigo", "", 0xfff02a4f, 0xfff8a0b0),
-            new Station("night-minimal", "Ночной минимал", "vibeAgentElectronicsBlue", "", 0xff426df5, 0xff9eb4fa),
-            new Station("testosterone-altrock", "Укол тестостерона", "vibeAgentAltrock", "", 0xff4f6c9b, 0xffbbc8dd)
+            new Station("1615514485", "Джаз", "vibeAgentElectronicsPink", 0xffe7338f, 0xfff4a4cd),
+            new Station("1306931615", "Рок", "vibeAgentAltrock", 0xff4f6c9b, 0xffbbc8dd),
+            new Station("6598036324", "Lo-fi", "vibeStationPopIndigo", 0xfff02a4f, 0xfff8a0b0),
+            new Station("8716319082", "Инди", "vibeAgentElectronicsBlue", 0xff426df5, 0xff9eb4fa)
     };
 
-    private void playWave(String station) {
+    private void playWave(String name) {
         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-        if (currentTrack != null && WaveTracks.contains(currentTrack)
-                && TextUtils.equals(station, session.lastStation)) {
-            session.lastWave = currentTrack;
-        } else {
-            session.lastWave = WaveTracks.neighbor(currentTrack);
-        }
-        session.lastStation = station;
-        primaryAction.accept(session.lastWave);
+        Catalog.Item station = name == null ? STATIONS[session.stationIndex].item
+                : entry("wave-" + name, "station", name, "", "");
+        host.playStation(station);
     }
 
     private final class MusicHero extends FrameLayout {
@@ -1124,16 +1082,16 @@ final class ServiceView extends FrameLayout {
         private final TextView title;
         private final FrameLayout button;
         private final ImageView glyph;
-        private final ServiceSwipeStrip drum;
-        private final List<Catalog.Item> discoveryTracks = host.isDemoMode()
-                ? host.discoveryShelf(MUSIC).items : Collections.emptyList();
+        private final StationDrum drum;
         private Boolean shownPlaying;
+        private final Runnable prepareStation = () -> host.warmStation(STATIONS[session.stationIndex].item);
 
         MusicHero() {
             super(host);
             setClipChildren(false);
             setClipToPadding(false);
             shader = new ShaderLoop(host);
+            shader.setId(R.id.service_wave_shader);
             shader.setAlpha(.9f);
             addView(shader, new LayoutParams(dp(500), dp(500)));
 
@@ -1165,84 +1123,62 @@ final class ServiceView extends FrameLayout {
             glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
             glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             button.addView(glyph, new LayoutParams(dp(34), dp(34), Gravity.CENTER));
-            press(button, .95f, () -> {
-                if (discoveryTracks.isEmpty()) playWave(null);
-                else primaryAction.accept(discoveryTracks.get(Math.floorMod(session.publicStation, discoveryTracks.size())));
-            });
+            press(button, .95f, () -> playWave(null));
             addView(button, new LayoutParams(dp(96), dp(96)));
             updateGlyph();
 
-            final float step = 380f * (float) Math.sin(Math.toRadians(18.5));
-            int size = discoveryTracks.isEmpty() ? STATIONS.length : discoveryTracks.size();
-            int initial = discoveryTracks.isEmpty() ? 2 : Math.floorMod(session.publicStation, size);
-            drum = new ServiceSwipeStrip(host, size, initial, 2,
-                    dp(213), dp(278), dp(step)) {
-                @Override protected View makePage(int index, boolean centered) {
-                    Catalog.Item track = discoveryTracks.isEmpty() ? null : discoveryTracks.get(index);
-                    Station station = track == null ? STATIONS[index] : new Station(track.id, track.title,
-                            "vibeAgentElectronicsPink", track.image, 0xff7259a7, 0xffcbb4ef);
-                    FrameLayout petal = stationPetal(station);
-                    petal.setContentDescription(station.title);
-                    press(petal, .97f, () -> {
-                        if (centered && track != null) primaryAction.accept(track);
-                        else if (centered) playWave(station.id);
-                        else step(nearestDirection(index));
-                    });
-                    FrameLayout slot = new FrameLayout(host);
-                    slot.setClipChildren(false);
-                    slot.setClipToPadding(false);
-                    slot.addView(petal, new LayoutParams(-1, -1));
-                    return slot;
-                }
-
-                @Override protected void transform(View child, float d, float pixels) {
-                    double angle = Math.toRadians(18.5) * d;
-                    float arc = Math.abs(angle) < Math.PI / 2
-                            ? dp(380) * (float) Math.sin(angle) : d * pixels;
-                    float scale = Math.max(.5f, 1 - .1f * Math.abs(d));
-                    child.setPivotX(dp(149));
-                    child.setPivotY(dp(278));
-                    child.setTranslationX(arc + dp(213f / 2 - 149));
-                    child.setScaleX(scale);
-                    child.setScaleY(scale);
-                    child.setTranslationZ(Math.min(2, Math.abs(d)));
-                }
-
-                @Override protected void onPage(int index) {
-                    setTag(index);
-                    if (!discoveryTracks.isEmpty()) {
-                        session.publicStation = index;
+            drum = new StationDrum(host, STATIONS.length, session.stationIndex,
+                    index -> stationPetal(STATIONS[index]), index -> {
+                        session.stationIndex = index;
+                        removeCallbacks(prepareStation);
+                        postDelayed(prepareStation, 280);
                         updateGlyph();
-                    }
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                }
-
-                private int nearestDirection(int index) {
-                    int centered = getTag() instanceof Integer ? (int) getTag() : initial;
-                    return Math.floorMod(index - centered, size) <= size / 2 ? 1 : -1;
-                }
-            };
+                    }, index -> host.playStation(STATIONS[index].item));
             drum.setId(R.id.service_vibe_drum);
             addView(drum, new LayoutParams(-1, dp(278)));
-            drum.populate();
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            post(prepareStation);
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            removeCallbacks(prepareStation);
+            super.onDetachedFromWindow();
         }
 
         void updateGlyph() {
-            boolean wavePlaying = playing && currentTrack != null && (discoveryTracks.isEmpty()
-                    ? currentTrack.id.startsWith("my-vibe-") : currentTrack.key().equals(
-                            discoveryTracks.get(Math.floorMod(session.publicStation, discoveryTracks.size())).key()));
+            boolean wavePlaying = host.isStationPlaying(STATIONS[session.stationIndex].item);
             if (shownPlaying != null && shownPlaying == wavePlaying) return;
             shownPlaying = wavePlaying;
             IosAssets.apply(glyph, wavePlaying ? "iconPause" : "iconPlay");
             button.setContentDescription(wavePlaying ? "Пауза" : "Слушать Мою волну");
         }
 
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int height = MeasureSpec.getSize(heightSpec);
+            int shaderSize = Math.max(dp(500), Math.round(2 * titleCenter(height)));
+            LayoutParams size = (LayoutParams) shader.getLayoutParams();
+            size.width = size.height = shaderSize;
+            super.onMeasure(widthSpec, heightSpec);
+        }
+
+        private float titleCenter(int height) {
+            int navBottom = statusInset + dp(NAV_HEIGHT);
+            return (navBottom + drumTop(height) - dp(190)) / 2f + dp(24);
+        }
+
+        private int drumTop(int height) {
+            return Math.max(statusInset + dp(NAV_HEIGHT + 156), height - host.chromeClearance() - dp(174));
+        }
+
         @Override
         protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             int width = right - left;
             int height = bottom - top;
-            int drumTop = Math.max(dp(NAV_HEIGHT + 156), height - host.chromeClearance() - dp(174));
-            float centerY = (dp(NAV_HEIGHT) + drumTop - dp(190)) / 2f + dp(24);
+            int drumTop = drumTop(height);
+            float centerY = titleCenter(height);
             int shaderLeft = (width - shader.getMeasuredWidth()) / 2;
             int shaderTop = Math.round(centerY - shader.getMeasuredHeight() / 2f);
             shader.layout(shaderLeft, shaderTop, shaderLeft + shader.getMeasuredWidth(), shaderTop + shader.getMeasuredHeight());
@@ -1260,21 +1196,15 @@ final class ServiceView extends FrameLayout {
         frame.setClipChildren(false);
         frame.setClipToPadding(false);
         frame.addView(new PetalBlob(host, station), new LayoutParams(-1, -1));
-        View image;
-        if (station.photo.isEmpty()) {
-            image = asset(station.agent, ImageView.ScaleType.FIT_CENTER);
-        } else {
-            Catalog.Item item = new Catalog.Item(station.id, "artist", station.title, "", "",
-                    station.photo, "", "");
-            image = coverBox(item, "cream-soda".equals(station.id) ? "ref:cream-soda" : "", 32);
-        }
-        int icon = station.photo.isEmpty() ? 70 : 64;
+        frame.setContentDescription(station.item.title);
+        View image = asset(station.agent, ImageView.ScaleType.FIT_CENTER);
+        int icon = 70;
         LayoutParams iconParams = new LayoutParams(dp(icon), dp(icon));
         iconParams.leftMargin = dp(149 - icon / 2f);
         iconParams.topMargin = dp(34 - icon / 2f);
         frame.addView(image, iconParams);
 
-        TextView title = text(station.title, 15, 20, WHITE, false);
+        TextView title = text(station.item.title, 15, 20, WHITE, false);
         title.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         title.setMaxLines(3);
         LayoutParams nameParams = new LayoutParams(dp(112), -2);
@@ -1360,8 +1290,10 @@ final class ServiceView extends FrameLayout {
         }
     }
 
-    private LinearLayout shelf(LinearLayout column, String title, boolean chevron, boolean ranked, int bottom) {
-        new CatalogShelves(host).heading(column, title, chevron, ranked, null);
+    private LinearLayout shelf(LinearLayout column, String title, int bottom, List<Catalog.Item> expanded) {
+        CatalogShelves shelves = new CatalogShelves(host);
+        shelves.heading(column, title, !expanded.isEmpty(), false,
+                expanded.isEmpty() ? null : () -> shelves.open(title, expanded, tab));
         HorizontalScrollView scroll = horizontal();
         LinearLayout row = new LinearLayout(host);
         row.setPadding(dp(EDGE), 0, dp(EDGE), dp(bottom));
@@ -1386,17 +1318,6 @@ final class ServiceView extends FrameLayout {
         promoHeight = height;
         parent.addView(region, new LinearLayout.LayoutParams(-1, height + statusInset));
         return region;
-    }
-
-    private void setBackdrop(FrameLayout target, Promo promo, float opacity) {
-        View previous = target.getChildCount() == 0 ? null : target.getChildAt(target.getChildCount() - 1);
-        FrameLayout layer = backdropLayer(promo, opacity);
-        target.addView(layer, new LayoutParams(-1, -1));
-        if (previous != null) {
-            for (int i = target.getChildCount() - 3; i >= 0; i--) target.removeViewAt(i);
-            layer.setAlpha(0);
-            layer.animate().alpha(1).setDuration(400).withEndAction(() -> target.removeView(previous)).start();
-        }
     }
 
     private FrameLayout backdropLayer(Promo promo, float opacity) {
@@ -1587,14 +1508,14 @@ final class ServiceView extends FrameLayout {
 
 
     private static final class Station {
-        final String id, title, agent, photo;
+        final Catalog.Item item;
+        final String agent;
         final int fill, rim;
 
-        Station(String id, String title, String agent, String photo, int fill, int rim) {
-            this.id = id;
-            this.title = title;
+        Station(String playlistId, String title, String agent, int fill, int rim) {
+            this.item = new Catalog.Item("wave-playlist-" + playlistId, "station", title, "", "", "", "",
+                    "https://www.deezer.com/playlist/" + playlistId);
             this.agent = agent;
-            this.photo = photo;
             this.fill = palette(fill);
             this.rim = palette(rim);
         }
@@ -1615,7 +1536,7 @@ final class ServiceView extends FrameLayout {
 
         PetalBlob(Context context, Station station) {
             super(context);
-            raster = RASTERS.computeIfAbsent(station.id, ignored -> raster(station));
+            raster = RASTERS.computeIfAbsent(station.item.id, ignored -> raster(station));
         }
 
         private static android.graphics.Bitmap raster(Station station) {

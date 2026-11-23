@@ -45,7 +45,7 @@ final class BookVersions {
             this.chapters = new ArrayList<>();
             int seconds = 0;
             for (Catalog.Item chapter : chapters) {
-                if (!"track".equals(chapter.type) || (chapter.media.isEmpty() && !chapter.id.matches("track-[0-9]+"))) continue;
+                if (!"track".equals(chapter.type) || chapter.media.isEmpty()) continue;
                 this.chapters.add(chapter);
                 seconds += chapter.duration;
             }
@@ -108,6 +108,41 @@ final class BookVersions {
         return match;
     }
 
+    private static final String EXAMPLE_RECORDING = "open-reading-shark";
+
+    static Catalog.Item printEdition(Catalog catalog, Catalog.Item selected) {
+        if (!"audiobook".equals(selected.type)) return selected;
+        for (Catalog.Item work : catalog.local()) {
+            if ("book".equals(work.type) && (work.id.equals(selected.relatedId)
+                    || work.title.equalsIgnoreCase(selected.title)
+                    && !work.subtitle.isEmpty() && selected.subtitle.startsWith(work.subtitle))) return work;
+        }
+        return new Catalog.Item(selected.id, "book", selected.title, selected.subtitle,
+                selected.description, selected.image, "", selected.url);
+    }
+
+    static Audio availableAudio(Catalog catalog, Catalog.Item book, Catalog.Item selected) {
+        if ("audiobook".equals(selected.type) && !selected.media.isEmpty()) {
+            return new Audio(selected, Collections.emptyList(), new JSONObject());
+        }
+        Audio linked = localAudio(catalog, book);
+        if (linked.playable()) return linked;
+        return new Audio(exampleRecording(catalog), Collections.emptyList(), new JSONObject());
+    }
+
+    static Catalog.Item exampleRecording(Catalog catalog) {
+        for (Catalog.Item work : catalog.local()) {
+            if (EXAMPLE_RECORDING.equals(work.id)) return work;
+        }
+        throw new IllegalStateException("Bundled complete audiobook is missing");
+    }
+
+    static boolean usesExample(Audio audio, Catalog.Item book) {
+        if (audio.album == null || !EXAMPLE_RECORDING.equals(audio.album.id) || audio.album.relatedId.equals(book.id)) return false;
+        return !coreTitle(audio.album.title).equals(coreTitle(book.title))
+                || !containsWords(audio.album.subtitle, surname(book.subtitle));
+    }
+
     static Audio localAudio(Catalog catalog, Catalog.Item book) {
         Catalog.Item album = null;
         for (Catalog.Item candidate : catalog.local()) {
@@ -119,11 +154,14 @@ final class BookVersions {
         return new Audio(album, catalog.bundledChildren(book), new JSONObject());
     }
 
-    static Audio audio(Catalog catalog, Catalog.Item book) {
+    static Audio audio(Catalog catalog, Catalog.Item book, Catalog.Item selected) {
+        if ("audiobook".equals(selected.type) && !selected.media.isEmpty()) {
+            return new Audio(selected, Collections.emptyList(), new JSONObject());
+        }
         Audio bundled = localAudio(catalog, book);
         if (bundled.playable()) return bundled;
         try {
-            Catalog.Item match = matchAudio(book, catalog.audioBookSearch(audioQuery(book), 10));
+            Catalog.Item match = "audiobook".equals(selected.type) ? selected : matchAudio(book, catalog.audioBookSearch(audioQuery(book), 10));
             if (match == null) return bundled;
             JSONObject details;
             try {
@@ -192,6 +230,24 @@ final class BookVersions {
             if (matches.size() == 10) break;
         }
         return new ArrayList<>(matches.values());
+    }
+
+    static List<Catalog.Item> recommendations(List<Catalog.Item> local, Catalog.Item work,
+                                              String type, List<Catalog.Item> related) {
+        LinkedHashMap<String, Catalog.Item> picks = new LinkedHashMap<>();
+        for (Catalog.Item item : related) if (!item.title.equalsIgnoreCase(work.title)) picks.put(item.key(), item);
+        for (Catalog.Item item : local) {
+            if (picks.size() >= 10) break;
+            if (type.equals(item.type) && !item.title.equalsIgnoreCase(work.title)) picks.putIfAbsent(item.key(), item);
+        }
+        return new ArrayList<>(picks.values());
+    }
+
+    static Catalog.Item audioChapter(Catalog.Item chapter, Catalog.Item work) {
+        try {
+            return Catalog.Item.fromJson(chapter.toJson().put("type", "audiobook")
+                    .put("relatedId", work.id).put("altTitle", work.title));
+        } catch (JSONException e) { throw new IllegalArgumentException(e); }
     }
 
     private BookVersions() {}

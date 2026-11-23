@@ -24,9 +24,10 @@ fi
 
 build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
-"$javac" --release 11 -cp "$platform" -d "$build_dir" \
-    app/src/main/java/org/vibeorg/yaps/{Catalog,CinemaFeed,DiscoveryCatalog,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,IosContentLayout}.java qa/CatalogLogicCheck.java
-"$java" -cp "$platform:$build_dir" org.vibeorg.yaps.CatalogLogicCheck
+jsoup=app/libs/jsoup-1.18.3.jar
+"$javac" --release 11 -cp "$platform:$jsoup" -d "$build_dir" \
+    app/src/main/java/org/vibeorg/yaps/{Catalog,CinemaFeed,DiscoveryCatalog,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,IosContentLayout}.java qa/CatalogLogicCheck.java
+"$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.CatalogLogicCheck
 
 python3 - <<'PY'
 import json
@@ -100,4 +101,42 @@ for book in books:
     assert len(words) >= 125 and book["subtitle"].strip() and book["source"].startswith("https://"), book["id"]
     assert (assets / "ios_visual" / covers[book["image"].removeprefix("asset:")]).is_file(), book["id"]
 print(f"Discovery integrity passed: {len(films)} films, {len(books)} full texts ({min(lengths)}–{max(lengths)} words), {len(tracks)} tracks")
+PY
+
+python3 - <<'PY'
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+assets = Path("app/src/main/assets")
+data = json.loads((assets / "discovery.json").read_text())
+books = {row["id"]: row for row in csv.DictReader(Path("qa/demo-edition-art.tsv").open(), delimiter="\t")}
+art = {key: assets / "ios_visual" / path for table in (assets / "ios_visual").glob("*.tsv")
+       for key, path, density in (row.split("\t") for row in table.read_text().splitlines() if row)}
+covers = set()
+for row in books.values():
+    actual = hashlib.sha256(art[row["art_key"]].read_bytes()).hexdigest()
+    assert actual == row["asset_sha256"] and actual not in covers and row["author"], row
+    covers.add(actual)
+film_art = {row['id'] for row in csv.DictReader(Path('qa/film-art-sources.tsv').open(), delimiter='\t')}
+titles = json.loads((assets / 'catalog.json').read_text())['items'] + data['editions'] + data['movies']
+index = {row['type'] + ':' + row['id']: row for row in titles}
+for shelf in data['shelves']:
+    if shelf.get('featured') and shelf['tab'] == 3:
+        assert not {'book:fedorova-35-july', 'book:graeber-truth'}.intersection(shelf['items'])
+    assert len(shelf['items']) == len(set(shelf['items'])) >= 2 and shelf['source'].startswith('https://')
+    for key in shelf['items']:
+        item = index[key]
+        if shelf['tab'] == 3:
+            proof = books[item['id']]
+            assert (item['title'], item['subtitle']) == (proof['title'], proof['author'])
+        else:
+            assert item['id'] in film_art or item['id'] in {'kp-258687', 'kp-447301', 'local-shelf-project', 'kp-4540126', 'kp-5283168'}
+snippet = (assets/'media/open/books/excerpt-anna-karenina.txt').read_text()
+assert len(snippet.split()) == 711 and 'Все счастливые семьи похожи' in snippet and snippet.rstrip().endswith('не находил ответа.')
+jar = Path('app/libs/jsoup-1.18.3.jar')
+assert hashlib.sha256(jar.read_bytes()).hexdigest() == '5be1ccd3228ae5fd6eed1bd6d827bac2bc65b91c20e9957d16ea65f739f15302'
+print(f"Signed-out showcase integrity: {len(data['shelves'])} themed/featured shelf definitions, "
+      f"{len(books)} identified book editions, {len(covers)} distinct packaged covers; book excerpt 711 words.")
 PY

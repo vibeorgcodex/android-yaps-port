@@ -162,6 +162,8 @@ public final class IosAssets {
             case "kp-447301": return "collectionInception";
             case "kp-5283168": return "collectionPerfectDays";
             case "kp-2000461": return "recentStill2000461";
+            case "gb-JY5EDwAAQBAJ": return "collectionCrimePunishment1867";
+            case "gb-6rbPEQAAQBAJ": return "collectionLittlePrinceEdition";
             case "gb-AMoTDgAAQBAJ": return "collectionLaPeste";
             case "gb-5UhmEQAAQBAJ": return "collectionAnnaKarenina";
             case "gb-E_xrEAAAQBAJ": return "collectionOrwell1984";

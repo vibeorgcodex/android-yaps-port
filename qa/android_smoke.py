@@ -106,7 +106,11 @@ class Device:
         self.tap(TAB_IDS[label], 'resource-id')
 
     def search(self, query):
-        self.tap('Поиск')
+        finder = self.wait('Поиск')
+        left, top, right, bottom = bounds(finder)
+        self.tap_node(finder)
+        if right - left <= bottom - top + 2:
+            self.tap('Поиск')
         self.tap('Поисковый запрос', 'content-desc', clickable=False)
         self.shell('input', 'text', query.replace(' ', '%s'))
         if 'mInputShown=true' in self.shell('dumpsys', 'input_method'):

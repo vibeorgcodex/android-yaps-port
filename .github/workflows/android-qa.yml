@@ -93,6 +93,7 @@ jobs:
             python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/design --profiles reference --suites design material music-feed
             adb shell svc wifi enable
             adb shell svc data enable
+            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/interaction --profiles reference --suites collection-pages music-controls services mix-art book-reading overflow
             python qa/check-shared-film-home.py --apk apks/ProtoPlus.apk --output evidence/shared-film-home
             python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details components library playback import-ui public-votes media-frames load --repeat-demo --settings-backdrop --rounds 2
             python qa/capture-android.py --profile reference --tabs home collection --output evidence/screens

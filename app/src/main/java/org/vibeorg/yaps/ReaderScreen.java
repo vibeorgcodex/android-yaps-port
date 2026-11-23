@@ -1,10 +1,8 @@
 package org.vibeorg.yaps;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -34,7 +32,8 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.PopupMenu;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import android.widget.Toast;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -66,7 +65,7 @@ final class ReaderScreen {
     private static final int DEFAULT_FONT_SIZE = 18;
     private static final int MIN_FONT_SIZE = 16;
     private static final int MAX_FONT_SIZE = 34;
-    private final Activity activity;
+    private final MainActivity activity;
     private final Catalog catalog;
     private final Catalog.Item book;
     private final Dialog dialog;
@@ -85,7 +84,7 @@ final class ReaderScreen {
     private LinearLayout toolbar;
     private LinearLayout bottomBar;
     private LinearLayout mini;
-    private ChromeFade scrim;
+    private View scrim;
     private View lowerScrim;
     private TextView title;
     private TextView author;
@@ -99,6 +98,7 @@ final class ReaderScreen {
     private boolean night;
     private boolean chromeShown;
     private boolean loaded;
+    private boolean completeText;
     private boolean restoring;
     private boolean dragging;
     private boolean miniExpanded;
@@ -113,18 +113,28 @@ final class ReaderScreen {
     private int restoreTarget;
     private ViewTreeObserver.OnPreDrawListener restoreListener;
 
-    static Dialog show(Activity activity, Catalog catalog, Catalog.Item book) {
+    static Dialog show(MainActivity activity, Catalog catalog, Catalog.Item book) {
         return show(activity, catalog, book, null, null, null, null);
     }
 
-    static Dialog show(Activity activity, Catalog catalog, Catalog.Item book, Artwork artwork,
+    static Dialog show(MainActivity activity, Catalog catalog, Catalog.Item book, Artwork artwork,
                        Predicate<Catalog.Item> isSaved, Consumer<Catalog.Item> toggleSaved, MediaController media) {
+        return show(activity, catalog, book, artwork, isSaved, toggleSaved, media, null);
+    }
+
+    enum Tool { CONTENTS, SEARCH }
+
+    private Tool openingTool;
+
+    static Dialog show(MainActivity activity, Catalog catalog, Catalog.Item book, Artwork artwork,
+                       Predicate<Catalog.Item> isSaved, Consumer<Catalog.Item> toggleSaved, MediaController media, Tool tool) {
         ReaderScreen screen = new ReaderScreen(activity, catalog, book, artwork, isSaved, toggleSaved, media);
+        screen.openingTool = tool;
         screen.open();
         return screen.dialog;
     }
 
-    private ReaderScreen(Activity activity, Catalog catalog, Catalog.Item book, Artwork artwork,
+    private ReaderScreen(MainActivity activity, Catalog catalog, Catalog.Item book, Artwork artwork,
                          Predicate<Catalog.Item> isSaved, Consumer<Catalog.Item> toggleSaved, MediaController media) {
         this.activity = activity;
         this.catalog = catalog;
@@ -136,8 +146,7 @@ final class ReaderScreen {
         hasMusic = media != null && media.isPlaying() && media.current() != null
                 && !media.current().type.equals("movie") && !media.current().type.equals("series");
         dialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
-        prefs = activity instanceof MainActivity ? ((MainActivity) activity).sessionPreferences("reader")
-                : activity.getSharedPreferences("reader", Context.MODE_PRIVATE);
+        prefs = activity.sessionPreferences("reader");
         positionKey = "position:" + book.type + ":" + book.id;
         night = prefs.getBoolean("night", true);
         fontSize = prefs.getInt("font_size", DEFAULT_FONT_SIZE);
@@ -148,6 +157,7 @@ final class ReaderScreen {
         dialog.setOnDismissListener(d -> {
             handler.removeCallbacksAndMessages(null);
             savePosition();
+            activity.collectionReadingChanged();
             worker.shutdownNow();
         });
         root = new FrameLayout(activity);
@@ -173,13 +183,16 @@ final class ReaderScreen {
 
         Uri wikiSource = Uri.parse(book.source);
         Uri source = isWikisourceArticle(wikiSource) ? wikiSource : Uri.parse(book.url);
-        scrim = ChromeFade.header(root, scroll, dp(97));
+        scrim = new View(activity);
+        scrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        root.addView(scrim, new FrameLayout.LayoutParams(-1, dp(153), Gravity.TOP));
         lowerScrim = new View(activity);
         root.addView(lowerScrim, new FrameLayout.LayoutParams(-1, dp(hasMusic ? 232 : 172), Gravity.BOTTOM));
         buildToolbar(source);
         buildBottom();
+        bottomBar.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> updateFooterShade());
+        root.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> updateFooterShade());
         if (hasMusic) buildMini();
-        applyTheme();
 
         GestureDetector tap = new GestureDetector(activity, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent event) {
@@ -223,13 +236,15 @@ final class ReaderScreen {
             FrameLayout.LayoutParams slot = (FrameLayout.LayoutParams) toolbar.getLayoutParams();
             slot.topMargin = Math.max(dp(49), insets.getSystemWindowInsetTop());
             toolbar.setLayoutParams(slot);
-            scrim.height(chromeShown ? slot.height + slot.topMargin : 0);
+            scrim.getLayoutParams().height = slot.topMargin + slot.height + dp(56);
+            scrim.requestLayout();
             FrameLayout.LayoutParams footer = (FrameLayout.LayoutParams) bottomBar.getLayoutParams();
             footer.bottomMargin = Math.max(dp(32), bottom + dp(8));
             bottomBar.setLayoutParams(footer);
             return insets;
         });
         dialog.show();
+        applyTheme();
         window.setLayout(-1, -1);
         setChrome(false);
         intro = () -> setChrome(true);
@@ -246,16 +261,7 @@ final class ReaderScreen {
         layout.setMargins(dp(12), dp(49), dp(12), 0);
         root.addView(toolbar, layout);
         toolbar.addView(icon("iconCross", "Закрыть", true, dialog::dismiss));
-        View cover;
-        if (activity instanceof MainActivity) {
-            cover = ((MainActivity) activity).art(book, 0);
-        } else {
-            ImageView image = new ImageView(activity);
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            IosAssets.apply(image, IosAssets.artworkKey(book));
-            if (artwork != null) image.post(() -> artwork.load(book.image, image));
-            cover = image;
-        }
+        View cover = activity.art(book, 0);
         LinearLayout.LayoutParams coverSlot = new LinearLayout.LayoutParams(dp(28), dp(40));
         coverSlot.setMargins(dp(4), 0, dp(8), 0);
         toolbar.addView(new BookFigure(activity, cover, 2), coverSlot);
@@ -278,7 +284,7 @@ final class ReaderScreen {
         updateFavorite();
         toolbar.addView(favorite);
         ImageButton more = icon("iconMore", "Ещё", true, null);
-        more.setOnClickListener(v -> showOptions(more, source));
+        more.setOnClickListener(v -> showOptions(source));
         toolbar.addView(more);
     }
 
@@ -296,7 +302,7 @@ final class ReaderScreen {
         chevron.setColorFilter(IosShelfUi.SUBTITLE, android.graphics.PorterDuff.Mode.SRC_IN);
         chapter.addView(chevron, new LinearLayout.LayoutParams(dp(16), dp(16)));
         chapter.setMinimumHeight(dp(24));
-        chapter.setOnClickListener(v -> move(0));
+        chapter.setOnClickListener(v -> contents());
         bottomBar.addView(chapter);
 
         LinearLayout captions = horizontal();
@@ -417,8 +423,7 @@ final class ReaderScreen {
                         if (!miniExpanded && dx > dp(40) && dx > Math.abs(dy)) {
                             miniThrown = true;
                             mini.setVisibility(View.GONE);
-                            lowerScrim.getLayoutParams().height = dp(172);
-                            lowerScrim.requestLayout();
+                            updateFooterShade();
                             styleContent();
                         } else if (miniExpanded && Math.abs(dx) >= Math.max(dp(24), .3f * (view.getWidth() - dp(52)))
                                 && Math.abs(dx) > Math.abs(dy)) {
@@ -466,6 +471,20 @@ final class ReaderScreen {
         mini.setContentDescription((miniExpanded ? "Открыть плеер, " : "Развернуть плеер, ") + current.title);
     }
 
+    private void updateFooterShade() {
+        if (root.getHeight() == 0 || bottomBar.getHeight() == 0) return;
+        // Text size, navigation insets and the mini player all change the footer height.
+        // Start fading into the page above the first label rather than underneath it.
+        int solid = root.getHeight() - bottomBar.getTop() + dp(6);
+        if (hasMusic && !miniThrown) solid = Math.max(solid, dp(208));
+        int full = solid + dp(44);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) lowerScrim.getLayoutParams();
+        if (params.height != full) {
+            params.height = full;
+            lowerScrim.setLayoutParams(params);
+        }
+    }
+
     private void setChrome(boolean show) {
         if (intro != null) {
             handler.removeCallbacks(intro);
@@ -473,10 +492,8 @@ final class ReaderScreen {
         }
         if (chromeShown == show && toolbar.getVisibility() == (show ? View.VISIBLE : View.INVISIBLE)) return;
         chromeShown = show;
-        FrameLayout.LayoutParams bar = (FrameLayout.LayoutParams) toolbar.getLayoutParams();
-        scrim.height(show ? bar.height + bar.topMargin : 0);
         boolean animate = root.isLaidOut() && android.animation.ValueAnimator.areAnimatorsEnabled();
-        for (View part : new View[]{toolbar, lowerScrim, bottomBar}) {
+        for (View part : new View[]{toolbar, scrim, lowerScrim, bottomBar}) {
             part.animate().cancel();
             int travel = part == toolbar ? -dp(93) : part == bottomBar ? dp(172) : 0;
             if (!animate) {
@@ -503,23 +520,36 @@ final class ReaderScreen {
         else content.setLineSpacing(target - content.getPaint().getFontMetricsInt(null), 1);
     }
 
-    private void showOptions(View anchor, Uri source) {
-        PopupMenu options = new PopupMenu(activity, anchor);
-        options.getMenu().add("В начало").setOnMenuItemClickListener(selected -> {
-            move(0);
-            return true;
-        });
-        options.getMenu().add(night ? "Светлая тема" : "Тёмная тема").setOnMenuItemClickListener(selected -> {
-            toggleNight();
-            return true;
-        });
+    private void showOptions(Uri source) {
+        ActionSheet options = new ActionSheet(activity);
+        options.group(new ActionSheet.Entry("iconList", "Оглавление", this::contents),
+                new ActionSheet.Entry("iconSearch", "Поиск по книге", this::findInText),
+                new ActionSheet.Entry("iconFontSize", night ? "Светлая тема" : "Тёмная тема", this::toggleNight));
         if ("https".equals(source.getScheme())) {
-            options.getMenu().add("Открыть источник").setOnMenuItemClickListener(selected -> {
-                openSource(source);
-                return true;
-            });
+            options.group(new ActionSheet.Entry("iconCircleInfo", "Открыть источник", () -> openSource(source)));
         }
-        options.show();
+        options.show(dialog.getWindow());
+    }
+
+    private void contents() {
+        ActionSheet sheet = new ActionSheet(activity);
+        List<ActionSheet.Entry> chapters = new ArrayList<>();
+        String body = content.getText().toString();
+        Matcher marks = Pattern.compile("(?m)^(?:[IVXLCDM]{1,8}\\.?|[0-9]{1,3}\\.?|(?:Глава|Часть|Раздел) [^\\n]{1,60})$").matcher(body);
+        while (marks.find()) {
+            int index = marks.start();
+            String title = marks.group();
+            if (title.matches("[0-9IVXLCDM]+\\.?")) title = "Глава " + title;
+            chapters.add(new ActionSheet.Entry("iconBook", title, () -> {
+                if (content.getLayout() != null) {
+                    int line = content.getLayout().getLineForOffset(index);
+                    scroll.scrollTo(0, content.getLayout().getLineTop(line));
+                }
+            }));
+        }
+        if (chapters.isEmpty()) chapters.add(new ActionSheet.Entry("iconBook", book.title, () -> move(0)));
+        sheet.group(chapters.toArray(new ActionSheet.Entry[0]));
+        sheet.show(dialog.getWindow());
     }
 
     private void updateFavorite() {
@@ -600,14 +630,12 @@ final class ReaderScreen {
         ImageButton button = new ImageButton(activity);
         button.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
         button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        button.setPadding(dp(12), dp(12), dp(12), dp(12));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x50ffffff),
                 glass ? new InsetDrawable(round(0x26ffffff, 24), dp(4)) : null, round(Color.WHITE, 24)));
-        if ("iconCross".equals(key)) {
-            // Installing the inset background resets ImageButton padding. The iOS M icon box is 20 pt.
-            int inset = dp(14);
-            button.setPadding(inset, inset, inset, inset);
-        }
+        // Set this after the inset drawable, which otherwise replaces ImageButton's padding.
+        // The chrome M glyph occupies 20 dp in a 48 dp touch target.
+        int inset = dp(glass ? 14 : 12);
+        button.setPadding(inset, inset, inset, inset);
         IosAssets.apply(button, key);
         button.setColorFilter(Color.WHITE);
         button.setContentDescription(label);
@@ -627,8 +655,12 @@ final class ReaderScreen {
     }
 
     private ReadingText loadText(Uri source) {
+        String downloaded = activity.downloadedBookText(book);
+        if (!downloaded.isEmpty()) return new ReadingText(OpenMedia.hasBook(book) ? "Полный текст" : "Скачанный фрагмент", plainText(downloaded));
         String local = OpenMedia.bookText(activity, book);
         if (!local.isEmpty()) return new ReadingText("Полный текст", local);
+        String excerpt = OpenMedia.bookExcerpt(activity, book);
+        if (!excerpt.isEmpty()) return new ReadingText("Фрагмент", excerpt);
         if (isWikisourceArticle(source)) {
             try {
                 String wiki = fetchWikisource(source);
@@ -648,6 +680,7 @@ final class ReaderScreen {
             return new ReadingText(label, plainText(annotation == null ? book.text : annotation));
         }
         String body = annotation == null ? "" : plainText(annotation);
+        if (body.isEmpty()) body = BookDescriptions.synopsis(book, "");
         return body.isEmpty() ? new ReadingText("Текст недоступен", "Для этой книги пока нет доступного текста.")
                 : new ReadingText("Аннотация", body);
     }
@@ -656,6 +689,8 @@ final class ReaderScreen {
         if (!dialog.isShowing() || activity.isDestroyed()) return;
         kind.setText(result.label);
         String text = result.text;
+        completeText = "Полный текст".equals(result.label) || "Викитека".equals(result.label) && text.length() <= MAX_TEXT_LENGTH;
+        prefs.edit().putBoolean("partial:" + book.key(), !completeText).apply();
         if (!OpenMedia.hasBook(book) && text.length() > MAX_TEXT_LENGTH) {
             int lastBreak = text.lastIndexOf('\n', MAX_TEXT_LENGTH);
             int end = lastBreak >= MAX_TEXT_LENGTH - 2000 ? lastBreak : MAX_TEXT_LENGTH;
@@ -665,6 +700,14 @@ final class ReaderScreen {
         content.setText(text);
         words = text.isEmpty() ? 0 : text.trim().replace('\u00a0', ' ').split("\\s+").length;
         loaded = true;
+        Tool tool = openingTool;
+        openingTool = null;
+        if (tool != null) content.post(() -> {
+            if (!dialog.isShowing()) return;
+            setChrome(true);
+            if (tool == Tool.SEARCH) findInText();
+            else contents();
+        });
     }
 
     private static String plainText(String text) {
@@ -768,8 +811,44 @@ final class ReaderScreen {
         remaining.setTextColor(night ? 0x80ffffff : 0x80292416);
         content.setTextColor(night ? 0xccffffff : INK);
         for (ImageButton button : icons) button.setColorFilter(button == miniPlay ? Color.WHITE : main);
-        scrim.setBackground(ChromeFade.gradient(page, true));
-        lowerScrim.setBackground(ChromeFade.gradient(page, false));
+        scrim.setBackground(new ReaderPanelBackground(page, true, dp(56)));
+        lowerScrim.setBackground(new ReaderPanelBackground(page, false, dp(44)));
+        dialog.getWindow().setNavigationBarColor(page);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = dialog.getWindow().getInsetsController();
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (bars != null) bars.setSystemBarsAppearance(night ? 0 : light, light);
+        } else {
+            View decor = dialog.getWindow().getDecorView();
+            int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            decor.setSystemUiVisibility((decor.getSystemUiVisibility() & ~light) | (night ? 0 : light));
+        }
+    }
+
+    /** A solid surface behind the controls and a fading edge towards the text. */
+    private static final class ReaderPanelBackground extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
+        private final int paper;
+        private final boolean top;
+
+        private final int tail;
+
+        ReaderPanelBackground(int paper, boolean top, int tail) {
+            this.paper = paper;
+            this.top = top;
+            this.tail = tail;
+        }
+
+        @Override protected void onBoundsChange(android.graphics.Rect r) {
+            int clear = paper & 0x00ffffff;
+            if (r.height() > 0) paint.setShader(new android.graphics.LinearGradient(0, top ? r.top : r.bottom,
+                    0, top ? r.bottom : r.top, new int[]{paper, paper, clear},
+                    new float[]{0, Math.max(0, 1 - tail / (float) r.height()), 1}, android.graphics.Shader.TileMode.CLAMP));
+        }
+        @Override public void draw(android.graphics.Canvas canvas) { canvas.drawRect(getBounds(), paint); }
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); invalidateSelf(); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     private int scrollRange() {
@@ -779,7 +858,9 @@ final class ReaderScreen {
 
     private int scrollFraction() {
         int range = scrollRange();
-        return range == 0 ? 0 : Math.round((float) scroll.getScrollY() / range * PROGRESS_MAX);
+        if (range == 0) return loaded && content.length() > 0 && scroll.getHeight() > 0
+                && completeText ? PROGRESS_MAX : 0;
+        return Math.round((float) scroll.getScrollY() / range * PROGRESS_MAX);
     }
 
     private void move(int value) {
@@ -790,7 +871,7 @@ final class ReaderScreen {
     private void updateProgress() {
         if (!loaded || restoring) return;
         boolean canScroll = scrollRange() > 0;
-        int fraction = canScroll ? Math.round(scrollFraction() / 5f) * 5 : PROGRESS_MAX;
+        int fraction = Math.round(scrollFraction() / 5f) * 5;
         navigator.setEnabled(canScroll);
         if (!dragging) navigator.setProgress(fraction);
         progress.setText(Math.round(fraction / 10f) + " %");

@@ -324,6 +324,25 @@ final class IosShelfUi {
                 && !item.subtitle.toLowerCase(java.util.Locale.ROOT).contains("режисс"));
     }
 
+    void addProgress(LinearLayout cardView, double fraction) {
+        if (fraction <= 0 || fraction >= 1) return;
+        FrameLayout progress = progressBar(fraction, 40);
+        LinearLayout.LayoutParams progressBox = new LinearLayout.LayoutParams(dp(40), dp(3));
+        progressBox.gravity = Gravity.CENTER_HORIZONTAL;
+        progressBox.topMargin = dp(4);
+        progress.setContentDescription("Прогресс " + Math.round(100 * fraction) + "%");
+        cardView.addView(progress, progressBox);
+    }
+
+    FrameLayout progressBar(double fraction, float widthDp) {
+        FrameLayout progress = new FrameLayout(host);
+        progress.setBackground(capsule(0x26ffffff, 4));
+        View played = new View(host);
+        played.setBackground(capsule(0xffd88dfc, 4));
+        progress.addView(played, new FrameLayout.LayoutParams(dp((float) (widthDp * fraction)), -1));
+        return progress;
+    }
+
     View artwork(Catalog.Item item, int width, int height) {
         if (!"book".equals(item.type)) return image(item, circular(item) ? width : music(item) ? 12 : 8);
         return new BookFigure(host, image(item, 0));
