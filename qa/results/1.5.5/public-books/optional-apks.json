@@ -1,0 +1,50 @@
+{
+  "standard": {
+    "package": "org.vibeorg.yaps",
+    "version_name": "1.5.5",
+    "version_code": 15,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "dex_sha256": {
+      "classes.dex": "702a493f786d83821a81f70ce4f0f45d442e7d49a1318a632e1c1ee2fd8d6ef6"
+    },
+    "packaged_assets_verified": 595,
+    "zipaligned": true,
+    "bytes": 98877645,
+    "apk_sha256": "3032c2c5a8c500829ab960105ddf0d8667ab96b1d29554d2071cc863cc4504ec"
+  },
+  "demoPlus": {
+    "package": "org.vibeorg.yaps.demo.plus",
+    "version_name": "1.5.5",
+    "version_code": 15,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "dex_sha256": {
+      "classes.dex": "702a493f786d83821a81f70ce4f0f45d442e7d49a1318a632e1c1ee2fd8d6ef6"
+    },
+    "packaged_assets_verified": 595,
+    "zipaligned": true,
+    "bytes": 98877665,
+    "apk_sha256": "02739886163978f252ee662997cc1bcfe4b973d8e8acb02990637ae44b8960ce"
+  },
+  "demoLikes": {
+    "package": "org.vibeorg.yaps.demo.likes",
+    "version_name": "1.5.5",
+    "version_code": 15,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "dex_sha256": {
+      "classes.dex": "702a493f786d83821a81f70ce4f0f45d442e7d49a1318a632e1c1ee2fd8d6ef6"
+    },
+    "packaged_assets_verified": 595,
+    "zipaligned": true,
+    "bytes": 98877669,
+    "apk_sha256": "e06df1280a9f145ce811504ad0557e67cee5d27c4bbd81dc711e6248ed2ff66c"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "suites": [
+    "book-reading"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-book-reading",
+      "pass": false,
+      "error": "book-reading failed, see reference-book-reading.txt",
+      "focused_window_after_failure": "Window{2680bfe u0 com.android.settings/com.android.settings.Settings$NetworkDashboardActivity}",
+      "elapsed_s": 177.26
+    },
+    {
+      "name": "compact-book-reading",
+      "transcript": "compact-book-reading.txt",
+      "screenshots": [
+        "compact-book-reading-audio-storefront.png",
+        "compact-book-reading-audio-detail.png",
+        "compact-book-reading-print-detail.png",
+        "compact-book-reading-audio-fallback.png",
+        "compact-book-reading-audio-speed.png",
+        "compact-book-reading-audio-chapters.png",
+        "compact-book-reading-audio-mini.png",
+        "compact-book-reading-audio.png",
+        "compact-book-reading-reader.png",
+        "compact-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 32502,
+        "elapsed_ms": 72252,
+        "cpu_percent_of_one_core": 45.0,
+        "pss_start_kib": 42525,
+        "pss_end_kib": 59021
+      },
+      "pass": true,
+      "elapsed_s": 100.81
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "ecf8409f5b65db118f3492b95a3f4ee5d54108ea260c5e1668e4b3b0bea2f610",
+      "compared_with": "build/qa155/public-book-shipping/app.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "b46f9aee927dce6b41faaa1da17e5562fb08ed8c684b2f62442d859145920192",
+      "compared_with": "build/qa155/public-book-shipping/checks.apk"
+    }
+  ]
+}

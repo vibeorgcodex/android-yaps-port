@@ -41,6 +41,7 @@ jobs:
           python3 qa/check-sports-calendar.py
           python3 -m unittest discover -s qa -p 'test_*.py'
           python3 scripts/package-personal-skill.py --check
+          python3 qa/test-public-book-import.py
           python3 qa/test-personal-ebook.py
           python3 qa/check-personal-bookmate.py
           python3 qa/check-personal-kinopoisk.py

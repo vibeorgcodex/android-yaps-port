@@ -1,0 +1,15 @@
+{
+  "catalog_sha256": "25655af6edca8af84161db29f20ac87a904baa9fb2c7f5d1e5338900259b95a6",
+  "asset_files": 10,
+  "asset_bytes": 709247,
+  "ott_playable_titles": 1,
+  "ott_metadata_only_titles": 1,
+  "ott_video_seconds": 31.0,
+  "intro_tracks": 3,
+  "main_contexts": 6,
+  "nested_contexts": 4,
+  "apk_sha256": "a8efd2d9f43d056eb4246311f1b4d09da394a67e90dafd5272855131736547da",
+  "synthetic": true,
+  "checks_apk_sha256": "de480e27dbec7be13153eca2e273dcb7d59bd10877279f1e29ae82edb022a6cc",
+  "cinema_separate_cover_backdrop_logo": true
+}

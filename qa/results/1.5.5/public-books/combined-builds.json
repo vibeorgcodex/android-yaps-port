@@ -1,0 +1,28 @@
+{
+  "synthetic": true,
+  "builds": [
+    {
+      "label": "workspace_candidate",
+      "catalog_sha256": "12c83be10f885690d17492e52cac93e0ec54827d5eb0ac3c6d9f0b245abe69ba",
+      "apk_sha256": "873541c9ef068b1dd8d7e942b75c7913519a49b4619075b40c656e13e00692b2",
+      "dex_sha256": "da947dbc38176a529d3f23af303f18720f1ee2c8d77c4eb55d37afc4e9d3ee67",
+      "personal_assets_verified": 12,
+      "personal_asset_bytes": 710941,
+      "public_shelves": 2,
+      "public_editions": 2,
+      "public_covers": 2
+    },
+    {
+      "label": "clean_github_tag",
+      "catalog_sha256": "12c83be10f885690d17492e52cac93e0ec54827d5eb0ac3c6d9f0b245abe69ba",
+      "apk_sha256": "e4ca0f19c8fd4d714cb050ccd9b0cafc9d2f15c56e33e83e3e681b8fd96693c0",
+      "dex_sha256": "702a493f786d83821a81f70ce4f0f45d442e7d49a1318a632e1c1ee2fd8d6ef6",
+      "personal_assets_verified": 12,
+      "personal_asset_bytes": 710941,
+      "public_shelves": 2,
+      "public_editions": 2,
+      "public_covers": 2,
+      "release_commit": "4f79a26fcd6131052dff7892e181c52ae2c65fa1"
+    }
+  ]
+}

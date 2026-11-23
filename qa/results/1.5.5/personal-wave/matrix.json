@@ -1,0 +1,114 @@
+{
+  "suites": [
+    "personal-wave",
+    "personal-catalog"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-personal-wave",
+      "transcript": "reference-personal-wave.txt",
+      "screenshots": [
+        "reference-personal-wave-wave-cutout.png",
+        "reference-personal-wave-wave-portrait.png",
+        "reference-personal-wave-wave-text.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 23241,
+        "elapsed_ms": 57776,
+        "cpu_percent_of_one_core": 40.2,
+        "pss_start_kib": 25191,
+        "pss_end_kib": 38361
+      },
+      "pass": true,
+      "elapsed_s": 86.52
+    },
+    {
+      "name": "reference-personal-catalog",
+      "transcript": "reference-personal-catalog.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 7982,
+        "elapsed_ms": 20011,
+        "cpu_percent_of_one_core": 39.9,
+        "pss_start_kib": 26165,
+        "pss_end_kib": 37134
+      },
+      "pass": true,
+      "elapsed_s": 46.17
+    },
+    {
+      "name": "compact-personal-wave",
+      "transcript": "compact-personal-wave.txt",
+      "screenshots": [
+        "compact-personal-wave-wave-cutout.png",
+        "compact-personal-wave-wave-portrait.png",
+        "compact-personal-wave-wave-text.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13764,
+        "elapsed_ms": 38893,
+        "cpu_percent_of_one_core": 35.4,
+        "pss_start_kib": 25665,
+        "pss_end_kib": 37280
+      },
+      "pass": true,
+      "elapsed_s": 57.94
+    },
+    {
+      "name": "compact-personal-catalog",
+      "transcript": "compact-personal-catalog.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 6472,
+        "elapsed_ms": 16696,
+        "cpu_percent_of_one_core": 38.8,
+        "pss_start_kib": 25041,
+        "pss_end_kib": 37917
+      },
+      "pass": true,
+      "elapsed_s": 37.01
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps.personal.u888911f11be9c480",
+      "installed_sha256": "892eecb6554a192d9b1fe21145134a4b3cc539642598aa7f06e6c0ecbdb9cd88",
+      "compared_with": "build/qa155/kit-wave-final-pair/app.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.personal.u888911f11be9c480.test",
+      "installed_sha256": "8b66da614fefa711709ac75e1619abbbe6e068ce2e0a18a8b3ee963488cbdff9",
+      "compared_with": "build/qa155/kit-wave-final-pair/checks.apk"
+    }
+  ]
+}

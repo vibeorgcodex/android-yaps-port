@@ -1,0 +1,58 @@
+{
+  "commands": {
+    "python3 -m unittest discover -s qa -p test_*.py": {
+      "tests_passed": 76
+    },
+    "python3 qa/check-personal-bookmate.py": {
+      "tests_passed": 7
+    },
+    "python3 qa/check-personal-kinopoisk.py": {
+      "tests_passed": 8
+    },
+    "python3 qa/test-personal-music.py": {
+      "tests_passed": 6
+    },
+    "python3 qa/test-personal-ebook.py": {
+      "tests_passed": 4
+    },
+    "./qa/check-home.sh": {
+      "assertions_passed": 68259,
+      "max_geometry_error_dp": 5.68e-14,
+      "max_anchor_error_dp": 4.55e-13,
+      "drift_after_100_cycles_dp": 0.0
+    },
+    "./qa/check-catalog.sh": {
+      "seed_items": 133,
+      "saved_entries": 49,
+      "recent_entries": 8,
+      "linked_collections": 21,
+      "viewports": 9,
+      "geometry_assertions": 54,
+      "search_assertions": 35,
+      "concurrent_cache_callers": 16,
+      "anonymous_showcase_assertions": 6
+    }
+  },
+  "shape_resolution_px": [
+    640,
+    640
+  ],
+  "original_shapes_parsed": 224,
+  "shape_fidelity": [
+    {
+      "alpha_mask_iou": 0.999997,
+      "rgb_mae_of_255": 2.551,
+      "median_hue_delta_degrees": 0.2
+    },
+    {
+      "alpha_mask_iou": 1.0,
+      "rgb_mae_of_255": 2.208,
+      "median_hue_delta_degrees": 0.22
+    },
+    {
+      "alpha_mask_iou": 0.999977,
+      "rgb_mae_of_255": 3.314,
+      "median_hue_delta_degrees": 0.27
+    }
+  ]
+}

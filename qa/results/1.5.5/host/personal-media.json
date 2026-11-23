@@ -1,0 +1,43 @@
+{
+  "data": "generated synthetic fixture",
+  "catalog_sha256": "1b2b83138e50682c5b55257906c99581f1fbfd33e2ea4e59ca176dc4e990c3bd",
+  "apk_sha256": "c78f529085726d1c53441eb99405d5b55eaaa17962016d8dee93c953abf35a0b",
+  "asset_files": 8,
+  "asset_bytes": 1196519,
+  "packaged_assets_verified": 601,
+  "signature_v2": true,
+  "zipaligned": true,
+  "source_hashes_match": true,
+  "utf8_book_matches": true,
+  "decoded_stored_media": {
+    "m4a": {
+      "streams": [
+        "aac"
+      ],
+      "bytes": 270445,
+      "aligned": true
+    },
+    "mp3": {
+      "streams": [
+        "mp3"
+      ],
+      "bytes": 248937,
+      "aligned": true
+    },
+    "aac": {
+      "streams": [
+        "aac"
+      ],
+      "bytes": 271646,
+      "aligned": true
+    },
+    "mp4": {
+      "streams": [
+        "h264",
+        "aac"
+      ],
+      "bytes": 400427,
+      "aligned": true
+    }
+  }
+}

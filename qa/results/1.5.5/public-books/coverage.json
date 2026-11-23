@@ -1,0 +1,32 @@
+{
+  "mode": "anonymous",
+  "language": "ru",
+  "started": "2026-11-23T13:49:35+00:00",
+  "finished": "2026-11-23T13:49:35+00:00",
+  "scope": "showcases reachable from Russian root navigation",
+  "counts": {
+    "discoveredShowcases": 0,
+    "readShowcases": 0,
+    "sections": 0,
+    "placements": 0,
+    "uniqueResources": 0,
+    "apiAttempts": 1,
+    "rootPositions": 0,
+    "sectionsPages": 0,
+    "resourcesPages": 0
+  },
+  "complete": false,
+  "reasons": [
+    "proxy_connect_denied"
+  ],
+  "errors": [
+    {
+      "reason": "proxy_connect_denied",
+      "url": "https://api.bookmate.ru/api/v6/showcases/ru/root_navigation"
+    }
+  ],
+  "unresolvedCursors": [],
+  "confirmedPagination": [],
+  "unknownTypes": {},
+  "mixedSectionDifferences": []
+}

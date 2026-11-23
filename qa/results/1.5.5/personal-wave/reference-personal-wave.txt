@@ -1,0 +1,14 @@
+INSTRUMENTATION_RESULT: stream=
+PASS personal-wave 2 checks; viewport_dp=402x874
+workload_cpu_ms=23241 elapsed_ms=57776 initial_pss_kib=25191 final_pss_kib=38361
+Home is attached and accepts input
+
+cutout lines=1
+QA_SCREEN_wave-cutout=/storage/emulated/0/Android/data/org.vibeorg.yaps.personal.u888911f11be9c480/files/qa-wave-cutout.png
+portrait lines=2
+QA_SCREEN_wave-portrait=/storage/emulated/0/Android/data/org.vibeorg.yaps.personal.u888911f11be9c480/files/qa-wave-portrait.png
+text lines=2
+QA_SCREEN_wave-text=/storage/emulated/0/Android/data/org.vibeorg.yaps.personal.u888911f11be9c480/files/qa-wave-text.png
+Expanded/collapsed source replies and eligible nested context playback verified
+
+INSTRUMENTATION_CODE: -1

@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS personal-catalog 2 checks; viewport_dp=402x874
+workload_cpu_ms=7982 elapsed_ms=20011 initial_pss_kib=26165 final_pss_kib=37134
+Home is attached and accepts input
+Checked 8 source shelves, 6 short and 1 empty; preserved row order, no extra titles, 22 decoded covers, real TXT and 31046ms of personal narration. Mapped OTT decoded: true. Fresh and mismatched-owner packs checked.
+
+INSTRUMENTATION_CODE: -1
