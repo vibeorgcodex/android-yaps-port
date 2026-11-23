@@ -1,0 +1,2 @@
+PASS: 68259 assertions; max geometry error 5.68e-14 dp; max anchor error 4.55e-13 dp; 100-cycle drift 0.00 dp
+Mix content passed: 30 original receipts in three groups; 6 additional offline album sleeves verified

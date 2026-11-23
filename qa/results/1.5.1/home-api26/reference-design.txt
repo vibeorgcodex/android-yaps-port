@@ -1,0 +1,23 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL design
+java.lang.AssertionError: Completed 2 checks
+Home is attached and accepts input
+Header receives blank-space taps, its controls remain active, and its gradient tail passes input to content.
+Home: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Music: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Cinema: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Books: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Collection: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+QA_FAILURE_FRAME=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-failed-design-5682816.png
+
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:122)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:87)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.AssertionError: Missing album sleeve or artist portrait: ost-lion-king-1994
+	at org.vibeorg.yaps.HomeFeedbackChecks.checkAlbum(HomeFeedbackChecks.java:160)
+	at org.vibeorg.yaps.HomeFeedbackChecks.run(HomeFeedbackChecks.java:35)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:85)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

@@ -1,0 +1,8 @@
+INSTRUMENTATION_RESULT: stream=
+PASS feedback-save 2 checks; viewport_dp=402x874
+workload_cpu_ms=2846 elapsed_ms=6602 initial_pss_kib=37022 final_pss_kib=39738
+Home is attached and accepts input
+Сохранить: width px open/mid/closed=139/41/40, right edge drift=0 px, frames=4; glyph 20 dp, inset 16→10 dp.
+QA_SCREEN_feedback-expanded=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-feedback-expanded.png
+
+INSTRUMENTATION_CODE: -1

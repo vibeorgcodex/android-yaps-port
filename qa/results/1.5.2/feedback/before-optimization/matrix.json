@@ -1,0 +1,102 @@
+{
+  "suites": [
+    "feedback-save",
+    "feedback-like"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-feedback-save",
+      "transcript": "reference-feedback-save.txt",
+      "screenshots": [
+        "reference-feedback-save-feedback-expanded.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 2846,
+        "elapsed_ms": 6602,
+        "cpu_percent_of_one_core": 43.1,
+        "pss_start_kib": 37022,
+        "pss_end_kib": 39738
+      },
+      "pass": true,
+      "elapsed_s": 21.05
+    },
+    {
+      "name": "reference-feedback-like",
+      "transcript": "reference-feedback-like.txt",
+      "screenshots": [
+        "reference-feedback-like-feedback-expanded.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 2812,
+        "elapsed_ms": 6462,
+        "cpu_percent_of_one_core": 43.5,
+        "pss_start_kib": 37169,
+        "pss_end_kib": 39797
+      },
+      "pass": true,
+      "elapsed_s": 17.99
+    },
+    {
+      "name": "compact-feedback-save",
+      "pass": false,
+      "error": "feedback-save failed, see compact-feedback-save.txt",
+      "focused_window_after_failure": "Window{1ae71ce u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 19.55
+    },
+    {
+      "name": "compact-feedback-like",
+      "transcript": "compact-feedback-like.txt",
+      "screenshots": [
+        "compact-feedback-like-feedback-expanded.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 1942,
+        "elapsed_ms": 4589,
+        "cpu_percent_of_one_core": 42.3,
+        "pss_start_kib": 34470,
+        "pss_end_kib": 36915
+      },
+      "pass": true,
+      "elapsed_s": 14.41
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "6a6508495135e47e0ffc59cbe851968917212558b34faa17c9d7a42292878f57",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "1103262881901f8f9364cdbe61c0c232ad244087f3fca74639266f7bd8ce194d",
+      "compared_with": "build/qa152/final-checks.apk"
+    }
+  ]
+}

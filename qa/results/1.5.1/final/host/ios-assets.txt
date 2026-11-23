@@ -1,0 +1,4 @@
+Wave: 199 frames, 13.266667 seconds, SSIM 0.994338
+Decoded 259 bundled images. Preserved 172 source rasters and verified 87 SVG exports.
+Decoded and verified 3 isolated reference cover crops.
+Verified 6 title posters and 11 collection artwork crops against the supplied iOS archive.

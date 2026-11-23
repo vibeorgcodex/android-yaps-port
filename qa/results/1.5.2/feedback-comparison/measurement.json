@@ -1,0 +1,145 @@
+{
+  "ios_archive": "ios-design-reference-2026-11-19-part-2.zip",
+  "ios_video": "videos/10-mix-carousel-start-wave-and-player.mp4",
+  "ios_frame_used": 0,
+  "ios_save_frames_inclusive": [
+    0,
+    15
+  ],
+  "ios_pts_seconds": [
+    0,
+    0.5
+  ],
+  "ios_fps": 30,
+  "ios_source_pixels": [
+    804,
+    1748
+  ],
+  "ios_crop_origin_px": [
+    303,
+    484
+  ],
+  "other_save_examples_at_0s": [
+    "ios-design-reference-2026-11-19/videos/12-search-open.mp4",
+    "ios-design-reference-2026-11-19-part-2/videos/08-book-reader-open-scroll-controls.mp4",
+    "ios-design-reference-2026-11-19-part-2/videos/09-video-player-open-and-seek.mp4"
+  ],
+  "ios_frame_with_recommend_caption_found": false,
+  "ios_crop_sha256": "b3f5972fb22bdf1babe53a139cb6c4f367dbcdd69ad971ad3647e1ce9f2ae1aa",
+  "ios_commit": "44c5135b958609d22313bf7e31fbb0e9a225dc13",
+  "swift_layout_pt": {
+    "height": 40,
+    "icon": [
+      16,
+      10,
+      36,
+      30
+    ],
+    "text_starts_at": 42,
+    "trailing_inset": 20
+  },
+  "android_frame": "reference-feedback-save-feedback-expanded.png",
+  "android_frame_sha256": "2042d02b7973c8b0c353ff6b07fb45b5e46bdcbdb3a233f327e047781749582e",
+  "android_test_transcript_sha256": "289126315edcedbae2864197b98c51dff09586c9c296739863e38561d3fe88fc",
+  "android_apk_sha256": "52a14881cb29654b3f3d87971b186c36e7c29fef78659979d5c8abfb502bbcb6",
+  "android_frame_registration": {
+    "bitmap_size_px": [
+      402,
+      874
+    ],
+    "framebuffer_size_px": [
+      800,
+      1600
+    ],
+    "bitmap_crop_px": [
+      16,
+      0,
+      386,
+      874
+    ],
+    "framebuffer_crop_px": [
+      32,
+      0,
+      768,
+      1600
+    ],
+    "logical_viewport_px": [
+      402,
+      874
+    ]
+  },
+  "white_ink_min_channel_gt": 170,
+  "white_ink_max_channel_spread_lt": 30,
+  "ink_bounds_use_exclusive_right_and_bottom": true,
+  "ios_capsule_screen_pt": [
+    159.5,
+    250.0,
+    298.5,
+    290.0
+  ],
+  "android_capsule_screen_dp": [
+    160,
+    133,
+    299,
+    173
+  ],
+  "android_view_width_px": 139,
+  "text_and_glyph_location_correlation": 0.7776,
+  "ios_capsule_local_pt": {
+    "size": [
+      139.0,
+      40.0
+    ],
+    "glyph_ink": [
+      18.5,
+      12.0,
+      34.0,
+      27.5
+    ],
+    "caption_ink": [
+      43.0,
+      14.5,
+      118.5,
+      28.0
+    ]
+  },
+  "android_capsule_local_dp": {
+    "size": [
+      139.0,
+      40.0
+    ],
+    "glyph_ink": [
+      18.0,
+      12.0,
+      34.0,
+      28.0
+    ],
+    "caption_ink": [
+      42.0,
+      14.0,
+      118.0,
+      28.0
+    ]
+  },
+  "android_minus_ios": {
+    "size": [
+      0.0,
+      0.0
+    ],
+    "glyph_ink": [
+      -0.5,
+      0.0,
+      0.0,
+      0.5
+    ],
+    "caption_ink": [
+      -1.0,
+      -0.5,
+      -0.5,
+      0.0
+    ]
+  },
+  "local_geometry_tolerance_pt": 3,
+  "max_local_difference_pt": 1.0,
+  "passed": true
+}

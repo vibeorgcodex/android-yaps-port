@@ -1,0 +1,2 @@
+Active default network: none
+Settings.Global.airplane_mode_on=1

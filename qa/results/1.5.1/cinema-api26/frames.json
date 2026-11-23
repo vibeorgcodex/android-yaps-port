@@ -1,0 +1,72 @@
+{
+  "package": "org.vibeorg.yaps",
+  "apk_sha256": "31f412023ebe45bb8a9e0cc1967de103262f1e631d093c7b53c98d85e1cd0f13",
+  "serial": "emulator-5556",
+  "viewport": [
+    402,
+    874
+  ],
+  "density": 160,
+  "frames": [
+    {
+      "file": "cinema-1-yura.png",
+      "cover": [
+        21,
+        122,
+        381,
+        568
+      ],
+      "film": "yura"
+    },
+    {
+      "file": "cinema-2-kp-476.png",
+      "cover": [
+        21,
+        122,
+        381,
+        568
+      ],
+      "film": "kp-476"
+    },
+    {
+      "file": "cinema-3-kp-2360.png",
+      "cover": [
+        21,
+        122,
+        381,
+        568
+      ],
+      "film": "kp-2360"
+    },
+    {
+      "file": "cinema-4-kp-540.png",
+      "cover": [
+        21,
+        122,
+        381,
+        568
+      ],
+      "film": "kp-540"
+    },
+    {
+      "file": "cinema-5-kp-5283168.png",
+      "cover": [
+        21,
+        122,
+        381,
+        568
+      ],
+      "film": "kp-5283168"
+    },
+    {
+      "file": "cinema-6-kp-4540126.png",
+      "cover": [
+        21,
+        122,
+        381,
+        568
+      ],
+      "film": "kp-4540126"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "suites": [
+    "load"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "52ea0adf-f3ac-4387-b253-439234e51c57",
+        "hardware_sha256": "bb274b0f904ea6dbdf6be94ef443de2a1c63df571048b0a71f3e699c99c7afb1",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "6e72ba1edead27a57be3bf97a77a9a1231dbd0f29b27b953834ef2b52f71c9c6",
+        "apk_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad"
+      },
+      "cold_launch": {
+        "status": "ok",
+        "am_start": "Starting: Intent { cmp=org.vibeorg.yaps/.MainActivity (has extras) }\nStatus: ok\nActivity: org.vibeorg.yaps/.MainActivity\nThisTime: 8217\nTotalTime: 8217\nWaitTime: 8391\nComplete"
+      },
+      "cycles": 2,
+      "tab_taps": 10,
+      "mix_swipes": 2,
+      "pss_kib": [
+        48326,
+        93876,
+        91216
+      ],
+      "pss_end_growth_kib": 42890,
+      "pss_peak_kib": 93876,
+      "cpuinfo_observed_percent": [
+        0.0,
+        0.0
+      ],
+      "frames": {
+        "rendered_total": 341,
+        "janky_platform_count": 340,
+        "sample_n": 117,
+        "median_ms": 152.01,
+        "p95_ms": 630.68,
+        "max_ms": 1135.28,
+        "frames_over_100_ms": 86
+      },
+      "pass": true,
+      "elapsed_s": 103.07
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5b2754cff6786eabb3c55deae390832e83bbfc04c4040f7f02138d23ce77e623",
+      "compared_with": "build/qa151/final-drop/checks.apk"
+    }
+  ]
+}

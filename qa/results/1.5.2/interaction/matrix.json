@@ -1,0 +1,157 @@
+{
+  "suites": [
+    "book-reading",
+    "search-target",
+    "search-entities"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-book-reading",
+      "transcript": "reference-book-reading.txt",
+      "screenshots": [
+        "reference-book-reading-audio-storefront.png",
+        "reference-book-reading-audio-detail.png",
+        "reference-book-reading-print-detail.png",
+        "reference-book-reading-audio.png",
+        "reference-book-reading-reader.png",
+        "reference-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 18841,
+        "elapsed_ms": 33767,
+        "cpu_percent_of_one_core": 55.8,
+        "pss_start_kib": 48899,
+        "pss_end_kib": 64479
+      },
+      "pass": true,
+      "elapsed_s": 51.01
+    },
+    {
+      "name": "reference-search-target",
+      "transcript": "reference-search-target.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 21,
+      "instrumented_process": {
+        "cpu_ms": 10187,
+        "elapsed_ms": 30919,
+        "cpu_percent_of_one_core": 32.9,
+        "pss_start_kib": 49230,
+        "pss_end_kib": 69588
+      },
+      "pass": true,
+      "elapsed_s": 53.55
+    },
+    {
+      "name": "reference-search-entities",
+      "transcript": "reference-search-entities.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 15483,
+        "elapsed_ms": 28436,
+        "cpu_percent_of_one_core": 54.4,
+        "pss_start_kib": 48653,
+        "pss_end_kib": 64896
+      },
+      "pass": true,
+      "elapsed_s": 45.99
+    },
+    {
+      "name": "compact-book-reading",
+      "transcript": "compact-book-reading.txt",
+      "screenshots": [
+        "compact-book-reading-audio-storefront.png",
+        "compact-book-reading-audio-detail.png",
+        "compact-book-reading-print-detail.png",
+        "compact-book-reading-audio.png",
+        "compact-book-reading-reader.png",
+        "compact-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13071,
+        "elapsed_ms": 22986,
+        "cpu_percent_of_one_core": 56.9,
+        "pss_start_kib": 46796,
+        "pss_end_kib": 60086
+      },
+      "pass": true,
+      "elapsed_s": 45.78
+    },
+    {
+      "name": "compact-search-target",
+      "transcript": "compact-search-target.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 21,
+      "instrumented_process": {
+        "cpu_ms": 10672,
+        "elapsed_ms": 31109,
+        "cpu_percent_of_one_core": 34.3,
+        "pss_start_kib": 45133,
+        "pss_end_kib": 69820
+      },
+      "pass": true,
+      "elapsed_s": 45.99
+    },
+    {
+      "name": "compact-search-entities",
+      "transcript": "compact-search-entities.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 17362,
+        "elapsed_ms": 31640,
+        "cpu_percent_of_one_core": 54.9,
+        "pss_start_kib": 47971,
+        "pss_end_kib": 63508
+      },
+      "pass": true,
+      "elapsed_s": 48.19
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "52a14881cb29654b3f3d87971b186c36e7c29fef78659979d5c8abfb502bbcb6",
+      "compared_with": "build/qa152/shipping/ProtoPlus-Android-1.5.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5aa35537a945a3d918f7321364d794b72caf100b59774357539ce6f660ee6e5a",
+      "compared_with": "build/qa152/shipping/checks.apk"
+    }
+  ]
+}

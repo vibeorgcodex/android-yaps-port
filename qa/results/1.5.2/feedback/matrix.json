@@ -1,0 +1,116 @@
+{
+  "suites": [
+    "feedback-save",
+    "feedback-like"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-feedback-save",
+      "transcript": "reference-feedback-save.txt",
+      "screenshots": [
+        "reference-feedback-save-feedback-expanded.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 3478,
+        "elapsed_ms": 7116,
+        "cpu_percent_of_one_core": 48.9,
+        "pss_start_kib": 35617,
+        "pss_end_kib": 38286
+      },
+      "pass": true,
+      "elapsed_s": 28.98
+    },
+    {
+      "name": "reference-feedback-like",
+      "transcript": "reference-feedback-like.txt",
+      "screenshots": [
+        "reference-feedback-like-feedback-expanded.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 2721,
+        "elapsed_ms": 6062,
+        "cpu_percent_of_one_core": 44.9,
+        "pss_start_kib": 35712,
+        "pss_end_kib": 38438
+      },
+      "pass": true,
+      "elapsed_s": 20.2
+    },
+    {
+      "name": "compact-feedback-save",
+      "transcript": "compact-feedback-save.txt",
+      "screenshots": [
+        "compact-feedback-save-feedback-expanded.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 2740,
+        "elapsed_ms": 6576,
+        "cpu_percent_of_one_core": 41.7,
+        "pss_start_kib": 33025,
+        "pss_end_kib": 35540
+      },
+      "pass": true,
+      "elapsed_s": 23.8
+    },
+    {
+      "name": "compact-feedback-like",
+      "transcript": "compact-feedback-like.txt",
+      "screenshots": [
+        "compact-feedback-like-feedback-expanded.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 1959,
+        "elapsed_ms": 4908,
+        "cpu_percent_of_one_core": 39.9,
+        "pss_start_kib": 33384,
+        "pss_end_kib": 35737
+      },
+      "pass": true,
+      "elapsed_s": 18.15
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "52a14881cb29654b3f3d87971b186c36e7c29fef78659979d5c8abfb502bbcb6",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5aa35537a945a3d918f7321364d794b72caf100b59774357539ce6f660ee6e5a",
+      "compared_with": "build/qa152/shipping/checks.apk"
+    }
+  ]
+}

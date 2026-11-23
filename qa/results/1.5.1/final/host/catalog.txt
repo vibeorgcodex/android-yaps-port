@@ -1,0 +1,12 @@
+Catalog JVM assertions passed: 11
+Public homepage parser assertions passed: 23
+Cinema provider artwork, fallback, identity and repeatability assertions passed: 176
+Print, audiobook matching, metadata and Russian plural JVM assertions passed: 27
+Kinopoisk document parser JVM assertions passed: 7
+Search history JVM assertions passed: 5
+Search mosaic, carousel widths and open playlist geometry passed at 9 viewports (54 assertions)
+Search ranking, source order, pagination, failures and retry passed: 35
+Cinema cache retained 1 fetch across 16 concurrent callers and restart; rolling 200/day cap and stale expiry passed
+Catalog seed integrity passed: 133 items, 49 collection entries, 8 recents, 21 child lists
+Discovery integrity passed: 10 films, 10 full texts (155–6840 words), 10 tracks
+Signed-out showcase integrity: 9 themed/featured shelf definitions, 14 identified book editions, 14 distinct packaged covers; book excerpt 711 words.

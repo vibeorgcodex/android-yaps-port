@@ -1,0 +1,203 @@
+{
+  "assets": {
+    "yura": {
+      "hero_px": [
+        1076,
+        468
+      ],
+      "logo_px": [
+        441,
+        303
+      ],
+      "ink": 0.204,
+      "transparent": 0.721,
+      "hero_rgb_std": 47.59,
+      "nearest_other_hero": 0.161
+    },
+    "kp-5283168": {
+      "hero_px": [
+        600,
+        485
+      ],
+      "logo_px": [
+        328,
+        47
+      ],
+      "ink": 0.581,
+      "transparent": 0.382,
+      "hero_rgb_std": 34.29,
+      "nearest_other_hero": 0.436
+    },
+    "kp-4540126": {
+      "hero_px": [
+        600,
+        581
+      ],
+      "logo_px": [
+        652,
+        136
+      ],
+      "ink": 0.06,
+      "transparent": 0.911,
+      "hero_rgb_std": 34.45,
+      "nearest_other_hero": 0.11
+    },
+    "kp-589290": {
+      "hero_px": [
+        600,
+        625
+      ],
+      "logo_px": [
+        415,
+        170
+      ],
+      "ink": 0.369,
+      "transparent": 0.567,
+      "hero_rgb_std": 66.66,
+      "nearest_other_hero": 0.169
+    },
+    "kp-2360": {
+      "hero_px": [
+        600,
+        669
+      ],
+      "logo_px": [
+        652,
+        143
+      ],
+      "ink": 0.137,
+      "transparent": 0.819,
+      "hero_rgb_std": 55.77,
+      "nearest_other_hero": 0.575
+    },
+    "kp-540": {
+      "hero_px": [
+        600,
+        436
+      ],
+      "logo_px": [
+        652,
+        119
+      ],
+      "ink": 0.152,
+      "transparent": 0.8,
+      "hero_rgb_std": 25.29,
+      "nearest_other_hero": 0.575
+    },
+    "kp-280172": {
+      "hero_px": [
+        600,
+        608
+      ],
+      "logo_px": [
+        501,
+        170
+      ],
+      "ink": 0.426,
+      "transparent": 0.516,
+      "hero_rgb_std": 57.31,
+      "nearest_other_hero": 0.264
+    },
+    "kp-476": {
+      "hero_px": [
+        551,
+        720
+      ],
+      "logo_px": [
+        374,
+        170
+      ],
+      "ink": 0.407,
+      "transparent": 0.54,
+      "hero_rgb_std": 60.45,
+      "nearest_other_hero": 0.105
+    }
+  },
+  "frames": [
+    {
+      "file": "cinema-1-yura.png",
+      "sha256": "6fc77d2ef168f0704a68bf17f8a11c3349560f57ca04e7d9a332e69537a4d62b",
+      "film": "yura",
+      "hero_correlation": 0.9962,
+      "runner_up": 0.111,
+      "matched_logo_ink": 0.8963,
+      "ink_separation": 0.8963,
+      "logo_origin_dp": [
+        156,
+        448
+      ],
+      "erased_logo_ink": 0.0
+    },
+    {
+      "file": "cinema-2-kp-476.png",
+      "sha256": "08507e1f1681febc9b210b6eefb8b18e9e0bdcb25b1fa27793fcbfc43d46b697",
+      "film": "kp-476",
+      "hero_correlation": 0.9958,
+      "runner_up": 0.1007,
+      "matched_logo_ink": 0.9695,
+      "ink_separation": 0.9695,
+      "logo_origin_dp": [
+        133,
+        428
+      ],
+      "erased_logo_ink": 0.0409
+    },
+    {
+      "file": "cinema-3-kp-2360.png",
+      "sha256": "e64244c1298b6392f43a966a78a7e4dfc44a91676f52346503fe13c34a10586e",
+      "film": "kp-2360",
+      "hero_correlation": 0.9951,
+      "runner_up": 0.5165,
+      "matched_logo_ink": 0.9158,
+      "ink_separation": 0.9158,
+      "logo_origin_dp": [
+        82,
+        433
+      ],
+      "erased_logo_ink": 0.0022
+    },
+    {
+      "file": "cinema-4-kp-540.png",
+      "sha256": "d7228c43090da4af1ebb731e8e33db358ac1385e329ec78407d4ea46cdd071c8",
+      "film": "kp-540",
+      "hero_correlation": 0.9906,
+      "runner_up": 0.5813,
+      "matched_logo_ink": 0.8601,
+      "ink_separation": 0.8601,
+      "logo_origin_dp": [
+        82,
+        437
+      ],
+      "erased_logo_ink": 0.1621
+    },
+    {
+      "file": "cinema-5-kp-5283168.png",
+      "sha256": "eeb0c9929626281b0b468db5d9378ffeda6d755f32c83e886a7ca438f4f95a8f",
+      "film": "kp-5283168",
+      "hero_correlation": 0.9911,
+      "runner_up": 0.3759,
+      "matched_logo_ink": 0.9002,
+      "ink_separation": 0.9002,
+      "logo_origin_dp": [
+        82,
+        461
+      ],
+      "erased_logo_ink": 0.098
+    },
+    {
+      "file": "cinema-6-kp-4540126.png",
+      "sha256": "1e3089cf9788f3814b6258d099cf518d3b7f2c438f10508d57cbe1846422b3b5",
+      "film": "kp-4540126",
+      "hero_correlation": 0.9956,
+      "runner_up": 0.1236,
+      "matched_logo_ink": 0.7235,
+      "ink_separation": 0.7235,
+      "logo_origin_dp": [
+        82,
+        434
+      ],
+      "erased_logo_ink": 0.0871
+    }
+  ],
+  "apk_sha256": "31f412023ebe45bb8a9e0cc1967de103262f1e631d093c7b53c98d85e1cd0f13"
+}

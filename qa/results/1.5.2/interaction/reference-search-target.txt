@@ -1,0 +1,26 @@
+INSTRUMENTATION_RESULT: stream=
+PASS search-target 21 checks; viewport_dp=402x874
+workload_cpu_ms=10187 elapsed_ms=30919 initial_pss_kib=49230 final_pss_kib=69588
+Home is attached and accepts input
+measured tap target search_button
+one tap opens global search
+one page contains film, soundtrack and the Disney edition
+search control has screen bounds: Книги
+Books shows a real Disney Press edition
+refining a query keeps the selected service
+search control has screen bounds: Назад
+back from a service filter returns straight to Home
+measured tap target tab_books
+measured tap target search_button
+global search preserves the query across tabs
+clear button is above the open keyboard
+search control has screen bounds: Стереть запрос
+clear empties and focuses the field
+the next search starts on All
+search control has screen bounds: Книги
+a successful provider with zero matches shows the empty service
+without connectivity an unavailable search offers retry
+search control has screen bounds: Попробовать снова
+offline retry keeps the query
+
+INSTRUMENTATION_CODE: -1

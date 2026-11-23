@@ -1,0 +1,135 @@
+{
+  "apk_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+  "maximum_rgb_mae": 0.075,
+  "installed_artwork": {
+    "open-reading-after-ball": {
+      "asset": "asset:openAudioAfterBall",
+      "pixels": 384,
+      "sha256": "d4da5fd2a434467b1ef00ee75d34d9c0fb3ef7122bee670c80dbbbae71c9dc49"
+    },
+    "open-reading-prisoner": {
+      "asset": "asset:openAudioPrisoner",
+      "pixels": 384,
+      "sha256": "f88d67abcdfe75650606d5f50472d3a6b10d35c72a2b6e45fe13d6acf299a442"
+    },
+    "open-reading-jump": {
+      "asset": "asset:openAudioJump",
+      "pixels": 384,
+      "sha256": "dea8905ebe17743567a428e59d1a623fbad5cc52dcf73017557e50e41d867ac9"
+    },
+    "open-reading-shark": {
+      "asset": "asset:openAudioShark",
+      "pixels": 384,
+      "sha256": "cddbc4e9a4fa884d31f1c60aa1846f159825be7747d073193b1d2c9aa2363d2e"
+    },
+    "open-reading-three-deaths": {
+      "asset": "asset:openAudioThreeDeaths",
+      "pixels": 384,
+      "sha256": "50a31d94d569a0d5d4dabc31c59d9d654e0bf563ed42561a5d5b9a257013b903"
+    },
+    "open-reading-oleg": {
+      "asset": "asset:openAudioOleg",
+      "pixels": 384,
+      "sha256": "058f75636654e1b54ec0bff3cdc3d2759b0f00a56746c0f88ac889fb9740ce51"
+    },
+    "open-reading-crow": {
+      "asset": "asset:openAudioCrow",
+      "pixels": 384,
+      "sha256": "a643220a838e32e180421aaccc301a4a8fa22b2bfce708b7e417909ea0e554a8"
+    },
+    "open-reading-borodino": {
+      "asset": "asset:openAudioBorodino",
+      "pixels": 384,
+      "sha256": "1f2c942fb472b68770dc4ad37c754dc001c15cc7a228f790c5c86a95fe84a52f"
+    },
+    "open-reading-railway": {
+      "asset": "asset:openAudioRailway",
+      "pixels": 384,
+      "sha256": "b8485284b38be425cc41fab0e6aacedda055382c8bc837480610835b0aaeb5d5"
+    },
+    "open-reading-svetlana": {
+      "asset": "asset:openAudioSvetlana",
+      "pixels": 384,
+      "sha256": "ff3d06b226ce9dcbf815b8857af4902eca5e44f26360248735227a310a25f5bd"
+    }
+  },
+  "visual_registrations": [
+    {
+      "catalog_id": "open-reading-after-ball",
+      "frame": "reference-book-reading-audio-storefront.png",
+      "normalized_rgb_mae": 0.0265,
+      "cover_bounds_px": [
+        84,
+        147,
+        318,
+        382
+      ]
+    },
+    {
+      "catalog_id": "open-reading-shark",
+      "frame": "reference-book-reading-audio-detail.png",
+      "normalized_rgb_mae": 0.0205,
+      "cover_bounds_px": [
+        80,
+        123,
+        322,
+        364
+      ]
+    },
+    {
+      "catalog_id": "open-reading-shark",
+      "frame": "reference-book-reading-audio.png",
+      "normalized_rgb_mae": 0.0203,
+      "cover_bounds_px": [
+        30,
+        94,
+        372,
+        436
+      ]
+    },
+    {
+      "catalog_id": "open-reading-after-ball",
+      "frame": "compact-book-reading-audio-storefront.png",
+      "normalized_rgb_mae": 0.0147,
+      "cover_bounds_px": [
+        82,
+        135,
+        238,
+        292
+      ]
+    },
+    {
+      "catalog_id": "open-reading-shark",
+      "frame": "compact-book-reading-audio-detail.png",
+      "normalized_rgb_mae": 0.01,
+      "cover_bounds_px": [
+        87,
+        117,
+        233,
+        263
+      ]
+    },
+    {
+      "catalog_id": "open-reading-shark",
+      "frame": "compact-book-reading-audio.png",
+      "normalized_rgb_mae": 0.007,
+      "cover_bounds_px": [
+        35,
+        89,
+        285,
+        340
+      ]
+    },
+    {
+      "catalog_id": "open-reading-after-ball",
+      "frame": "reference-featured-player.png",
+      "normalized_rgb_mae": 0.0086,
+      "cover_bounds_px": [
+        23,
+        87,
+        379,
+        442
+      ]
+    }
+  ]
+}

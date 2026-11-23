@@ -1,0 +1,1 @@
+150 source frames, 5 seconds at 30 fps, transparent corners, first-frame alpha MAE 0.92/255

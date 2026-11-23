@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS search-entities 2 checks; viewport_dp=402x874
+workload_cpu_ms=15483 elapsed_ms=28436 initial_pss_kib=48653 final_pss_kib=64896
+Home is attached and accepts input
+Mosaic cover and row actions, 2+1 captions, neutral fill/9, actual audio decoder and pause, album/track identity, scroll and highlight, restored query, watchable and encyclopedia cinema; The Lion King (2019), SPIRIT and Never Too Late open the same two-recording album.
+
+INSTRUMENTATION_CODE: -1

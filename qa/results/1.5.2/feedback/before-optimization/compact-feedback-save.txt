@@ -1,0 +1,16 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL feedback-save
+java.lang.AssertionError: Completed 1 checks
+Home is attached and accepts input
+QA_FAILURE_FRAME=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-failed-feedback-save-7364192.png
+
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:132)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:87)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.AssertionError: Invalid contraction, open width=139 samples=[-1, 40, 0, 4]
+	at org.vibeorg.yaps.HomeFeedbackChecks.intro(HomeFeedbackChecks.java:170)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:89)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

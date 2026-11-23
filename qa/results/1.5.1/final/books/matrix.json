@@ -1,0 +1,83 @@
+{
+  "suites": [
+    "book-reading"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-book-reading",
+      "transcript": "reference-book-reading.txt",
+      "screenshots": [
+        "reference-book-reading-audio-storefront.png",
+        "reference-book-reading-audio-detail.png",
+        "reference-book-reading-print-detail.png",
+        "reference-book-reading-audio.png",
+        "reference-book-reading-reader.png",
+        "reference-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 15373,
+        "elapsed_ms": 27308,
+        "cpu_percent_of_one_core": 56.3,
+        "pss_start_kib": 48696,
+        "pss_end_kib": 64514
+      },
+      "pass": true,
+      "elapsed_s": 46.49
+    },
+    {
+      "name": "compact-book-reading",
+      "transcript": "compact-book-reading.txt",
+      "screenshots": [
+        "compact-book-reading-audio-storefront.png",
+        "compact-book-reading-audio-detail.png",
+        "compact-book-reading-print-detail.png",
+        "compact-book-reading-audio.png",
+        "compact-book-reading-reader.png",
+        "compact-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13562,
+        "elapsed_ms": 24607,
+        "cpu_percent_of_one_core": 55.1,
+        "pss_start_kib": 46773,
+        "pss_end_kib": 60670
+      },
+      "pass": true,
+      "elapsed_s": 47.81
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5b2754cff6786eabb3c55deae390832e83bbfc04c4040f7f02138d23ce77e623",
+      "compared_with": "build/qa151/final-drop/checks.apk"
+    }
+  ]
+}

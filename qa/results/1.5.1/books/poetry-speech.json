@@ -1,0 +1,71 @@
+{
+  "model": "sherpa-onnx-nemo-ctc-giga-am-v2-russian-2025-04-19",
+  "method": "greedy CTC, non-overlapping 20-second PCM windows, exact Russian normalized words in order",
+  "recordings": [
+    {
+      "title": "Песнь о вещем Олеге",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/pushkin.poem.json#L419-L424",
+      "sha256": "1c7b1c3fec4e2f23d4f43350228d94d7c2bde4e2b598c49acaba3ce9f22bebc4",
+      "seconds": 63.9,
+      "complete": false,
+      "reference_words": 135,
+      "recognized_words": 136,
+      "matched_words_in_sequence": 117,
+      "matched_last_12_words": 11,
+      "last_12_words": "грядущие годы таятся во мгле но вижу твой жребий на светлом челе",
+      "recognized_end": "язык и с волей небесною дружен грядущие годы тая во мгле но вижу твой жребий на светлом челе"
+    },
+    {
+      "title": "Ворона и Лисица",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/krylov.poem.json#L437-L442",
+      "sha256": "9e609aac53b6ff44abaf85f20e9e02e074a233a6fb4c67419f533b0af96a0eb1",
+      "seconds": 82.34,
+      "complete": true,
+      "reference_words": 160,
+      "recognized_words": 160,
+      "matched_words_in_sequence": 142,
+      "matched_last_12_words": 10,
+      "last_12_words": "каркнула во все воронье горло сыр выпал с ним была плутовка такова",
+      "recognized_end": "сперла и на приветливую лисицыны слово ворона карпнула во все воронье горло сыр с ним была плутовка такова"
+    },
+    {
+      "title": "Бородино",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/lermontov.poem.json#L809-L814",
+      "sha256": "7bee5a318aebd277bdbbcda49b471836bacedc19e8a0e6f0b1fa72da11620038",
+      "seconds": 71.75,
+      "complete": false,
+      "reference_words": 151,
+      "recognized_words": 148,
+      "matched_words_in_sequence": 141,
+      "matched_last_12_words": 12,
+      "last_12_words": "уж мы пойдем ломить стеною уж постоим мы головою за родину свою",
+      "recognized_end": "что тут хитрить пожалуй к бою уж мы пойдем ломить стеною уж постоим мы головою за родину свою"
+    },
+    {
+      "title": "Железная дорога",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/nekrasov.poem.json#L383-L388",
+      "sha256": "8aaa4a9797133123ca7beca51596366ec2f6dc757e17e551a104a2300fb901d4",
+      "seconds": 62.09,
+      "complete": false,
+      "reference_words": 129,
+      "recognized_words": 124,
+      "matched_words_in_sequence": 103,
+      "matched_last_12_words": 12,
+      "last_12_words": "умного ваню держать вы мне позвольте при лунном сиянии правду ему показать",
+      "recognized_end": "папаша к чему в обаянии умного ваню держать вы мне позвольте при лунном сиянии и правду ему показать"
+    },
+    {
+      "title": "Светлана",
+      "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/zhukovskij.poem.json#L395-L400",
+      "sha256": "7b6c029ef94351c2f7eae1518a6c52cf6c3c9c88d6085456a7a1020d65033108",
+      "seconds": 76.67,
+      "complete": false,
+      "reference_words": 152,
+      "recognized_words": 151,
+      "matched_words_in_sequence": 125,
+      "matched_last_12_words": 12,
+      "last_12_words": "твоя обитель я молюсь и слезы лью утоли печаль мою ангел утешитель",
+      "recognized_end": "где в какой ты стороне где твоя обитель я молюсь и слезы лью утоли печаль мою ангел утешитель"
+    }
+  ]
+}

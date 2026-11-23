@@ -1,0 +1,51 @@
+{
+  "mode": "android",
+  "logical_viewport_pt": [
+    402,
+    874
+  ],
+  "band_y_pt": [
+    40,
+    60
+  ],
+  "above_boundary_y_pt": [
+    59,
+    62
+  ],
+  "below_boundary_y_pt": [
+    62,
+    66
+  ],
+  "screens": {
+    "music": {
+      "ios": {
+        "x_range_pt": [
+          108,
+          294
+        ],
+        "safe_top_pt": 62,
+        "upper_ink": 36.577,
+        "lower_ink": 68.886,
+        "seam_step": 4.339,
+        "adjacent_median_step": 4.406,
+        "pass": true
+      },
+      "candidate": {
+        "x_range_pt": [
+          108,
+          294
+        ],
+        "safe_top_pt": 62,
+        "upper_ink": 106.226,
+        "lower_ink": 125.669,
+        "seam_step": 2.978,
+        "adjacent_median_step": 3.0,
+        "pass": true
+      },
+      "pass": true,
+      "frame_sha256": "a08840331e3a8cc72eec310d97571cf76be221f4c8d7dfd89b835a3540bac74a"
+    }
+  },
+  "android_apk_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+  "pass": true
+}

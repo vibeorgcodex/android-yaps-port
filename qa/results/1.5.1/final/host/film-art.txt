@@ -1,0 +1,1 @@
+Offline cinema: 10 starter titles, 10 ranked titles, 69 individually sourced posters; minimum luma entropy 2.99 bits, minimum pairwise 64-bit dHash distance 15

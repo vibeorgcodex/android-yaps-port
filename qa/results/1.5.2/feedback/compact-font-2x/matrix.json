@@ -1,0 +1,12 @@
+{
+  "suites": [
+    "feedback-like"
+  ],
+  "profiles": [
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [],
+  "status": "running"
+}

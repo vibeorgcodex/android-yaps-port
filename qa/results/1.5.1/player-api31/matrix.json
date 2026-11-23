@@ -1,0 +1,82 @@
+{
+  "suites": [
+    "music-controls",
+    "playback"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-music-controls",
+      "transcript": "reference-music-controls.txt",
+      "screenshots": [
+        "reference-music-controls-player-fade.png"
+      ],
+      "swipe_frame": "reference-music-controls-swipe.png",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 40654,
+        "elapsed_ms": 58604,
+        "cpu_percent_of_one_core": 69.4,
+        "pss_start_kib": 64073,
+        "pss_end_kib": 110944
+      },
+      "pass": true,
+      "elapsed_s": 94.7
+    },
+    {
+      "name": "reference-playback",
+      "transcript": "reference-playback.txt",
+      "pass": true,
+      "elapsed_s": 92.75
+    },
+    {
+      "name": "compact-music-controls",
+      "transcript": "compact-music-controls.txt",
+      "screenshots": [
+        "compact-music-controls-player-fade.png"
+      ],
+      "swipe_frame": "compact-music-controls-swipe.png",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 37310,
+        "elapsed_ms": 52893,
+        "cpu_percent_of_one_core": 70.5,
+        "pss_start_kib": 59811,
+        "pss_end_kib": 99464
+      },
+      "pass": true,
+      "elapsed_s": 83.21
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "31",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+      "compared_with": "build/qa151/verified-3bd3/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5b2754cff6786eabb3c55deae390832e83bbfc04c4040f7f02138d23ce77e623",
+      "compared_with": "build/qa151/verified-3bd3/checks.apk"
+    }
+  ]
+}

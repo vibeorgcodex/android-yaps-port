@@ -1,0 +1,10 @@
+INSTRUMENTATION_RESULT: stream=
+PASS music-controls 2 checks; viewport_dp=402x874
+workload_cpu_ms=40654 elapsed_ms=58604 initial_pss_kib=64073 final_pss_kib=110944
+Home is attached and accepts input
+Wide search on cold start. Tapping search from either width opens it immediately; Back leaves search wide. Pulling up visibly stretches search and round player, activates search or full player, respectively. Outgoing and incoming mini-player faces coexist during drag. Paused full player changed tracks both ways, tall three-colour header appeared on scroll with 24 dp glyphs. Station started a bundled AAC and paused on second tap. Rejected preview switched to a real local track in 3662 ms.
+Paused backdrop: endpoint RGB MAE 27.75, mixed-frame distance 8.25, fitted alpha 0.704, RGB RMS residual 0.44/255, 9 frames; reverse kept selected cover.
+QA_SCREEN_player-fade=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-player-fade.png
+QA_MINI_DRAG=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-mini-drag.png
+
+INSTRUMENTATION_CODE: -1

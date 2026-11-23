@@ -1,0 +1,64 @@
+{
+  "suites": [
+    "mix-art",
+    "details",
+    "design"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-mix-art",
+      "transcript": "reference-mix-art.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 21352,
+        "elapsed_ms": 38452,
+        "cpu_percent_of_one_core": 55.5,
+        "pss_start_kib": 48066,
+        "pss_end_kib": 87516
+      },
+      "pass": true,
+      "elapsed_s": 54.21
+    },
+    {
+      "name": "reference-details",
+      "pass": false,
+      "error": "details failed, see reference-details.txt",
+      "focused_window_after_failure": "Window{5d76b18 u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 90.77
+    },
+    {
+      "name": "reference-design",
+      "pass": false,
+      "error": "design failed, see reference-design.txt",
+      "focused_window_after_failure": "Window{5d76b18 u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 43.69
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "31f412023ebe45bb8a9e0cc1967de103262f1e631d093c7b53c98d85e1cd0f13",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "7c8b46381323e0b5906809f9973390aebb4d88984122f7f3d477b2be33fce7c9",
+      "compared_with": "build/qa151/final/checks.apk"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "device": "emulator-5562",
+  "sdk": "31",
+  "user": "0",
+  "reset": true,
+  "presets": {
+    "standard": {
+      "package": "org.vibeorg.yaps",
+      "apk": "ProtoPlus-Android-1.5.1.apk",
+      "sha256": "31f412023ebe45bb8a9e0cc1967de103262f1e631d093c7b53c98d85e1cd0f13",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "31f412023ebe45bb8a9e0cc1967de103262f1e631d093c7b53c98d85e1cd0f13",
+      "package_state_before_launch": "User 0: ceDataInode=123364 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false",
+      "launcher_component": "org.vibeorg.yaps/.MainActivity",
+      "activity_manager_status": "timeout",
+      "launcher_wait_ms": 14191,
+      "home_recent_carousel": true,
+      "profile": "Джет Ли Виноградов",
+      "menu_tabs": [
+        "Контент",
+        "Макет",
+        "Общее"
+      ],
+      "selected_layout": "Стандарт ПП",
+      "passed": true
+    },
+    "demo-plus": {
+      "package": "org.vibeorg.yaps.demo.plus",
+      "apk": "ProtoPlus-Android-1.5.1-Demo-Plus.apk",
+      "sha256": "2c1ce500d6efb31b93ea3dea2f1fbe22beb41fbce7b94baf9f7be753395ce1a1",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "2c1ce500d6efb31b93ea3dea2f1fbe22beb41fbce7b94baf9f7be753395ce1a1",
+      "package_state_before_launch": "User 0: ceDataInode=123365 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false",
+      "launcher_component": "org.vibeorg.yaps.demo.plus/org.vibeorg.yaps.MainActivity",
+      "activity_manager_status": "ok",
+      "launcher_wait_ms": 10653,
+      "home_recent_carousel": false,
+      "profile": "Пользователь",
+      "menu_actions": [
+        "Выйти из деморежима",
+        "Наполнить Моё",
+        "Наполнить ПП",
+        "Очистить Моё",
+        "Очистить ПП",
+        "❌➕",
+        "👎🏻👍"
+      ],
+      "selected_reactions": "❌➕",
+      "segment_luminance": {
+        "❌➕": 89,
+        "👎🏻👍": 28
+      },
+      "passed": true
+    },
+    "demo-likes": {
+      "package": "org.vibeorg.yaps.demo.likes",
+      "apk": "ProtoPlus-Android-1.5.1-Demo-Likes.apk",
+      "sha256": "7382c2255aae6f6107578fab207fe6f57d5a0f260b92b4006c9166ceaee1738a",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "7382c2255aae6f6107578fab207fe6f57d5a0f260b92b4006c9166ceaee1738a",
+      "package_state_before_launch": "User 0: ceDataInode=123412 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false",
+      "launcher_component": "org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity",
+      "activity_manager_status": "timeout",
+      "launcher_wait_ms": 13332,
+      "home_recent_carousel": false,
+      "profile": "Пользователь",
+      "menu_actions": [
+        "Выйти из деморежима",
+        "Наполнить Моё",
+        "Наполнить ПП",
+        "Очистить Моё",
+        "Очистить ПП",
+        "❌➕",
+        "👎🏻👍"
+      ],
+      "selected_reactions": "👎🏻👍",
+      "segment_luminance": {
+        "❌➕": 28,
+        "👎🏻👍": 89
+      },
+      "passed": true
+    }
+  },
+  "status": "passed",
+  "version_code": "11",
+  "version_name": "1.5.1"
+}
