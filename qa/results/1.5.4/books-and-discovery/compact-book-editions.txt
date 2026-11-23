@@ -1,0 +1,15 @@
+INSTRUMENTATION_RESULT: stream=
+PASS book-editions 2 checks; viewport_dp=320x640
+workload_cpu_ms=13174 elapsed_ms=10778 initial_pss_kib=46807 final_pss_kib=60009
+Home is attached and accepts input
+Same-edition RGB samples over 675 ms (96×96 component rasters): cold MAE=0 mid MAE=0 final MAE=0; print/audio distance 48; measured saved print and audiobook width/height px [45, 68, 68, 68]. War and Peace print-open: cold/resolved distance from print: 100/100. Controlled late decoder callback RGB errors from final: 108/59/0.
+QA_SCREEN_war-cold=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-edition-war-cold.png
+QA_SCREEN_war-resolved=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-edition-war-resolved.png
+QA_SCREEN_war-fade-start=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-edition-war-fade-start.png
+QA_SCREEN_war-fade-mid=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-edition-war-fade-mid.png
+QA_SCREEN_war-fade-final=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-edition-war-fade-final.png
+QA_SCREEN_cold=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-edition-cold.png
+QA_SCREEN_mid=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-edition-mid.png
+QA_SCREEN_final=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-edition-final.png
+
+INSTRUMENTATION_CODE: -1

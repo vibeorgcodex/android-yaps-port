@@ -1,0 +1,168 @@
+{
+  "device": "emulator-5562",
+  "sdk": "31",
+  "user": "0",
+  "reset": true,
+  "presets": {
+    "standard": {
+      "package": "org.vibeorg.yaps",
+      "apk": "ProtoPlus-Android-1.5.4.apk",
+      "sha256": "b99d8eab79fd5a60b1f8f0831ec047aba0cb77bdc92d3986bd47566f532673f5",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "b99d8eab79fd5a60b1f8f0831ec047aba0cb77bdc92d3986bd47566f532673f5",
+      "package_state_before_launch": "User 0: ceDataInode=123364 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=false enabled=0 instant=false virtual=false",
+      "logical_viewport_px": [
+        402,
+        874
+      ],
+      "launcher_component": "org.vibeorg.yaps/.MainActivity",
+      "activity_manager_status": "timeout",
+      "launcher_wait_ms": 11584,
+      "home_recent_carousel": true,
+      "initial_feedback": {
+        "caption": "Сохранить",
+        "glyph_match": {
+          "Сохранить": 0.842,
+          "Рекомендовать": 0.584
+        },
+        "accessible_action": "Сохранить в «Моё»",
+        "capsule_width_dp": 139.0,
+        "capsule_height_dp": 40.0,
+        "text_bounds_px": [
+          224,
+          244,
+          301,
+          284
+        ],
+        "logical_text_bounds_px": [
+          224,
+          244,
+          301,
+          284
+        ],
+        "caption_ink_fraction": 0.141
+      },
+      "profile": "Джет Ли Виноградов",
+      "menu_tabs": [
+        "Контент",
+        "Макет",
+        "Общее"
+      ],
+      "selected_layout": "Стандарт ПП",
+      "passed": true
+    },
+    "demo-plus": {
+      "package": "org.vibeorg.yaps.demo.plus",
+      "apk": "ProtoPlus-Android-1.5.4-Demo-Plus.apk",
+      "sha256": "be927cbe49bbd510108283e67c16596f15439113bc7c7bb84ed2896a310d37de",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "be927cbe49bbd510108283e67c16596f15439113bc7c7bb84ed2896a310d37de",
+      "package_state_before_launch": "User 0: ceDataInode=123365 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false",
+      "logical_viewport_px": [
+        402,
+        874
+      ],
+      "launcher_component": "org.vibeorg.yaps.demo.plus/org.vibeorg.yaps.MainActivity",
+      "activity_manager_status": "timeout",
+      "launcher_wait_ms": 13926,
+      "home_recent_carousel": false,
+      "initial_feedback": {
+        "caption": "Сохранить",
+        "glyph_match": {
+          "Сохранить": 0.841,
+          "Рекомендовать": 0.568
+        },
+        "accessible_action": "Сохранить в «Моё»",
+        "capsule_width_dp": 139.0,
+        "capsule_height_dp": 40.0,
+        "text_bounds_px": [
+          202,
+          133,
+          279,
+          173
+        ],
+        "logical_text_bounds_px": [
+          202,
+          133,
+          279,
+          173
+        ],
+        "caption_ink_fraction": 0.121
+      },
+      "profile": "Пользователь",
+      "menu_actions": [
+        "Выйти из деморежима",
+        "Наполнить Моё",
+        "Наполнить ПП",
+        "Очистить Моё",
+        "Очистить ПП",
+        "❌➕",
+        "👎🏻👍"
+      ],
+      "selected_reactions": "❌➕",
+      "segment_luminance": {
+        "❌➕": 89,
+        "👎🏻👍": 28
+      },
+      "passed": true
+    },
+    "demo-likes": {
+      "package": "org.vibeorg.yaps.demo.likes",
+      "apk": "ProtoPlus-Android-1.5.4-Demo-Likes.apk",
+      "sha256": "ca13faa0409f98f8da303b83a3f44b62e08ad5fd40fce727b6f22fe923410644",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "ca13faa0409f98f8da303b83a3f44b62e08ad5fd40fce727b6f22fe923410644",
+      "package_state_before_launch": "User 0: ceDataInode=123412 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false",
+      "logical_viewport_px": [
+        402,
+        874
+      ],
+      "launcher_component": "org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity",
+      "activity_manager_status": "ok",
+      "launcher_wait_ms": 11050,
+      "home_recent_carousel": false,
+      "initial_feedback": {
+        "caption": "Рекомендовать",
+        "glyph_match": {
+          "Сохранить": 0.571,
+          "Рекомендовать": 0.831
+        },
+        "accessible_action": "Рекомендовать",
+        "capsule_width_dp": 176.0,
+        "capsule_height_dp": 40.0,
+        "text_bounds_px": [
+          165,
+          133,
+          279,
+          173
+        ],
+        "logical_text_bounds_px": [
+          165,
+          133,
+          279,
+          173
+        ],
+        "caption_ink_fraction": 0.127
+      },
+      "profile": "Пользователь",
+      "menu_actions": [
+        "Выйти из деморежима",
+        "Наполнить Моё",
+        "Наполнить ПП",
+        "Очистить Моё",
+        "Очистить ПП",
+        "❌➕",
+        "👎🏻👍"
+      ],
+      "selected_reactions": "👎🏻👍",
+      "segment_luminance": {
+        "❌➕": 28,
+        "👎🏻👍": 89
+      },
+      "passed": true
+    }
+  },
+  "status": "passed",
+  "version_code": "14",
+  "version_name": "1.5.4"
+}

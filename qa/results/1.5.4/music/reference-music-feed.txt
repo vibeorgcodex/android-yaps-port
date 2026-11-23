@@ -1,0 +1,29 @@
+INSTRUMENTATION_RESULT: stream=
+PASS music-feed 24 checks; viewport_dp=402x874
+workload_cpu_ms=54964 elapsed_ms=58179 initial_pss_kib=63040 final_pss_kib=109057
+Home is attached and accepts input
+uncached Energy 52 shows its E52 monogram offline
+offline monogram covers the hero with a gradient
+measuring an off-screen artist card leaves its WebP undecoded
+visible offline Kanye West card decodes its photographic portrait
+four saturated/light/dark swatches: maximum channel error across two picture rows and three solid rows 1/255
+four artist recommendations
+artist row contains more than one viewport
+24 dp of next related item visible: 24px
+shared related tiles cover playable tracks, albums and artists: [artist, album, track]
+album shelf fits 2 complete albums and 0.5 of its next cover
+full animated artist shader fits 80x80px
+actual shader view has transparent corners and changing alpha 0.22984375 peak=132 bright=1380 scale=true visible=true Rect(16, 576 - 96, 656)
+composited artist glow changes across window frames: 0.205
+artist mix Play has only its animated shader behind it
+recommendation uses the artist's stable portrait ID dz-4179081
+Play starts the artist mix while its card is still displayed
+recent history updates to Retro Soundtrack
+Pause preserves the mix and its history
+recent track persists after reopening the library
+Card opens the artist detail for Аквариум
+opened artist displays the same portrait ID and rendered artwork as its recommendation
+related album opens its own detail: In Rainbows
+related track selects its own recording in the player
+
+INSTRUMENTATION_CODE: -1

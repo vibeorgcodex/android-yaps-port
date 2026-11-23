@@ -1,0 +1,31 @@
+{
+  "release": {
+    "package": "org.vibeorg.yaps.demo.likes",
+    "version_code": 14,
+    "version": "1.5.4",
+    "sha256": "ca13faa0409f98f8da303b83a3f44b62e08ad5fd40fce727b6f22fe923410644",
+    "label": "Демо 👍 · Прото Плюс",
+    "icon": "res/-X.png",
+    "icon_sha256": "bcfdae18c44568d1f27a34be3eafb7a7a426d701acdc694024f292a2e7c54b20"
+  },
+  "installed_sha256": "ca13faa0409f98f8da303b83a3f44b62e08ad5fd40fce727b6f22fe923410644",
+  "sdk": "31",
+  "device": "emulator-5562",
+  "runs": [
+    {
+      "run": 1,
+      "after_exit": "Джет Ли Виноградов",
+      "tap_to_verified_profile_ms": 35362,
+      "after_relaunch": "Пользователь",
+      "new_app_not_responding_events": []
+    },
+    {
+      "run": 2,
+      "after_exit": "Джет Ли Виноградов",
+      "tap_to_verified_profile_ms": 56471,
+      "after_relaunch": "Пользователь",
+      "new_app_not_responding_events": []
+    }
+  ],
+  "status": "passed"
+}

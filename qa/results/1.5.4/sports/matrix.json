@@ -1,0 +1,77 @@
+{
+  "suites": [
+    "sports"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-sports",
+      "transcript": "reference-sports.txt",
+      "screenshots": [
+        "reference-sports-showcase.png",
+        "reference-sports-guide.png",
+        "reference-sports-event.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 20777,
+        "elapsed_ms": 24394,
+        "cpu_percent_of_one_core": 85.2,
+        "pss_start_kib": 52597,
+        "pss_end_kib": 78146
+      },
+      "pass": true,
+      "elapsed_s": 53.6
+    },
+    {
+      "name": "compact-sports",
+      "transcript": "compact-sports.txt",
+      "screenshots": [
+        "compact-sports-showcase.png",
+        "compact-sports-guide.png",
+        "compact-sports-event.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 19583,
+        "elapsed_ms": 22026,
+        "cpu_percent_of_one_core": 88.9,
+        "pss_start_kib": 47011,
+        "pss_end_kib": 72067
+      },
+      "pass": true,
+      "elapsed_s": 40.82
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "39729d497f15fe742a85a3fcccfe348917f6356ec21f724119b1317f0b838bd6",
+      "compared_with": "build/qa154/third/app.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "e0a7854ca064105bdd51521e1274b99e02a7b6bbb16f4b01dceac5bee106ad4a",
+      "compared_with": "build/qa154/third/checks.apk"
+    }
+  ]
+}

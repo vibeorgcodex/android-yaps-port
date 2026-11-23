@@ -1,0 +1,9 @@
+INSTRUMENTATION_RESULT: stream=
+PASS music-pages 2 checks; viewport_dp=402x874
+workload_cpu_ms=42649 elapsed_ms=56323 initial_pss_kib=66973 final_pss_kib=99223
+Home is attached and accepts input
+Incoming/outgoing sleeves presented on both real button presses, interior progress 0.64 / 0.64 (paused), 0.64 (playing); rapid page order [open-macleod-outfoxing, open-holizna-funky, open-ketsa-dreams, open-macleod-outfoxing, open-ketsa-dreams]; same viewport, cover pager, buttons and background, paused/playing/single-item boundaries passed. Paused backdrop: endpoint RGB MAE 27.75, mixed-frame distance 13.85, fitted alpha 0.498, RGB RMS residual 0.45/255, 24 frames; reverse kept selected cover.
+QA_SCREEN_player-fade=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-player-fade.png
+QA_SCREEN_next-sleeves=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-next-sleeves.png
+
+INSTRUMENTATION_CODE: -1

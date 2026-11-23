@@ -1,0 +1,4 @@
+INSTRUMENTATION_RESULT: stream=
+PASS LibraryChecks: charts, freshness, full offline books, history, collection, and downloads
+
+INSTRUMENTATION_CODE: -1

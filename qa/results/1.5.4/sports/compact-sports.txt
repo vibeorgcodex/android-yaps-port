@@ -1,0 +1,10 @@
+INSTRUMENTATION_RESULT: stream=
+PASS sports 2 checks; viewport_dp=320x640
+workload_cpu_ms=19583 elapsed_ms=22026 initial_pss_kib=47011 final_pss_kib=72067
+Home is attached and accepts input
+964 published fixtures; 7 scheduled channels; promo / television / events / league order, 5+ cards on six rails, broadcast boundaries, guide, calendar, details and back
+QA_SCREEN_showcase=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-sports-showcase.png
+QA_SCREEN_guide=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-sports-guide.png
+QA_SCREEN_event=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-sports-event.png
+
+INSTRUMENTATION_CODE: -1

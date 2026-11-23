@@ -1,0 +1,19 @@
+{
+  "package": "org.vibeorg.yaps.demo.plus",
+  "version_name": "1.5.4",
+  "version_code": 14,
+  "min_api": 26,
+  "target_api": 36,
+  "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+  "signature_v2": true,
+  "dex_sha256": {
+    "classes.dex": "8660d190ea4bd875095f11bd07e5cb2f21851c00f76634cb661bbf5cb2e3006f"
+  },
+  "packaged_assets_verified": 592,
+  "zipaligned": true,
+  "bytes": 98852817,
+  "apk_sha256": "be927cbe49bbd510108283e67c16596f15439113bc7c7bb84ed2896a310d37de",
+  "previous_version": "1.5.3",
+  "bytes_previous": 71548564,
+  "delta_bytes": 27304253
+}

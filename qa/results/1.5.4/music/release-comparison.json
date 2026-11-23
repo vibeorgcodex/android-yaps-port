@@ -1,0 +1,62 @@
+{
+  "recorded_apk_sha256": "39729d497f15fe742a85a3fcccfe348917f6356ec21f724119b1317f0b838bd6",
+  "release_apk_sha256": "b99d8eab79fd5a60b1f8f0831ec047aba0cb77bdc92d3986bd47566f532673f5",
+  "matrix_sha256": "f3e6a2dda5aa47857f286bb4fd2c407d66f70e5e463379153166281d9d1c5eba",
+  "recorded_scopes": [
+    "reference-music-pages",
+    "reference-music-feed"
+  ],
+  "comparison": "Full unfiltered baksmali 3.0.9 output of classes.dex, with debug information. Each other uncompressed ZIP entry was compared byte-for-byte by SHA-256. Only sports code and its team data differ. The physical music run and its screenshots belong to the recorded APK.",
+  "identical_class_files": {
+    "count": 1216,
+    "sorted_path_value_sha256": "073f0100a7b6c7e2ba3cc9f868b167f6f02f587c9d6a8442d2a3240649547e23"
+  },
+  "changed_class_files": {
+    "org/vibeorg/yaps/SportsCalendar$Event.smali": {
+      "recorded": "28800fb9f36da71c61196b066c654c96b61aef35213ca08d28527cb64a804d8e",
+      "release": "66f0afcfaeae21994a3b0d35f123f725b5620be5323393f4fae836cbb486d80f"
+    },
+    "org/vibeorg/yaps/SportsCalendar$Team.smali": {
+      "recorded": "130bfe13637ea83ed8dc0b87f13b15d26fb671625cfedda2aeaa71ca0421e42b",
+      "release": "a10cd01bd96ff13cef825131fc5a949f8987b3fe481d146badb8f17fb4991c2c"
+    },
+    "org/vibeorg/yaps/SportsCalendar.smali": {
+      "recorded": "a8bbf7c09a265bf878d8f5587874ab768ff066258f3736d429fa2e81707a723e",
+      "release": "103cb5c3a6b8660aa213213d166c9073dd9d4b074ef785a20cfa506680e1d4ff"
+    },
+    "org/vibeorg/yaps/SportsShowcase$2.smali": {
+      "recorded": "fd0da496b36c3fe1fbf1e6817ba48c71641beac5d377fe9bba6e22c6b04a5a4e",
+      "release": "397130ab9d29f5b304a3738c6e1718cdda9f4d89135f7773a86c8a38b3a75797"
+    },
+    "org/vibeorg/yaps/SportsShowcase$3.smali": {
+      "recorded": "206e18f07d32616aa7deef0b626551e4f615ca25dbf53182929b74e7d774720b",
+      "release": "be261eb6cc6bb76d5c9d4b2207e5b0965161f6b6e7914a82f50bc79ef6668877"
+    },
+    "org/vibeorg/yaps/SportsShowcase$4.smali": {
+      "recorded": "0af90f9bf15de7ce67d25840a472caae727c862b98dc6d74d486ac305be431af",
+      "release": "76a3788da74496a314b1d8c4d572985da66c3d570f809aa7991be9806f77c5d0"
+    },
+    "org/vibeorg/yaps/SportsShowcase$5.smali": {
+      "recorded": "2cbc7302f7538d186b6ac1bd54ddba0410baba2422867bfcfd568272d71dd033",
+      "release": "6feb9f4fda95cfc715284278d1b0ae13a80efb7d6004851971e259b4ed00178f"
+    },
+    "org/vibeorg/yaps/SportsShowcase.smali": {
+      "recorded": "47d91a09a005714d0f011845915776b1be1ff85af6b55570938343746954d8e5",
+      "release": "ceab74ec7e504fbb3ef1853d34dac08c32a7062b2a2bf00a8fa39c13fae4d50f"
+    }
+  },
+  "identical_apk_entries": {
+    "count": 601,
+    "sorted_path_value_sha256": "699921433624b282ee6b2cfe6e51294a67f3c4aeb1aee92a97eb0ad423365aa1"
+  },
+  "changed_apk_entries": {
+    "assets/sports/teams.json": {
+      "recorded": "bbb77cf1852039eacc4f72906126efd40fed048430d950fc88fec809508c68af",
+      "release": "e5810d85b2c3e973bbf9a291a4b01aef6053cd7164ae16626816d712a1ca19b6"
+    },
+    "classes.dex": {
+      "recorded": "ab77856bb3ab86c1250cdd4ae2e686686ed71b9a799c98270914718a38d6666c",
+      "release": "8660d190ea4bd875095f11bd07e5cb2f21851c00f76634cb661bbf5cb2e3006f"
+    }
+  }
+}

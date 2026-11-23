@@ -1,0 +1,18 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL book-reading
+java.lang.AssertionError: Completed 1 checks
+Home is attached and accepts input
+QA_FAILURE_FRAME=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-failed-book-reading-13352356.png
+
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:135)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:87)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.AssertionError: system media destination settings
+	at org.vibeorg.yaps.BookReadingChecks.await(BookReadingChecks.java:560)
+	at org.vibeorg.yaps.BookReadingChecks.checkNarration(BookReadingChecks.java:289)
+	at org.vibeorg.yaps.BookReadingChecks.run(BookReadingChecks.java:56)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:94)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

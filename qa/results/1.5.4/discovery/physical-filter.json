@@ -1,0 +1,83 @@
+{
+  "api": 31,
+  "apk_sha256": "39729d497f15fe742a85a3fcccfe348917f6356ec21f724119b1317f0b838bd6",
+  "navigation": "Обычный профиль → Книги → Аудиокниги → Книги → Топ книг за месяц → системный Назад → Аудиокниги",
+  "input": "Android input tap at center of visible bounds",
+  "states": {
+    "01-before": {
+      "tabs": [
+        {
+          "text": "Книги",
+          "bounds": "[16,70][106,110]",
+          "selected": true
+        },
+        {
+          "text": "Аудиокниги",
+          "bounds": "[106,70][266,110]",
+          "selected": false
+        }
+      ],
+      "action": "Читать книгу"
+    },
+    "02-after": {
+      "tabs": [
+        {
+          "text": "Книги",
+          "bounds": "[16,70][106,110]",
+          "selected": false
+        },
+        {
+          "text": "Аудиокниги",
+          "bounds": "[106,70][266,110]",
+          "selected": true
+        }
+      ],
+      "action": "Слушать"
+    },
+    "03-print": {
+      "tabs": [
+        {
+          "text": "Книги",
+          "bounds": "[16,70][106,110]",
+          "selected": true
+        },
+        {
+          "text": "Аудиокниги",
+          "bounds": "[106,70][266,110]",
+          "selected": false
+        }
+      ],
+      "action": "Читать книгу"
+    },
+    "04-return": {
+      "tabs": [
+        {
+          "text": "Книги",
+          "bounds": "[16,70][106,110]",
+          "selected": true
+        },
+        {
+          "text": "Аудиокниги",
+          "bounds": "[106,70][266,110]",
+          "selected": false
+        }
+      ],
+      "action": "Читать книгу"
+    },
+    "05-after-return": {
+      "tabs": [
+        {
+          "text": "Книги",
+          "bounds": "[16,70][106,110]",
+          "selected": false
+        },
+        {
+          "text": "Аудиокниги",
+          "bounds": "[106,70][266,110]",
+          "selected": true
+        }
+      ],
+      "action": "Слушать"
+    }
+  }
+}

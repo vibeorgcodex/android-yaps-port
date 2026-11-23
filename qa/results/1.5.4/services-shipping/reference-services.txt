@@ -1,0 +1,11 @@
+INSTRUMENTATION_RESULT: stream=
+PASS services 2 checks; viewport_dp=402x874
+workload_cpu_ms=14998 elapsed_ms=23285 initial_pss_kib=48113 final_pss_kib=98580
+Home is attached and accepts input
+Кино для вас: 3 ordered items; detail and back restored
+Топ кино за месяц: 10 ordered items; detail and back restored
+Мировая классика: 3 ordered items; detail and back restored
+Wave: shader extends behind status icons, seven named stations, single drag 318px, real play and pause: Where Dreams Drift
+Jazz playback → first Recently card: offline bitmap 210×210; all seven legacy station IDs retain distinct artwork.
+
+INSTRUMENTATION_CODE: -1

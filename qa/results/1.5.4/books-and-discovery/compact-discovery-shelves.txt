@@ -1,0 +1,52 @@
+INSTRUMENTATION_RESULT: stream=
+PASS discovery-shelves 47 checks; viewport_dp=320x640
+workload_cpu_ms=17223 elapsed_ms=21699 initial_pss_kib=36641 final_pss_kib=67508
+Home is attached and accepts input
+new demo profile starts with empty personal history
+Музыка для знакомства: five or more distinct titles from the shelf
+Кино для всей семьи: five or more distinct titles from the shelf
+Что почитать: five or more distinct titles from the shelf
+promo shows distinct title 1
+promo shows distinct title 2
+promo shows distinct title 3
+promo shows distinct title 4
+promo shows distinct title 5
+measured tap target tab_cinema
+promo shows distinct title 1
+promo shows distinct title 2
+promo shows distinct title 3
+promo shows distinct title 4
+promo shows distinct title 5
+Кино для всей семьи: five or more distinct titles from the shelf
+Кино для всей семьи: expanded page preserves titles and order
+На большом экране: five or more distinct titles from the shelf
+Для семейного просмотра: five or more distinct titles from the shelf
+Путешествия во времени и пространстве: five or more distinct titles from the shelf
+Кино на выходные: five or more distinct titles from the shelf
+measured tap target tab_books
+promo shows distinct title 1
+promo shows distinct title 2
+promo shows distinct title 3
+promo shows distinct title 4
+promo shows distinct title 5
+Что почитать: five or more distinct titles from the shelf
+Что почитать: expanded page preserves titles and order
+Фантастика и фэнтези: five or more distinct titles from the shelf
+Взгляд на общество: five or more distinct titles from the shelf
+Мировая классика: five or more distinct titles from the shelf
+Книги, по которым сняли фильмы: five or more distinct titles from the shelf
+Русская поэзия: five or more distinct titles from the shelf
+Рассказы Льва Толстого: five or more distinct titles from the shelf
+Фантастика и приключения в оригинале: five or more distinct titles from the shelf
+audio filter is selected and its own playback action is visible
+promo shows distinct title 1
+promo shows distinct title 2
+promo shows distinct title 3
+promo shows distinct title 4
+promo shows distinct title 5
+С чего начать слушать: five or more distinct titles from the shelf
+С чего начать слушать: expanded page preserves titles and order
+Рассказы Льва Толстого: five or more distinct titles from the shelf
+Русская поэзия: five or more distinct titles from the shelf
+
+INSTRUMENTATION_CODE: -1

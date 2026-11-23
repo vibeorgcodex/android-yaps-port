@@ -1,0 +1,655 @@
+{
+  "schema_version": 2,
+  "acceptance": {
+    "minimum_contiguous_seconds_per_stream": 30,
+    "maximum_initial_offset_seconds": 0.15,
+    "maximum_packet_gap_seconds": 0.2,
+    "minimum_audible_seconds": 20,
+    "minimum_changing_one_second_video_intervals": 10
+  },
+  "media": [
+    {
+      "id": "open-film-bunny",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 142.62,
+      "streams": {
+        "video": {
+          "packets": 840,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0
+        },
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 2166776,
+      "sha256": "c74e407b3b142b5f8065497c5ea47329238555d1fdeb6814c173db2640f6421a",
+      "decoded_frames": 35,
+      "moving_intervals": 33
+    },
+    {
+      "id": "open-film-sintel",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 105.18,
+      "streams": {
+        "video": {
+          "packets": 840,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0
+        },
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 1611730,
+      "sha256": "20fed6abb6ec48d35e7d5adac4da181937e818c00431dd63fba0400f9484a855",
+      "decoded_frames": 35,
+      "moving_intervals": 32
+    },
+    {
+      "id": "open-film-elephants",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 67.34,
+      "streams": {
+        "video": {
+          "packets": 838,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        },
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 1928351,
+      "sha256": "f32671efdb5c2c6072636d0383385d44bb22494b7aa2ad911f80174b805fd9f6",
+      "decoded_frames": 35,
+      "moving_intervals": 34
+    },
+    {
+      "id": "open-film-tears",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 84.76,
+      "streams": {
+        "video": {
+          "packets": 840,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0
+        },
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 1759054,
+      "sha256": "ee7e6971ca60bc87dbc9014291df473220a8d86621a9d832ad442309083bfd3e",
+      "decoded_frames": 35,
+      "moving_intervals": 34
+    },
+    {
+      "id": "open-film-spring",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 82.97,
+      "streams": {
+        "video": {
+          "packets": 839,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 34.9583,
+          "playable_span_s": 34.9583,
+          "largest_packet_gap_s": 0
+        },
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 1336655,
+      "sha256": "dcd05978f89d4d79a0523f1a1543a6fd175039ce61ee379d302f3b3ff104c244",
+      "decoded_frames": 35,
+      "moving_intervals": 28
+    },
+    {
+      "id": "open-reading-after-ball",
+      "seconds": 53.03,
+      "audible_seconds": 53,
+      "crossing_deviation": 94.86,
+      "streams": {
+        "audio": {
+          "packets": 1143,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 53.034,
+          "playable_span_s": 53.034,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 341047,
+      "sha256": "bd3ec09372464aa9339ac98c66c02eac12d4cb16c7c4f0c06503ed2f9cbfd565"
+    },
+    {
+      "id": "open-reading-prisoner-chapter-1",
+      "seconds": 507.65,
+      "audible_seconds": 507,
+      "crossing_deviation": 82.41,
+      "streams": {
+        "audio": {
+          "packets": 10933,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 507.646,
+          "playable_span_s": 507.646,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 2098703,
+      "sha256": "f9a6dcbdc1670ffeb11f89c27d62ce9f81fc0db0bae82b7f2a78ed1ec0857839"
+    },
+    {
+      "id": "open-reading-prisoner-chapter-2",
+      "seconds": 722.55,
+      "audible_seconds": 722,
+      "crossing_deviation": 87.21,
+      "streams": {
+        "audio": {
+          "packets": 15560,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 722.547,
+          "playable_span_s": 722.547,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 2990618,
+      "sha256": "a6c22c899248c0ff14c2495388ec1eefe0162698f539f11ad2de9a68f384ae01"
+    },
+    {
+      "id": "open-reading-prisoner-chapter-3",
+      "seconds": 492.97,
+      "audible_seconds": 493,
+      "crossing_deviation": 82.97,
+      "streams": {
+        "audio": {
+          "packets": 10617,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 492.971,
+          "playable_span_s": 492.971,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 2041844,
+      "sha256": "921e38130a3ed138253150ea803a0ecebce3188b0b78dd4deb72ad4a23d7714b"
+    },
+    {
+      "id": "open-reading-prisoner-chapter-4",
+      "seconds": 422.15,
+      "audible_seconds": 422,
+      "crossing_deviation": 82.2,
+      "streams": {
+        "audio": {
+          "packets": 9092,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 422.15,
+          "playable_span_s": 422.15,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 1746730,
+      "sha256": "602e3e3f1148be384c7992ab9c121049169e6318f959827e9f6f3a5a872d1c9f"
+    },
+    {
+      "id": "open-reading-prisoner-chapter-5",
+      "seconds": 591.41,
+      "audible_seconds": 590,
+      "crossing_deviation": 85.14,
+      "streams": {
+        "audio": {
+          "packets": 12736,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 591.412,
+          "playable_span_s": 591.412,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 2447390,
+      "sha256": "187e831c3aa587a2db6f75ab7e3ea8d1f26f971bbc32fdb3315a716ecd1ef2df"
+    },
+    {
+      "id": "open-reading-prisoner-chapter-6",
+      "seconds": 603.3,
+      "audible_seconds": 603,
+      "crossing_deviation": 85.33,
+      "streams": {
+        "audio": {
+          "packets": 12992,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 603.301,
+          "playable_span_s": 603.301,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 2496778,
+      "sha256": "62b196bca18106eaa824cd5ef702c69e17045d6a681520fa3488a3d8c490b2d6"
+    },
+    {
+      "id": "open-reading-jump",
+      "seconds": 54.87,
+      "audible_seconds": 54,
+      "crossing_deviation": 90.63,
+      "streams": {
+        "audio": {
+          "packets": 1183,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 54.869,
+          "playable_span_s": 54.869,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 351537,
+      "sha256": "89ce52d5185c31fc56163b7a22fbf77270058c2174db1fa370486175a52252e0"
+    },
+    {
+      "id": "open-reading-shark",
+      "seconds": 179.97,
+      "audible_seconds": 180,
+      "crossing_deviation": 87.48,
+      "streams": {
+        "audio": {
+          "packets": 3877,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 179.966,
+          "playable_span_s": 179.966,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 1349152,
+      "sha256": "568b8fb5bd0ee749a0118ad2294632c1bcbc29d9b9c3a05635af8d98af10ffd9"
+    },
+    {
+      "id": "open-reading-three-deaths",
+      "seconds": 56.88,
+      "audible_seconds": 56,
+      "crossing_deviation": 87.3,
+      "streams": {
+        "audio": {
+          "packets": 1226,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 56.877,
+          "playable_span_s": 56.877,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 366527,
+      "sha256": "8e07e538d5843b45f7ddc0778babdbc14f9d1ae45f9256abd3579b20992156ca"
+    },
+    {
+      "id": "open-macleod-outfoxing",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 48.37,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 433523,
+      "sha256": "c70c264be8a3934b6913fa28937fd414ecca81210bc2cabd77e85d55ff286809"
+    },
+    {
+      "id": "open-holizna-funky",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 32.25,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 446355,
+      "sha256": "0f604bcae335239ede794305cc85f564587a614dd4133f20d56fdab86ddaee5d"
+    },
+    {
+      "id": "open-ketsa-dreams",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 37.22,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 431233,
+      "sha256": "8d7ef8ecbdb62ad5123532ad71c9ac40f5e9726988046b5765656f5554696bd9"
+    },
+    {
+      "id": "open-holizna-retro",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 42.24,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 441839,
+      "sha256": "5efd97b21b62ba11e44659a270790cc2a98011b478ec7369c14ad918ae1245d3"
+    },
+    {
+      "id": "open-holizna-eighties",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 54.18,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 448561,
+      "sha256": "8f67586c46acfdb80f81332a03641bf5192545e118bf2b21474d7f327ec4dc78"
+    },
+    {
+      "id": "open-ketsa-road",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 56.83,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 429771,
+      "sha256": "af9076b289460e2ab88dd2ab68758edf7873528455a244925d30db1c01b7c852"
+    },
+    {
+      "id": "open-ketsa-soul",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 132.26,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 433943,
+      "sha256": "89296fbc7afe0fa141570f1d321e15b035d9f8c1f96d8671286ded8f5c609d40"
+    },
+    {
+      "id": "open-ethos-shimmer",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 22.66,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 431046,
+      "sha256": "495281a7aa0c1b83c42f550b42875a96de1990198c971710e4ac3b019af802f3"
+    },
+    {
+      "id": "open-ethos-skies",
+      "seconds": 35.0,
+      "audible_seconds": 33,
+      "crossing_deviation": 35.52,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 427591,
+      "sha256": "7dd952f081088b4305fbfd6508ede68b12f44cc01a6d496f626911b97fec9b05"
+    },
+    {
+      "id": "open-shuema-soundwork",
+      "seconds": 35.0,
+      "audible_seconds": 35,
+      "crossing_deviation": 44.36,
+      "streams": {
+        "audio": {
+          "packets": 1509,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 35.0,
+          "playable_span_s": 35.0,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 429306,
+      "sha256": "80898e33e0e1c5b0057ac1cfe4903f190f26b7f7f8a72e3ce36a56282a484610"
+    },
+    {
+      "id": "open-reading-oleg",
+      "seconds": 63.89,
+      "audible_seconds": 63,
+      "crossing_deviation": 90.22,
+      "streams": {
+        "audio": {
+          "packets": 1377,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 63.89,
+          "playable_span_s": 63.89,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 413097,
+      "sha256": "1c7b1c3fec4e2f23d4f43350228d94d7c2bde4e2b598c49acaba3ce9f22bebc4"
+    },
+    {
+      "id": "open-reading-crow",
+      "seconds": 82.34,
+      "audible_seconds": 82,
+      "crossing_deviation": 101.01,
+      "streams": {
+        "audio": {
+          "packets": 1774,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 82.338,
+          "playable_span_s": 82.338,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 532857,
+      "sha256": "9e609aac53b6ff44abaf85f20e9e02e074a233a6fb4c67419f533b0af96a0eb1"
+    },
+    {
+      "id": "open-reading-borodino",
+      "seconds": 71.72,
+      "audible_seconds": 71,
+      "crossing_deviation": 84.35,
+      "streams": {
+        "audio": {
+          "packets": 1546,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 71.715,
+          "playable_span_s": 71.715,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 462923,
+      "sha256": "7bee5a318aebd277bdbbcda49b471836bacedc19e8a0e6f0b1fa72da11620038"
+    },
+    {
+      "id": "open-reading-railway",
+      "seconds": 62.07,
+      "audible_seconds": 62,
+      "crossing_deviation": 82.82,
+      "streams": {
+        "audio": {
+          "packets": 1338,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 62.067,
+          "playable_span_s": 62.067,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 400577,
+      "sha256": "8aaa4a9797133123ca7beca51596366ec2f6dc757e17e551a104a2300fb901d4"
+    },
+    {
+      "id": "open-reading-svetlana",
+      "seconds": 76.65,
+      "audible_seconds": 75,
+      "crossing_deviation": 85.39,
+      "streams": {
+        "audio": {
+          "packets": 1652,
+          "first_presentation_s": 0,
+          "last_packet_end_s": 76.649,
+          "playable_span_s": 76.649,
+          "largest_packet_gap_s": 0.0
+        }
+      },
+      "bytes": 495109,
+      "sha256": "7b6c029ef94351c2f7eae1518a6c52cf6c3c9c88d6085456a7a1020d65033108"
+    }
+  ],
+  "books": [
+    {
+      "id": "open-tolstoy-after-ball",
+      "words": 3109,
+      "paragraphs": 64
+    },
+    {
+      "id": "open-tolstoy-prisoner",
+      "words": 6569,
+      "paragraphs": 269
+    },
+    {
+      "id": "open-tolstoy-jump",
+      "words": 504,
+      "paragraphs": 10
+    },
+    {
+      "id": "open-tolstoy-shark",
+      "words": 378,
+      "paragraphs": 17
+    },
+    {
+      "id": "open-tolstoy-three-deaths",
+      "words": 3701,
+      "paragraphs": 142
+    },
+    {
+      "id": "open-book-crime-punishment",
+      "words": 172814,
+      "paragraphs": 3824
+    },
+    {
+      "id": "open-book-war-and-peace-1",
+      "words": 213904,
+      "paragraphs": 5966
+    },
+    {
+      "id": "open-book-oleg",
+      "words": 536,
+      "paragraphs": 17
+    },
+    {
+      "id": "open-book-crow",
+      "words": 155,
+      "paragraphs": 3
+    },
+    {
+      "id": "open-book-borodino",
+      "words": 422,
+      "paragraphs": 14
+    },
+    {
+      "id": "open-book-railway",
+      "words": 753,
+      "paragraphs": 42
+    },
+    {
+      "id": "open-book-svetlana",
+      "words": 998,
+      "paragraphs": 21
+    },
+    {
+      "id": "open-book-wells-time-machine",
+      "words": 32584,
+      "paragraphs": 323
+    },
+    {
+      "id": "open-book-doyle-lost-world",
+      "words": 76456,
+      "paragraphs": 1231
+    },
+    {
+      "id": "open-book-nesbit-five-children",
+      "words": 53606,
+      "paragraphs": 1461
+    },
+    {
+      "id": "open-book-stevenson-treasure",
+      "words": 68695,
+      "paragraphs": 1483
+    },
+    {
+      "id": "open-book-shelley-frankenstein",
+      "words": 78018,
+      "paragraphs": 823
+    }
+  ],
+  "apk_sha256": "b99d8eab79fd5a60b1f8f0831ec047aba0cb77bdc92d3986bd47566f532673f5"
+}

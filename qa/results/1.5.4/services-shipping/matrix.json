@@ -1,0 +1,55 @@
+{
+  "suites": [
+    "services",
+    "library"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-services",
+      "transcript": "reference-services.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 14998,
+        "elapsed_ms": 23285,
+        "cpu_percent_of_one_core": 64.4,
+        "pss_start_kib": 48113,
+        "pss_end_kib": 98580
+      },
+      "pass": true,
+      "elapsed_s": 44.54
+    },
+    {
+      "name": "reference-library",
+      "transcript": "reference-library.txt",
+      "pass": true,
+      "elapsed_s": 15.61
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "b99d8eab79fd5a60b1f8f0831ec047aba0cb77bdc92d3986bd47566f532673f5",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.4.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "3ad4bcf6e0d4af20fd08e68692f62c83178e6193d1e31885c46578d2f4983c02",
+      "compared_with": "build/qa154/final-ui/checks.apk"
+    }
+  ]
+}

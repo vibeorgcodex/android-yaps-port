@@ -1,0 +1,139 @@
+{
+  "suites": [
+    "book-editions",
+    "book-reading",
+    "discovery-shelves"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-book-editions",
+      "transcript": "reference-book-editions.txt",
+      "screenshots": [
+        "reference-book-editions-war-cold.png",
+        "reference-book-editions-war-resolved.png",
+        "reference-book-editions-war-fade-start.png",
+        "reference-book-editions-war-fade-mid.png",
+        "reference-book-editions-war-fade-final.png",
+        "reference-book-editions-cold.png",
+        "reference-book-editions-mid.png",
+        "reference-book-editions-final.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 11015,
+        "elapsed_ms": 9251,
+        "cpu_percent_of_one_core": 119.1,
+        "pss_start_kib": 51788,
+        "pss_end_kib": 69534
+      },
+      "pass": true,
+      "elapsed_s": 31.5
+    },
+    {
+      "name": "reference-book-reading",
+      "pass": false,
+      "error": "book-reading failed, see reference-book-reading.txt",
+      "focused_window_after_failure": "Window{76656a0 u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 92.27
+    },
+    {
+      "name": "reference-discovery-shelves",
+      "transcript": "reference-discovery-shelves.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 47,
+      "instrumented_process": {
+        "cpu_ms": 20037,
+        "elapsed_ms": 25161,
+        "cpu_percent_of_one_core": 79.6,
+        "pss_start_kib": 38888,
+        "pss_end_kib": 76504
+      },
+      "pass": true,
+      "elapsed_s": 41.06
+    },
+    {
+      "name": "compact-book-editions",
+      "transcript": "compact-book-editions.txt",
+      "screenshots": [
+        "compact-book-editions-war-cold.png",
+        "compact-book-editions-war-resolved.png",
+        "compact-book-editions-war-fade-start.png",
+        "compact-book-editions-war-fade-mid.png",
+        "compact-book-editions-war-fade-final.png",
+        "compact-book-editions-cold.png",
+        "compact-book-editions-mid.png",
+        "compact-book-editions-final.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13174,
+        "elapsed_ms": 10778,
+        "cpu_percent_of_one_core": 122.2,
+        "pss_start_kib": 46807,
+        "pss_end_kib": 60009
+      },
+      "pass": true,
+      "elapsed_s": 37.74
+    },
+    {
+      "name": "compact-book-reading",
+      "pass": false,
+      "error": "book-reading failed, see compact-book-reading.txt",
+      "focused_window_after_failure": "Window{147c40d u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 78.09
+    },
+    {
+      "name": "compact-discovery-shelves",
+      "transcript": "compact-discovery-shelves.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 47,
+      "instrumented_process": {
+        "cpu_ms": 17223,
+        "elapsed_ms": 21699,
+        "cpu_percent_of_one_core": 79.4,
+        "pss_start_kib": 36641,
+        "pss_end_kib": 67508
+      },
+      "pass": true,
+      "elapsed_s": 35.38
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "b99d8eab79fd5a60b1f8f0831ec047aba0cb77bdc92d3986bd47566f532673f5",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.4.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "3ad4bcf6e0d4af20fd08e68692f62c83178e6193d1e31885c46578d2f4983c02",
+      "compared_with": "build/qa154/final-ui/checks.apk"
+    }
+  ]
+}

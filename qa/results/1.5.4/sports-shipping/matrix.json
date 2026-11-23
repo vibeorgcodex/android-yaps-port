@@ -1,0 +1,101 @@
+{
+  "suites": [
+    "sports"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-sports",
+      "transcript": "reference-sports.txt",
+      "screenshots": [
+        "reference-sports-showcase.png",
+        "reference-sports-guide.png",
+        "reference-sports-event.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 18696,
+        "elapsed_ms": 22045,
+        "cpu_percent_of_one_core": 84.8,
+        "pss_start_kib": 52831,
+        "pss_end_kib": 79662
+      },
+      "pass": true,
+      "elapsed_s": 44.59
+    },
+    {
+      "name": "compact-sports",
+      "transcript": "compact-sports.txt",
+      "screenshots": [
+        "compact-sports-showcase.png",
+        "compact-sports-guide.png",
+        "compact-sports-event.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 16936,
+        "elapsed_ms": 19967,
+        "cpu_percent_of_one_core": 84.8,
+        "pss_start_kib": 46834,
+        "pss_end_kib": 73075
+      },
+      "pass": true,
+      "elapsed_s": 41.34
+    },
+    {
+      "name": "tablet-sports",
+      "transcript": "tablet-sports.txt",
+      "screenshots": [
+        "tablet-sports-showcase.png",
+        "tablet-sports-guide.png",
+        "tablet-sports-event.png"
+      ],
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 15454,
+        "elapsed_ms": 18035,
+        "cpu_percent_of_one_core": 85.7,
+        "pss_start_kib": 55110,
+        "pss_end_kib": 85348
+      },
+      "pass": true,
+      "elapsed_s": 38.24
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "b99d8eab79fd5a60b1f8f0831ec047aba0cb77bdc92d3986bd47566f532673f5",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.4.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "3ad4bcf6e0d4af20fd08e68692f62c83178e6193d1e31885c46578d2f4983c02",
+      "compared_with": "build/qa154/final-ui/checks.apk"
+    }
+  ]
+}
