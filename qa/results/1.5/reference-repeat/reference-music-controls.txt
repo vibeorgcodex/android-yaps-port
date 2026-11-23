@@ -1,0 +1,8 @@
+INSTRUMENTATION_RESULT: stream=
+PASS music-controls 2 checks; viewport_dp=402x874
+workload_cpu_ms=23345 elapsed_ms=50501 initial_pss_kib=49482 final_pss_kib=67545
+Home is attached and accepts input
+Swapped search and mini-player, opened search on second tap; outgoing and incoming mini-player faces coexist during drag. Paused full player changed tracks both ways, tall three-colour header appeared on scroll with 24 dp glyphs. Station started a bundled AAC and paused on second tap. Rejected preview switched to a real local track in 1297 ms.
+QA_MINI_DRAG=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-mini-drag.png
+
+INSTRUMENTATION_CODE: -1

@@ -1,0 +1,73 @@
+{
+  "suites": [
+    "book-reading",
+    "music-controls"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-book-reading",
+      "transcript": "reference-book-reading.txt",
+      "screenshots": [
+        "reference-book-reading-audio.png",
+        "reference-book-reading-reader.png",
+        "reference-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 8613,
+        "elapsed_ms": 15621,
+        "cpu_percent_of_one_core": 55.1,
+        "pss_start_kib": 49558,
+        "pss_end_kib": 60599
+      },
+      "pass": true,
+      "elapsed_s": 36.36
+    },
+    {
+      "name": "reference-music-controls",
+      "transcript": "reference-music-controls.txt",
+      "swipe_frame": "reference-music-controls-swipe.png",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 23345,
+        "elapsed_ms": 50501,
+        "cpu_percent_of_one_core": 46.2,
+        "pss_start_kib": 49482,
+        "pss_end_kib": 67545
+      },
+      "pass": true,
+      "elapsed_s": 66.86
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "ee19c8aef25bbd724d7bfdcbf858de1c2deccae693cfb478986cf67a0b7b6aa8",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "7fd3cedc781d70afa28c10fdc624c272ab841dd7d814b63f05da9d9696468820",
+      "compared_with": "build/qa15/final/checks.apk"
+    }
+  ]
+}

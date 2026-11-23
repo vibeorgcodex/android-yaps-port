@@ -1,0 +1,12 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL playback
+java.lang.AssertionError: expanded paused mini-player shows Funky Pop
+	at org.vibeorg.yaps.PlaybackChecks.await(PlaybackChecks.java:336)
+	at org.vibeorg.yaps.PlaybackChecks.requirePausedPill(PlaybackChecks.java:144)
+	at org.vibeorg.yaps.PlaybackChecks.checkMiniPager(PlaybackChecks.java:140)
+	at org.vibeorg.yaps.PlaybackChecks.run(PlaybackChecks.java:109)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:83)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+
+INSTRUMENTATION_CODE: 0

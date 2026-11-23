@@ -1,0 +1,22 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL book-reading
+java.lang.AssertionError: Completed 1 checks
+Home is attached and accepts input
+Failure screenshot unavailable: java.lang.IllegalStateException: UiAutomation not connected!
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:118)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:85)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.RuntimeException: Error while connecting UiAutomation
+	at android.app.UiAutomation.connect(UiAutomation.java:239)
+	at android.app.Instrumentation.getUiAutomation(Instrumentation.java:2045)
+	at android.app.Instrumentation.getUiAutomation(Instrumentation.java:2002)
+	at org.vibeorg.yaps.BookReadingChecks.node(BookReadingChecks.java:214)
+	at org.vibeorg.yaps.BookReadingChecks.lambda$run$4(BookReadingChecks.java:42)
+	at org.vibeorg.yaps.BookReadingChecks$$ExternalSyntheticLambda3.getAsBoolean(D8$$SyntheticClass:0)
+	at org.vibeorg.yaps.BookReadingChecks.await(BookReadingChecks.java:236)
+	at org.vibeorg.yaps.BookReadingChecks.run(BookReadingChecks.java:42)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:77)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

@@ -1,0 +1,9 @@
+INSTRUMENTATION_RESULT: stream=
+PASS collection-pages 2 checks; viewport_dp=402x874
+workload_cpu_ms=10757 elapsed_ms=20576 initial_pss_kib=49761 final_pss_kib=63199
+Home is attached and accepts input
+Collection navigation: Кино, Буду смотреть, Покупки, Книги, Читаю, Буду читать, Прочитано, Треки, Плейлисты, Мои, Любимые
+Буду смотреть: viewport=402 px, next cover=24 px
+Буду читать: viewport=402 px, next cover=24 px
+
+INSTRUMENTATION_CODE: -1

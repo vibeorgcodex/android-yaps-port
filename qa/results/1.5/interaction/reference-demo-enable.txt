@@ -1,0 +1,79 @@
+INSTRUMENTATION_RESULT: stream=
+PASS demo-enable 74 checks; viewport_dp=402x874
+workload_cpu_ms=18210 elapsed_ms=33482 initial_pss_kib=49412 final_pss_kib=77611
+Home is attached and accepts input
+normal account on first start
+normal recent content is visible
+normal sentinel initially absent
+measured tap target home_lumen
+Lumen opens developer menu
+measured tap target Макет
+measured tap target Без ПП
+measured tap target Закрыть
+hidden layout removes normal recent row
+measured tap target home_lumen
+measured tap target Стандарт ПП
+measured tap target Закрыть
+standard layout brings back regular recent row
+measured tap target home_lumen
+measured tap target Общее
+demo switch available
+measured tap target Демо-режим
+entered demo at Home
+fresh demo has no recent cards
+promo carousel remains available
+fresh demo has no stale mini-player
+cold-start shelf 2 is visible, attributed and opens real titles
+cold-start shelf 1 is visible, attributed and opens real titles
+cold-start shelf 3 is visible, attributed and opens real titles
+opening Home adds no recommendations to recent history
+measured tap target home_lumen
+Lumen leaves focus and route on demo Home
+Lumen cannot present developer menu in demo
+normal favorite is isolated
+measured tap target tab_collection
+fresh favorites show the centered empty state with no phantom playlist
+visible collection tab Скачанное
+collection tab selected after touch on Скачанное [143,70][286,110] at 214,90
+fresh downloads show the banner and empty hint underneath
+visible collection tab Любимое
+collection tab selected after touch on Любимое [16,70][143,110] at 79,90
+measured tap target tab_home
+measured tap target tab_collection
+first saved book replaces the empty state with a book shelf
+measured tap target saved books shelf
+measured tap target Буду читать
+measured tap target Анна Каренина
+saved book opens from its collection list
+measured tap target save_button
+book detail unsaves the last favorite
+measured tap target Назад
+back to the collection list reflects removal
+measured tap target Назад
+back to the book service restores its three sections
+measured tap target Назад
+removing the last saved item restores empty favorites
+measured tap target tab_home
+empty collection test returns to Home
+measured tap target Профиль
+profile has opened
+demo profile uses generic name
+profile contains no direct developer shortcut
+measured tap target Настройки
+profile settings route opens
+measured tap target Девменю
+settings opens developer menu
+settings regains focus
+returned to Home
+measured tap target recommended book Анна Каренина
+recommended tile opens the matching book
+reading action is laid out
+measured tap target Читать
+reader opens above detail
+reader dismisses to detail
+measured tap target Назад
+reading adds a card to the Home hierarchy
+first read creates a demo recent card
+demo favorite exists before restart
+
+INSTRUMENTATION_CODE: -1

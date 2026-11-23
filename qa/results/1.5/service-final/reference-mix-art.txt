@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS mix-art 2 checks; viewport_dp=402x874
+workload_cpu_ms=17310 elapsed_ms=29754 initial_pss_kib=51847 final_pss_kib=119231
+Home is attached and accepts input
+Clean demo album with portrait and artist navigation: «Из цветов и темноты»; Artist/rectangle corner alpha 57/108, radial samples 103/100, maximum film glow alpha at viewport edge on 5 sizes=3/255 before 50% layer opacity; 8 aligned bylines at 138–272 dp, portrait and initials verified; station started and paused «Soul Sync»
+
+INSTRUMENTATION_CODE: -1

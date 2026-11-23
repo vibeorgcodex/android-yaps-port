@@ -1,0 +1,67 @@
+{
+  "suites": [
+    "components"
+  ],
+  "profiles": [
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "tablet-components",
+      "transcript": "tablet-components.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 59,
+      "instrumented_process": {
+        "cpu_ms": 25665,
+        "elapsed_ms": 44810,
+        "cpu_percent_of_one_core": 57.3,
+        "pss_start_kib": 55934,
+        "pss_end_kib": 127736
+      },
+      "pass": true,
+      "elapsed_s": 65.46
+    },
+    {
+      "name": "landscape-components",
+      "transcript": "landscape-components.txt",
+      "viewport_dp": [
+        1024,
+        640
+      ],
+      "checks": 59,
+      "instrumented_process": {
+        "cpu_ms": 32241,
+        "elapsed_ms": 50905,
+        "cpu_percent_of_one_core": 63.3,
+        "pss_start_kib": 57719,
+        "pss_end_kib": 129558
+      },
+      "pass": true,
+      "elapsed_s": 67.03
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "ee19c8aef25bbd724d7bfdcbf858de1c2deccae693cfb478986cf67a0b7b6aa8",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "7fd3cedc781d70afa28c10fdc624c272ab841dd7d814b63f05da9d9696468820",
+      "compared_with": "build/qa15/final/checks.apk"
+    }
+  ]
+}

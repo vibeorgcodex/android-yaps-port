@@ -1,0 +1,10 @@
+INSTRUMENTATION_RESULT: stream=
+PASS services 2 checks; viewport_dp=402x874
+workload_cpu_ms=10050 elapsed_ms=16684 initial_pss_kib=52172 final_pss_kib=91973
+Home is attached and accepts input
+Кино для вас: 3 ordered items; detail and back restored
+Топ кино за месяц: 10 ordered items; detail and back restored
+Мировая классика: 3 ordered items; detail and back restored
+Wave: shader extends behind status icons, four playlist stations, single drag 318px, real play and pause: Shimmer in Thought
+
+INSTRUMENTATION_CODE: -1

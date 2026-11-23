@@ -1,0 +1,10 @@
+INSTRUMENTATION_RESULT: stream=
+PASS overflow 2 checks; viewport_dp=402x874
+workload_cpu_ms=5922 elapsed_ms=13572 initial_pss_kib=49654 final_pss_kib=55888
+Home is attached and accepts input
+Book menu row=48px, step=48px; track menu and four share channels; clipboard matches selected track
+QA_SCREEN_book=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-overflow-book.png
+QA_SCREEN_track=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-overflow-track.png
+QA_SCREEN_share=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-overflow-share.png
+
+INSTRUMENTATION_CODE: -1

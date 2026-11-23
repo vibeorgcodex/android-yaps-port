@@ -1,0 +1,189 @@
+{
+  "suites": [
+    "overflow",
+    "book-reading",
+    "collection-pages",
+    "demo",
+    "library"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-overflow",
+      "transcript": "reference-overflow.txt",
+      "screenshots": [
+        "reference-overflow-book.png",
+        "reference-overflow-track.png",
+        "reference-overflow-share.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 5922,
+        "elapsed_ms": 13572,
+        "cpu_percent_of_one_core": 43.6,
+        "pss_start_kib": 49654,
+        "pss_end_kib": 55888
+      },
+      "pass": true,
+      "elapsed_s": 26.98
+    },
+    {
+      "name": "reference-book-reading",
+      "pass": false,
+      "error": "book-reading failed, see reference-book-reading.txt",
+      "focused_window_after_failure": "Window{743b51d u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 45.19
+    },
+    {
+      "name": "reference-collection-pages",
+      "transcript": "reference-collection-pages.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 10757,
+        "elapsed_ms": 20576,
+        "cpu_percent_of_one_core": 52.3,
+        "pss_start_kib": 49761,
+        "pss_end_kib": 63199
+      },
+      "pass": true,
+      "elapsed_s": 44.96
+    },
+    {
+      "name": "reference-demo-enable",
+      "transcript": "reference-demo-enable.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 74,
+      "instrumented_process": {
+        "cpu_ms": 18210,
+        "elapsed_ms": 33482,
+        "cpu_percent_of_one_core": 54.4,
+        "pss_start_kib": 49412,
+        "pss_end_kib": 77611
+      },
+      "pass": true,
+      "elapsed_s": 45.2
+    },
+    {
+      "name": "reference-demo-return",
+      "transcript": "reference-demo-return.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 49,
+      "instrumented_process": {
+        "cpu_ms": 32601,
+        "elapsed_ms": 53944,
+        "cpu_percent_of_one_core": 60.4,
+        "pss_start_kib": 35935,
+        "pss_end_kib": 84559
+      },
+      "pass": true,
+      "elapsed_s": 68.21
+    },
+    {
+      "name": "reference-library",
+      "transcript": "reference-library.txt",
+      "pass": true,
+      "elapsed_s": 12.38
+    },
+    {
+      "name": "compact-overflow",
+      "transcript": "compact-overflow.txt",
+      "screenshots": [
+        "compact-overflow-book.png",
+        "compact-overflow-track.png",
+        "compact-overflow-share.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 5647,
+        "elapsed_ms": 13066,
+        "cpu_percent_of_one_core": 43.2,
+        "pss_start_kib": 46164,
+        "pss_end_kib": 52408
+      },
+      "pass": true,
+      "elapsed_s": 27.94
+    },
+    {
+      "name": "compact-book-reading",
+      "transcript": "compact-book-reading.txt",
+      "screenshots": [
+        "compact-book-reading-audio.png",
+        "compact-book-reading-reader.png",
+        "compact-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 7644,
+        "elapsed_ms": 14669,
+        "cpu_percent_of_one_core": 52.1,
+        "pss_start_kib": 46053,
+        "pss_end_kib": 56267
+      },
+      "pass": true,
+      "elapsed_s": 36.05
+    },
+    {
+      "name": "compact-collection-pages",
+      "transcript": "compact-collection-pages.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 7885,
+        "elapsed_ms": 11123,
+        "cpu_percent_of_one_core": 70.9,
+        "pss_start_kib": 46837,
+        "pss_end_kib": 57037
+      },
+      "pass": true,
+      "elapsed_s": 23.47
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "ee19c8aef25bbd724d7bfdcbf858de1c2deccae693cfb478986cf67a0b7b6aa8",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "7fd3cedc781d70afa28c10fdc624c272ab841dd7d814b63f05da9d9696468820",
+      "compared_with": "build/qa15/final/checks.apk"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+INSTRUMENTATION_RESULT: stream=
+PASS demo-return 49 checks; viewport_dp=402x874
+workload_cpu_ms=32601 elapsed_ms=53944 initial_pss_kib=35935 final_pss_kib=84559
+Home is attached and accepts input
+demo mode survives process death
+demo favorite survives process death
+normal favorite stays isolated after restart
+previous run recorded the book selected on Home
+demo reading history survives process death
+measured tap target Профиль
+profile has opened
+measured tap target Настройки
+settings has opened
+measured tap target Девменю
+developer menu has opened from settings
+measured tap target Общее
+demo switch available
+measured tap target Демо-режим
+exited demo at Home
+normal recent row restored
+normal favorite restored
+demo favorite never copied to normal account
+measured tap target Профиль
+profile has opened
+normal profile name restored
+measured tap target Назад
+returned to normal Home
+measured tap target home_lumen
+normal Lumen shortcut restored
+measured tap target Общее
+demo switch available
+measured tap target Демо-режим
+entered demo at Home
+fresh demo has no recent cards
+promo carousel remains available
+fresh demo has no stale mini-player
+cold-start shelf 2 is visible, attributed and opens real titles
+cold-start shelf 1 is visible, attributed and opens real titles
+cold-start shelf 3 is visible, attributed and opens real titles
+opening Home adds no recommendations to recent history
+reenabling demo clears previous demo favorite
+measured tap target Профиль
+profile has opened
+measured tap target Настройки
+settings has opened
+measured tap target Девменю
+developer menu has opened from settings
+measured tap target Общее
+demo switch available
+measured tap target Демо-режим
+exited demo at Home
+repeated demo sessions preserve normal favorites
+
+INSTRUMENTATION_CODE: -1

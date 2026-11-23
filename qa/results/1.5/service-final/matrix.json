@@ -1,0 +1,107 @@
+{
+  "suites": [
+    "components",
+    "material",
+    "services",
+    "mix-art"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-components",
+      "transcript": "reference-components.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 60,
+      "instrumented_process": {
+        "cpu_ms": 31827,
+        "elapsed_ms": 51694,
+        "cpu_percent_of_one_core": 61.6,
+        "pss_start_kib": 51852,
+        "pss_end_kib": 106819
+      },
+      "pass": true,
+      "elapsed_s": 68.17
+    },
+    {
+      "name": "reference-material",
+      "transcript": "reference-material.txt",
+      "before_frame": "reference-material-before.png",
+      "after_frame": "reference-material-after.png",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 1185,
+        "elapsed_ms": 3865,
+        "cpu_percent_of_one_core": 30.7,
+        "pss_start_kib": 51355,
+        "pss_end_kib": 52397
+      },
+      "pass": true,
+      "elapsed_s": 16.55
+    },
+    {
+      "name": "reference-services",
+      "transcript": "reference-services.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 10050,
+        "elapsed_ms": 16684,
+        "cpu_percent_of_one_core": 60.2,
+        "pss_start_kib": 52172,
+        "pss_end_kib": 91973
+      },
+      "pass": true,
+      "elapsed_s": 30.89
+    },
+    {
+      "name": "reference-mix-art",
+      "transcript": "reference-mix-art.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 17310,
+        "elapsed_ms": 29754,
+        "cpu_percent_of_one_core": 58.2,
+        "pss_start_kib": 51847,
+        "pss_end_kib": 119231
+      },
+      "pass": true,
+      "elapsed_s": 45.29
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "ee19c8aef25bbd724d7bfdcbf858de1c2deccae693cfb478986cf67a0b7b6aa8",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "7fd3cedc781d70afa28c10fdc624c272ab841dd7d814b63f05da9d9696468820",
+      "compared_with": "build/qa15/final/checks.apk"
+    }
+  ]
+}
