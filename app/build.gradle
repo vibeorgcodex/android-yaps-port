@@ -11,8 +11,8 @@ android {
         applicationId 'org.vibeorg.yaps'
         minSdk 26
         targetSdk 36
-        versionCode 12
-        versionName '1.5.2'
+        versionCode 13
+        versionName '1.5.3'
         testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
     }
 
@@ -27,14 +27,14 @@ android {
         demoPlus {
             dimension 'profile'
             applicationIdSuffix '.demo.plus'
-            resValue 'string', 'app_name', 'Прото Плюс · ❌➕'
+            resValue 'string', 'app_name', 'Демо ➕ · Прото Плюс'
             resValue 'bool', 'initial_demo_mode', 'true'
             resValue 'bool', 'initial_plus_reactions', 'true'
         }
         demoLikes {
             dimension 'profile'
             applicationIdSuffix '.demo.likes'
-            resValue 'string', 'app_name', 'Прото Плюс · 👎👍'
+            resValue 'string', 'app_name', 'Демо 👍 · Прото Плюс'
             resValue 'bool', 'initial_demo_mode', 'true'
             resValue 'bool', 'initial_plus_reactions', 'false'
         }

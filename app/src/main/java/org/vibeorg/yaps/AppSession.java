@@ -12,17 +12,31 @@ final class AppSession {
     private final SharedPreferences mode;
     private final long generation;
     private final boolean demo;
+    private final boolean demoPreset;
 
     AppSession(Context context, boolean reference, boolean regression) {
+        this(context, reference, regression, false);
+    }
+
+    AppSession(Context context, boolean reference, boolean regression, boolean newLaunch) {
         this.context = context.getApplicationContext();
         account = regression ? "regression_" : reference ? "reference_" : "";
         mode = context.getSharedPreferences(account + "app_mode", Context.MODE_PRIVATE);
-        boolean initialDemo = !regression && !reference && context.getResources().getBoolean(R.bool.initial_demo_mode);
-        demo = mode.getBoolean("demo", initialDemo);
-        generation = mode.getLong("generation", initialDemo ? 1 : 0);
+        demoPreset = !regression && !reference && context.getResources().getBoolean(R.bool.initial_demo_mode);
+        boolean selectedDemo = mode.getBoolean("demo", demoPreset);
+        long selectedGeneration = mode.getLong("generation", demoPreset ? 1 : 0);
+        if (demoPreset && newLaunch && !selectedDemo) {
+            // A temporary exit may have retired the old demo and its downloads.
+            selectedGeneration = Math.max(selectedGeneration, mode.getLong("retired", 0)) + 1;
+            selectedDemo = true;
+            mode.edit().putLong("generation", selectedGeneration).putBoolean("demo", true).apply();
+        }
+        demo = selectedDemo;
+        generation = selectedGeneration;
     }
 
     boolean isDemo() { return demo; }
+    boolean isTemporaryStandardProfile() { return demoPreset && !demo; }
     String identity() { return prefix(); }
 
     String name(String base) { return prefix() + base; }

@@ -93,6 +93,7 @@ public final class MainActivity extends Activity {
     Dialog developerDialog;
     private boolean switchingMode;
     private static final String DEMO_COLLECTION_REQUEST = "pendingDemoCollection";
+    private static final String PROCESS_INSTANCE = java.util.UUID.randomUUID().toString();
     private Library library;
     private KinopoiskImportFlow kinoImport;
     private KinopoiskShare kinoShare;
@@ -131,7 +132,9 @@ public final class MainActivity extends Activity {
         boolean firstCreation = savedState == null;
         if (KinopoiskShare.incoming(incoming)) setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN));
         referenceCapture = getIntent().hasExtra("qa_tab");
-        session = new AppSession(this, referenceCapture, "regression".equals(getIntent().getStringExtra("qa_session")));
+        boolean continuingTask = savedState != null && PROCESS_INSTANCE.equals(savedState.getString("processInstance"));
+        session = new AppSession(this, referenceCapture,
+                "regression".equals(getIntent().getStringExtra("qa_session")), !continuingTask);
         if (savedState != null && !session.identity().equals(savedState.getString("session", ""))) savedState = null;
         super.onCreate(savedState);
         if (savedState != null) sessionSearchQuery = savedState.getString("searchQuery", "");
@@ -259,6 +262,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putString("processInstance", PROCESS_INSTANCE);
         if (kinoImport != null) kinoImport.save(outState);
         if (kinoShare != null) kinoShare.save(outState);
         outState.putString("session", session.identity());
@@ -822,7 +826,7 @@ public final class MainActivity extends Activity {
         }
         chrome.setTab(tab);
         renderToolbar(top || search || settingsPage || "Профиль".equals(route));
-        if (android.os.Build.VERSION.SDK_INT >= 33) updateBackCallback(!top || tab != 0);
+        if (android.os.Build.VERSION.SDK_INT >= 33) updateBackCallback(!top || tab != 0 || session.isTemporaryStandardProfile());
     }
 
     void push(View view) {
@@ -852,13 +856,14 @@ public final class MainActivity extends Activity {
 
     @SuppressLint("GestureBackNavigation") // Legacy devices. API 33+ uses the platform dispatcher.
     @Override public void onBackPressed() {
-        if (backStack.isEmpty() && tab == 0) super.onBackPressed();
+        if (backStack.isEmpty() && tab == 0 && !session.isTemporaryStandardProfile()) super.onBackPressed();
         else goBack();
     }
 
     private void goBack() {
         if (backStack.isEmpty()) {
-            showTab(0);
+            if (tab == 0 && session.isTemporaryStandardProfile()) finishAndRemoveTask();
+            else showTab(0);
             return;
         }
         hideKeyboard();
