@@ -417,6 +417,17 @@ public final class MainActivity extends Activity {
     }
 
     Catalog.Shelf discoveryShelf(int service) { return catalog.discoveryShelf(service); }
+    List<Catalog.Shelf> publicBookRows(boolean audio, boolean general) { return catalog.publicBooks.rows(audio, general); }
+
+    void openPublicBooks(boolean audio) {
+        LinearLayout body = column();
+        body.setPadding(0, dp(72), 0, chromeClearance()+dp(16));
+        ScrollView page = scroll(body);
+        page.setTag(PublicBookShowcase.TITLE);
+        new CatalogShelves(this).personal(body, catalog.publicBooks.rows(audio, true), 3);
+        push(page);
+    }
+
     List<Catalog.Shelf> discoveryRows(int service) { return catalog.discoveryRows(service); }
     List<Catalog.Shelf> audiobookRows() { return catalog.audiobookRows(); }
     SharedPreferences sessionPreferences(String name) { return session.preferences(name); }
@@ -568,6 +579,7 @@ public final class MainActivity extends Activity {
     }
 
     public void openRecent(Catalog.Item item) {
+        if (catalog.publicBooks.contains(item)) { showDetail(item); return; }
         if ("book".equals(item.type)) {
             read(item);
         } else if ("station".equals(item.type)) {
@@ -591,6 +603,7 @@ public final class MainActivity extends Activity {
     }
 
     void playBookAudio(Catalog.Item book, BookVersions.Audio edition, Catalog.Item selected) {
+        if (catalog.publicBooks.contains(selected)) { showDetail(selected); return; }
         Catalog.Item print = BookVersions.printEdition(catalog, book);
         Catalog.Item display = BookVersions.displayedEdition(selected, print);
         List<Catalog.Item> queue = BookVersions.playbackChapters(edition, display, print);
@@ -610,6 +623,7 @@ public final class MainActivity extends Activity {
     }
 
     private void openReader(Catalog.Item item, ReaderScreen.Tool tool) {
+        if (catalog.publicBooks.contains(item)) { showDetail(item); return; }
         SharedPreferences reader = sessionPreferences("reader");
         String position = "position:" + item.key();
         if (!reader.contains(position) && bookFraction(item) > 0) {
@@ -1403,6 +1417,10 @@ public final class MainActivity extends Activity {
     }
 
     private void showDetail(Catalog.Item item, Catalog.Item creditedFilm, AlbumTrackFocus focus) {
+        if (catalog.publicBooks.contains(item)) {
+            push(PublicBookDetail.create(this, item, catalog.publicBooks.edition(item)));
+            return;
+        }
         if ("book".equals(item.type) || "audiobook".equals(item.type)) {
             push(BookDetailView.create(this, catalog, network, library.playable(item)));
             return;
@@ -1806,6 +1824,7 @@ public final class MainActivity extends Activity {
     }
 
     boolean isPlayable(Catalog.Item item) {
+        if (item != null && catalog.publicBooks.contains(item)) return false;
         if (usesPersonalCatalog()) return !item.media.isEmpty() || library.isDownloaded(item);
         if (Library.isTrackGroup(item)) return false;
         return isVideo(item) || !item.media.isEmpty() || library.isDownloaded(item)

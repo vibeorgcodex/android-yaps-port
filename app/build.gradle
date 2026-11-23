@@ -3,6 +3,44 @@ plugins {
 }
 
 def personalAssets = providers.gradleProperty('personalAssets').orNull
+def publicBooksAssets = providers.gradleProperty('publicBooksAssets').orNull
+def publicStage = null
+if (publicBooksAssets != null) {
+    if (personalAssets != null) throw new GradleException('Embed selected public books in the personal manifest')
+    def root = file(publicBooksAssets).canonicalFile
+    def catalogFile = new File(root, 'public_books/catalog.json')
+    if (!catalogFile.isFile()) throw new GradleException('Expected public_books/catalog.json')
+    def catalog = new groovy.json.JsonSlurper().parse(catalogFile)
+    if (catalog.schemaVersion != 1 || catalog.mode != 'anonymous' || catalog.language != 'ru' ||
+            catalog.containsKey('ownerUid') || !(catalog.shelves instanceof List) || !catalog.shelves ||
+            !(catalog.items instanceof List) || !catalog.items) throw new GradleException('Invalid public book showcase')
+    def selected = ['public_books/catalog.json'] as Set
+    def keys = [] as Set
+    catalog.items.each { item ->
+        if (!(item.type in ['book','audiobook']) || !(item.id ==~ /bookmate-[A-Za-z0-9_-]+/) ||
+                !item.title || !keys.add(item.type + ':' + item.id)) throw new GradleException('Invalid public book edition')
+        if (item.image?.startsWith('asset:')) {
+            if (!(item.image ==~ /asset:\/\/\/public_books\/covers\/[0-9a-f]{64}\.(jpg|png|webp)/))
+                throw new GradleException('Invalid public cover path')
+            def relative = item.image.substring('asset:///'.length())
+            def cover = new File(root, relative)
+            if (!cover.canonicalFile.toPath().startsWith(root.toPath()) || !cover.isFile() ||
+                    java.security.MessageDigest.getInstance('SHA-256').digest(cover.bytes).encodeHex().toString() != cover.name.take(64))
+                throw new GradleException('Missing or mismatched public cover')
+            selected.add(relative)
+        }
+    }
+    if (catalog.shelves.any { !it.title || !(it.items instanceof List) || !it.items || !keys.containsAll(it.items) })
+        throw new GradleException('Invalid public shelf')
+    def digest = java.security.MessageDigest.getInstance('SHA-256').digest(catalogFile.bytes).encodeHex().toString()
+    layout.buildDirectory.set(file("build/public-books/${digest}"))
+    def destination = layout.buildDirectory.dir('generated/public-book-assets')
+    publicStage = tasks.register('stagePublicBookAssets', Sync) {
+        from(root) { include selected as List }
+        into(destination)
+    }
+}
+
 def personalId = null
 if (personalAssets != null) {
     def manifestFile = new File(personalAssets, 'personal/catalog.json')
@@ -65,6 +103,11 @@ android {
     }
 
     if (personalAssets != null) sourceSets.personal.assets.srcDir(file(personalAssets))
+    if (publicStage != null) {
+        ['standard','demoPlus','demoLikes'].each { flavor ->
+            sourceSets[flavor].assets.srcDir(layout.buildDirectory.dir('generated/public-book-assets'))
+        }
+    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -81,6 +124,10 @@ android {
             signingConfig signingConfigs.debug
         }
     }
+}
+
+if (publicStage != null) {
+    tasks.named('preBuild').configure { dependsOn(publicStage) }
 }
 
 androidComponents {

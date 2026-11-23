@@ -47,7 +47,7 @@ final class MovieDetailView extends ScrollView {
         page = ui.column();
         page.setPadding(0, 0, 0, ui.dp(108));
         addView(page);
-        JSONObject seeds = FilmFacts.index(host);
+        JSONObject seeds = host.usesPersonalCatalog() ? new JSONObject() : FilmFacts.index(host);
         List<Catalog.Item> catalogue = catalog.local();
         facts = new FilmFacts(seed, null, seeds, catalogue);
         setTag(facts.item);
@@ -56,6 +56,7 @@ final class MovieDetailView extends ScrollView {
         List<Catalog.Item> bundled = catalog.bundledChildren(seed);
         setEpisodes(bundled);
         render();
+        if (host.usesPersonalCatalog()) return;
         worker.execute(() -> {
             JSONObject row = catalog.movieFactsRow(seed);
             List<Catalog.Item> episodes = catalog.children(seed);
@@ -175,7 +176,7 @@ final class MovieDetailView extends ScrollView {
         LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, ui.dp(height));
         frame.topMargin = ui.dp(16);
         content.addView(tile, frame);
-        String still = OpenMedia.videoArtwork(target);
+        String still = host.usesPersonalCatalog() ? "" : OpenMedia.videoArtwork(target);
         View artwork = still.isEmpty() ? host.art(facts.item, 0) : host.exactArtwork(still, 0);
         tile.addView(artwork, new FrameLayout.LayoutParams(-1, -1));
         View fade = new View(host);

@@ -105,7 +105,6 @@ def metrics(catalog):
 
 def add_to_snapshot(folder, uid, output, public_books, allow_missing):
     """Add or replace the public storefront while retaining the verified owner's media."""
-    import os
     import shutil
     import tempfile
     from personal_assets import PersonalAssets
@@ -117,9 +116,8 @@ def add_to_snapshot(folder, uid, output, public_books, allow_missing):
     with tempfile.TemporaryDirectory(prefix=".public-books-", dir=output) as temporary:
         assets = Path(temporary) / "assets"
         media = assets / "personal/assets"
-        # The old snapshot and this staging directory live on the same filesystem.
-        # Link immutable media only; write the new catalog as a separate file.
-        shutil.copytree(original / "personal/assets", media, copy_function=os.link)
+        # Portable files must be independent of the source snapshot during verification.
+        shutil.copytree(original / "personal/assets", media)
         catalog["publicBookShowcase"], missing = embed(public_books, PersonalAssets(assets), allow_missing)
         missing_counts = catalog.get("availability", {}).get("missingMedia", {})
         missing_counts.pop("publicBooks", None)

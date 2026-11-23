@@ -42,6 +42,16 @@ def create(output):
                     "testsrc2=size=160x90:rate=8:duration=31", "-i", str(output / "preview.m4a"),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "34", "-c:a", "copy",
                     "-map_metadata", "-1", "-movflags", "+faststart", "-threads", "1", str(video)], check=True)
+    backdrop = Image.new("RGB", (256, 144), "#193960")
+    horizon = ImageDraw.Draw(backdrop)
+    horizon.rectangle((0, 108, 255, 143), fill="#2c7685")
+    horizon.polygon(((50, 108), (154, 24), (234, 108)), fill="#f2be75")
+    backdrop.save(video.parent / "quartz-scene.png")
+    logo = Image.new("RGBA", (168, 46))
+    letter = ImageDraw.Draw(logo)
+    letter.rounded_rectangle((5, 7, 35, 36), radius=5, fill="#eec88a")
+    letter.text((49, 17), "QUARTZ", fill="#ffffff")
+    logo.save(video.parent / "quartz-logo.png")
     artworks = output / "OTT_files"
     artworks.mkdir(exist_ok=True)
     im.save(artworks / "lighthouse.png")
@@ -61,7 +71,8 @@ def create(output):
         f'<div class="row">{slides}</div>'
         '<div class="row"><h2>Пустая кинополка</h2></div><div class="row"></div></div>', encoding="utf-8")
     (output / "media-by-id.json").write_text(json.dumps({"schemaVersion": 1, "ownerUid": OWNER, "items": [
-        {"type": film["type"], "id": film["id"], "image": "cover.png", "media": "downloads/quartz.mp4"}
+        {"type": film["type"], "id": film["id"], "image": "cover.png", "media": "downloads/quartz.mp4",
+         "cinemaBackdrop": "downloads/quartz-scene.png", "cinemaLogo": "downloads/quartz-logo.png"}
     ]}, indent=2) + "\n", encoding="utf-8")
     print_book = {"uuid":"qa-print-ledger","title":"Тестовая книга Атлас","author":"Тестовый автор",
                   "cover":"cover.png","media":"chapter.txt"}

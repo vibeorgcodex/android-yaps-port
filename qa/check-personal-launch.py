@@ -52,6 +52,21 @@ def select(device, title):
     device.tap_node(target(nodes,title))
 
 
+def select_item(device, title):
+    # The floating Android action bar overlays the bottom of vertical feeds.
+    # A visible accessibility node under the capsule is not a tappable card.
+    w,h = device.viewport
+    for _ in range(8):
+        nodes = ui(device,lambda ns: bool(ns),"Visible item rows")
+        for node in nodes:
+            if title not in (node.get("text"),node.get("content-desc")): continue
+            x1,y1,x2,y2=bounds(node)
+            if x1 < x2 and min(x2,w)>max(x1,0) and h*.10 < (y1+y2)/2 < h*.77:
+                device.tap_node(node)
+                return
+        scroll(device)
+    raise AssertionError("No unobstructed card tap position for "+title)
+
 def scroll(device):
     w,h=device.viewport
     device.shell("input","swipe",w//2,round(h*.69),w//2,round(h*.33),350)
@@ -121,21 +136,30 @@ def offline(device, enabled):
     if disconnected():
         yield
         return
-    original = {service: device.shell("settings","get","global",key)
-                for service,key in (("wifi","wifi_on"),("data","mobile_data"))}
-    assert all(v in ("0","1","2","3") for v in original.values()), "Unknown original radio settings"
+    def airplane():
+        return device.shell("settings","get","global","airplane_mode_on")
+    def toggle():
+        device.shell("am","start","-a","android.settings.AIRPLANE_MODE_SETTINGS")
+        settings = Device(device.prefix[0], device.prefix[-1], "com.android.settings")
+        nodes = ui(settings, lambda ns: any(target(ns, t) is not None for t in ("Airplane mode","Режим полета","Режим полёта")), "System airplane mode switch")
+        switch = next(target(nodes,t) for t in ("Airplane mode","Режим полета","Режим полёта") if target(nodes,t) is not None)
+        settings.tap_node(switch)
+    original = airplane()
+    if original != "0":
+        raise ValueError("Airplane mode already enabled, yet an active network is present")
     try:
-        for service in original:
-            device.shell("svc",service,"disable")
-        deadline = time.monotonic()+45
+        toggle()
+        deadline = time.monotonic()+60
         while not disconnected():
             if time.monotonic()>deadline:
                 raise AssertionError("Android still reports an active network")
-            time.sleep(.3)
+            time.sleep(.5)
         yield
     finally:
-        for service,value in original.items():
-            device.shell("svc",service,"enable" if value in ("1","2","3") else "disable")
+        if airplane() != original:
+            toggle()
+            if airplane() != original:
+                raise AssertionError("Could not restore Android airplane mode")
 
 
 def check_media(device, pack, fixture, output, record, save):
@@ -144,7 +168,7 @@ def check_media(device, pack, fixture, output, record, save):
         return next(i for r in shelves[service] for i in r["items"] if bool(i.get("media"))==playable)
     print_book, audio = first("books"), first("audiobooks")
     open_tab(device,"tab_books")
-    select(device,print_book["title"])
+    select_item(device,print_book["title"])
     select(device,"Читать")
     marker=(fixture/"chapter.txt").read_text().splitlines()[0]
     ui(device,lambda ns:any(marker in n.get("text","") for n in ns), "Exact exported text is present in the reader")
@@ -155,7 +179,7 @@ def check_media(device, pack, fixture, output, record, save):
     ui(device,lambda ns:target(ns,"Читать") is not None, "Reader returns to its edition")
     device.shell("input","keyevent",4)
     select(device,"Аудиокниги")
-    select(device,audio["title"])
+    select_item(device,audio["title"])
     select(device,"Слушать")
     ui(device,lambda ns: target(ns,"Положение в аудиокниге") is not None and
        target(ns,audio["title"]) is not None and target(ns,"Пауза") is not None,
@@ -170,12 +194,12 @@ def check_media(device, pack, fixture, output, record, save):
     unplayable=next((v for v in films if v.get("type")=="ott-title" and not v.get("media")),None)
     assert playable is not None and unplayable is not None, "QA fixture requires playable and unavailable OTT titles"
     open_tab(device,"tab_cinema")
-    select(device,unplayable["title"])
+    select_item(device,unplayable["title"])
     before=ui(device,lambda ns:target(ns,unplayable["title"]) is not None and
               target(ns,"Открыть на Кинопоиске") is not None,"Unavailable OTT title has its provider action")
     assert target(before,"Смотреть") is None, "Unavailable film incorrectly offers local playback"
     device.shell("input","keyevent",4)
-    select(device,playable["title"])
+    select_item(device,playable["title"])
     ui(device,lambda ns:control(ns,"movie_preview") is not None,"Local OTT offers playback")
     select(device,"Смотреть")
     ui(device,lambda ns:target(ns,"Картинка в картинке") is not None or target(ns,"Транслировать на экран") is not None,
@@ -207,9 +231,11 @@ def check_music(device, music, report, output, save):
     nodes = ui(device,lambda ns: target(ns,first_station["title"]) is not None and
                  control(ns,"service_my_vibe_play") is not None,"Personal station controls")
     device.tap_node(control(nodes,"service_my_vibe_play"))
-    ui(device,lambda ns: control(ns,"service_my_vibe_play") is not None and
-       control(ns,"service_my_vibe_play").get("content-desc")=="Пауза","Station audio actually playing")
-    report["playback"].append(check_tag(device,station_track))
+    def playing(nodes, track):
+        button = control(nodes,"service_my_vibe_play")
+        return button is not None and button.get("content-desc")=="Пауза" and "Открыть плеер · "+track in labels(nodes)
+    ui(device,lambda ns: playing(ns, station_track), "Station is playing the first exported track")
+    report["playback"].append(station_track)
     report["stations"]=[first_station["title"]]
     save()
     if len(music["stations"]) > 1:
@@ -223,10 +249,8 @@ def check_music(device, music, report, output, save):
                    control(ns,"service_my_vibe_play").get("content-desc")=="Слушать Мою волну",
                    "Station selection must update the track before playback")
         device.tap_node(control(nodes,"service_my_vibe_play"))
-        ui(device,lambda ns: any(n.get("content-desc")=="Пауза" and
-                                  n.get("resource-id","").endswith(":id/service_my_vibe_play") for n in ns),
-           "Second station is playing")
-        report["playback"].append(check_tag(device,next_track))
+        ui(device,lambda ns: playing(ns, next_track), "Second station is playing its own track")
+        report["playback"].append(next_track)
         report["stations"].append(next_station["title"])
     screenshot(device,output,"station-playing")
 

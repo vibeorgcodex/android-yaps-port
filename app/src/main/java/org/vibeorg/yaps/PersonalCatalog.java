@@ -27,6 +27,7 @@ final class PersonalCatalog {
     private JSONObject contexts = new JSONObject();
     private final Map<String,List<Catalog.Item>> nested = new LinkedHashMap<>();
     private List<Catalog.Item> stations = Collections.emptyList();
+    PublicBookShowcase publicBooks = new PublicBookShowcase();
     final boolean enabled;
     final String name;
 
@@ -50,6 +51,7 @@ final class PersonalCatalog {
         String owner = pack.getString("ownerUid");
         if (pack.getInt("schemaVersion") != 1 || owner.trim().isEmpty() || !packageName.endsWith(".personal.u" + accountHash(owner)))
             throw new JSONException("This export does not belong to the installed account");
+        publicBooks = PublicBookShowcase.parse(pack.optJSONObject("publicBookShowcase"));
         name = pack.optString("displayName", "").trim();
         JSONObject all = pack.getJSONObject("shelves");
         for (String service : new String[]{"music", "cinema", "books", "audiobooks"}) {

@@ -132,6 +132,35 @@ class ViewerHandoff(unittest.TestCase):
         self.assertFalse(viewer.public_reference('https://test.mediapers.yandex.net/internal'))
         self.assertEqual(subprocess.run(cmd,capture_output=True).returncode,2)
 
+    def test_captured_ebook_is_converted_offline_and_mistyped_book_is_reported(self):
+        book = {'id':'edition','type':'book','title':'Reading sample','media':self.signed}
+        data = self.entry(self.books+'recommendations?uid='+self.uid,
+                          {'shelves':[{'title':'Books','items':[book]}]})
+        fb2 = b'<FictionBook><body><p>First page</p><p>Second page</p></body></FictionBook>'
+        for index, (mime, expected) in enumerate([('application/fb2+xml', True), ('application/epub+zip', False)]):
+            body = self.entry(self.signed, fb2, mime=mime)
+            saved = self.file(f'ebook-{index}.har', {'log':{'entries':[data,body]}})
+            dest = self.path/f'ebook-{index}'
+            report = viewer.export(self.owner, {'bookmate':[saved]}, dest)
+            entry = json.loads((dest/'bookmate.json').read_text())['books'][0]['items'][0]
+            if expected:
+                self.assertEqual((dest/entry['media']).read_text(), 'First page\n\nSecond page\n')
+                self.assertEqual(report['counts']['localAssetFiles'], 1)
+            else:
+                self.assertNotIn('media',entry)
+                self.assertEqual(report['counts']['unusableAssetReferences'],1)
+            self.assertNotIn(self.private, json.dumps(entry))
+
+    def test_missing_relative_kinopoisk_art_does_not_discard_its_owner_shelf(self):
+        film = {'id':'31','title':'Sample','type':'movie','image':'pictures/absent.png'}
+        page = self.entry(self.kp+'?uid=p:'+self.uid, {'shelves':[{'title':'Source shelf','items':[film]}]})
+        source = self.file('absent.har', {'log':{'entries':[page]}})
+        out = self.path/'absent'
+        report = viewer.export(self.owner, {'kinopoisk':[source]}, out)
+        self.assertEqual(report['counts']['kinopoiskItems'], 1)
+        self.assertEqual(report['counts']['missingOrPrivateAssetReferences'], 1)
+        self.assertNotIn('image', json.loads((out/'kinopoisk.json').read_text())['cinema'][0]['items'][0])
+
 
 if __name__=='__main__':
     unittest.main()

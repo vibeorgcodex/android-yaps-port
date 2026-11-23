@@ -65,7 +65,9 @@ class Attachments:
                 if name == 'music' and source.name == 'music-users.json':
                     with source.open(encoding='utf-8-sig') as stream:
                         registry = json.load(stream, object_pairs_hook=distinct_keys)
-                    for row in registry.get('users', []):
+                    if not isinstance(registry, dict) or not isinstance(registry.get('users'), list):
+                        raise ValueError('Invalid music-users registry')
+                    for row in registry['users']:
                         if isinstance(row, dict) and str(row.get('uid', '')) == str(uid):
                             relative = relative_file(source.parent, str(row.get('directory', '')) + '/content-pack.json')
                             self._discover(manifests, (source.parent / relative).parent, {name})
@@ -105,9 +107,10 @@ class Attachments:
                     or 'textAsset' in fields and kind != 'book'
                     or fields & {'cinemaLogo', 'cinemaBackdrop'} and kind not in VIDEO_TYPES):
                 raise ValueError('Requested attachment field is incompatible with the target type')
-            self.entries[key] = (providers, {
-                field: (path.parent, relative_file(path.parent, row[field])) for field in sorted(fields)
-            })
+            resolved = {field: (path.parent, relative_file(path.parent, row[field])) for field in sorted(fields)}
+            if kind == 'book' and 'media' in resolved and 'textAsset' in resolved and resolved['media'] != resolved['textAsset']:
+                raise ValueError('Two different files were assigned to the same readable book')
+            self.entries[key] = providers, resolved
 
     def find(self, provider, item):
         key = (item['type'], item['id'])

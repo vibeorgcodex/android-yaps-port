@@ -25,16 +25,21 @@ fi
 build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 jsoup=app/libs/jsoup-1.18.3.jar
+# JVM runtime of Android's org.json (Apache 2.0). The SDK android.jar contains stubs.
+# https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/
+android_json=qa/lib/android-json-0.0.20131108.vaadin1.jar
+echo "dfb7bae2f404cfe0b72b4d23944698cb716b7665171812a0a4d0f5926c0fac79  $android_json" | sha256sum --check --status
+runtime="$android_json:$platform:$jsoup:$build_dir"
 # Host checks exercise catalog logic without linking Android-generated resources.
 cat > "$build_dir/R.java" <<'JAVA'
 package org.vibeorg.yaps;
 final class R { static final class bool { static final int personal_profile = 1; } }
 JAVA
 "$javac" --release 11 -cp "$platform:$jsoup" -d "$build_dir" \
-    "$build_dir/R.java" app/src/main/java/org/vibeorg/yaps/{Catalog,PersonalCatalog,CinemaRequests,CinemaFeed,DiscoveryCatalog,DiscoveryShelves,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,SearchResults,IosContentLayout}.java qa/CatalogLogicCheck.java qa/SearchResultsCheck.java qa/CinemaRequestsCheck.java
-"$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.CatalogLogicCheck
-"$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.SearchResultsCheck
-"$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.CinemaRequestsCheck
+    "$build_dir/R.java" app/src/main/java/org/vibeorg/yaps/{Catalog,PersonalCatalog,PublicBookShowcase,CinemaRequests,CinemaFeed,DiscoveryCatalog,DiscoveryShelves,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,SearchResults,IosContentLayout}.java qa/CatalogLogicCheck.java qa/SearchResultsCheck.java qa/CinemaRequestsCheck.java
+"$java" -cp "$runtime" org.vibeorg.yaps.CatalogLogicCheck
+"$java" -cp "$runtime" org.vibeorg.yaps.SearchResultsCheck
+"$java" -cp "$runtime" org.vibeorg.yaps.CinemaRequestsCheck
 
 python3 - <<'PY'
 import json

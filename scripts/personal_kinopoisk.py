@@ -135,6 +135,9 @@ def item(raw, path, root, temporary, defer_media_validation=False):
         result = {'id': raw['id'], 'type': kind, 'title': label(raw.get('title'), path + '.title')}
         if raw.get('url'):
             result['url'] = raw['url']
+        for field in ('subtitle', 'description'):
+            if raw.get(field):
+                result[field] = label(raw[field], f'{path}.{field}')
         for field in ('image', 'media', 'cinemaLogo', 'cinemaBackdrop'):
             if raw.get(field):
                 result[field] = asset_reference(raw[field], f'{path}.{field}', root, temporary, field == 'media', defer_media_validation)

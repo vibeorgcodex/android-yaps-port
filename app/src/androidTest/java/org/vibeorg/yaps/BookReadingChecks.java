@@ -29,6 +29,12 @@ final class BookReadingChecks {
     static String run(Instrumentation runner, MainActivity host) {
         Catalog catalog = new Catalog(host);
         Catalog.Item work = get(catalog, "local-shelf-atomic");
+        // These are scoped to the test work. A previous failed run may have saved a later real chapter.
+        android.content.SharedPreferences.Editor positions = host.sessionPreferences("media_positions").edit()
+                .remove("book_index:" + BookVersions.displayedEdition(work,work).key()).remove("book_speed");
+        BookVersions.Audio example = BookVersions.availableAudio(catalog,work,work);
+        for (Catalog.Item chapter : BookVersions.playbackChapters(example,work,work)) positions.remove(chapter.key());
+        check(positions.commit(), "initial chapter and speed prepared");
         Catalog.Item recording = get(catalog, "open-reading-shark");
         BookMetrics sharkStats = new BookMetrics(BookVersions.printEdition(catalog, recording));
         int titles = 0;
@@ -286,16 +292,15 @@ final class BookReadingChecks {
                 "media completion started the next actual chapter");
         tap(runner, "Пауза");
         tap(runner, "Слушать на другом устройстве");
-        await(() -> {
-            AccessibilityNodeInfo window = runner.getUiAutomation().getRootInActiveWindow();
-            return window != null && "com.android.settings".contentEquals(window.getPackageName());
-        }, "system media destination settings");
-        long back = SystemClock.uptimeMillis();
-        for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
-            runner.getUiAutomation().injectInputEvent(new KeyEvent(back,SystemClock.uptimeMillis(),action,KeyEvent.KEYCODE_BACK,0),true);
-        }
-        await(() -> node(runner, "Положение в аудиокниге") != null && node(runner,work.title) != null,
-                "return from system Devices to same audiobook");
+        android.media.MediaRouter router = host.getSystemService(android.media.MediaRouter.class);
+        android.media.MediaRouter.RouteInfo route = onUi(runner, () -> router.getSelectedRoute(android.media.MediaRouter.ROUTE_TYPE_LIVE_AUDIO));
+        String routeName = route.getName(host).toString();
+        await(() -> node(runner,routeName) != null && node(runner,"Подключить Bluetooth-устройство") != null,
+                "available system audio routes shown");
+        tap(runner,routeName);
+        await(() -> node(runner, "Положение в аудиокниге") != null && node(runner,work.title) != null
+                        && onUi(runner, () -> router.getSelectedRoute(android.media.MediaRouter.ROUTE_TYPE_LIVE_AUDIO) == route),
+                "selected system audio destination, returned to same audiobook");
         tap(runner, "Добавить в коллекцию");
         await(() -> onUi(runner, () -> host.isSaved(work)), "save selected work");
         tap(runner, "Убрать из коллекции");

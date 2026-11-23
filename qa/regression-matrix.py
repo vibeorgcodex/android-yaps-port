@@ -13,7 +13,8 @@ from pathlib import Path
 
 from android_smoke import Device, PACKAGE, PROFILES, measure
 
-PERSONAL_SCOPES = ('personal-catalog', 'personal-wave')
+PUBLIC_BOOK_SCOPE = 'public-book-showcase'
+PERSONAL_SCOPES = ('personal-catalog', 'personal-wave', PUBLIC_BOOK_SCOPE)
 UI15 = ('discovery-shelves', 'search-target', 'search-entities', 'smart-downloads', 'collection-pages', 'music-controls', 'music-pages', 'services', 'sports', 'feedback-save', 'feedback-like', 'mix-art', 'book-editions', 'book-reading', 'overflow')
 SCOPES = UI15 + ('demo', 'details', 'components', 'design', 'material', 'music-feed', 'library', 'playback', 'import-ui', 'public-votes', 'load')
 
@@ -116,11 +117,14 @@ def main():
     parser.add_argument('--load-profile', choices=('current', *PROFILES),
                         help='limit the timed load suite to one of the requested profiles')
     args = parser.parse_args()
-    if args.application_id != PACKAGE:
+    if args.application_id in (PACKAGE+'.demo.plus', PACKAGE+'.demo.likes'):
+        if args.suites != [PUBLIC_BOOK_SCOPE]:
+            parser.error('For a selected demo APK use the public-book-showcase suite')
+    elif args.application_id != PACKAGE:
         if not re.fullmatch(re.escape(PACKAGE) + r'\.personal\.u[0-9a-f]{16}', args.application_id):
-            parser.error('expected a valid UID-specific application id')
+            parser.error('Expected the standard, demo or owner application ID')
         if any(suite not in PERSONAL_SCOPES for suite in args.suites):
-            parser.error('personal packages support the personal-catalog and personal-wave suites')
+            parser.error('Select a personal catalog, music wave or public book showcase suite')
     if 'media-frames' in args.suites and 'reference' not in args.profiles:
         parser.error('media-frames requires the reference profile')
     if args.load_profile and args.load_profile not in args.profiles:

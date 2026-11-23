@@ -90,6 +90,8 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 case "feedback-save": case "feedback-like":
                     passed.add(HomeFeedbackChecks.intro(runner, host, "feedback-save".equals(scope))); break;
                 case "mix-art": passed.add(HomeMixChecks.run(runner, () -> host)); break;
+                case "public-book-showcase": passed.add(PublicBookChecks.run(runner, host)); break;
+                case "personal-catalog": passed.add(PersonalCatalogChecks.run(runner, host)); break;
                 case "book-editions": passed.add(BookEditionChecks.run(runner, host)); break;
                 case "book-reading": passed.add(BookReadingChecks.run(runner, host)); break;
                 case "overflow": passed.add(OverflowSheetChecks.run(runner, host)); break;
@@ -102,6 +104,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 case "details": details(); break;
                 case "components": components(); break;
                 case "profile": openAndMeasureProfile(); break;
+                case "personal-wave": passed.add(PersonalWaveChecks.run(runner, host)); break;
                 case "music-feed": new MusicFeedChecks(host, runner, passed).run(); break;
                 case "material": passed.add(ChromeMaterialChecks.run(runner, host)); break;
                 case "public-votes":

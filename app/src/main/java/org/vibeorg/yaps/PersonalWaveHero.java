@@ -384,12 +384,50 @@ final class PersonalWaveHero extends FrameLayout {
         lp.leftMargin = left; lp.topMargin = top;
     }
 
+    private void measureCompact(int w, int h, int top, int drumTop, int desiredReply) {
+        int edge = host.dp(16), gap = host.dp(6);
+        int navHeight = navigation.getVisibility() == VISIBLE ? host.dp(32) : 0;
+        int navTop = drumTop-navHeight;
+        int rowHeight = host.dp(44);
+        int space = Math.max(0, navTop-top);
+        // Share one transport row between cover and mini-player when stacking would hide the wheel.
+        int replyHeight = Math.min(desiredReply,Math.max(host.dp(36),space-host.dp(64)-rowHeight-3*gap));
+        int rowTop = navTop-gap-rowHeight-(desiredReply>0 ? replyHeight+gap : 0);
+        int artistHeight = Math.max(1,rowTop-top-gap);
+        int artSize = Math.min(host.dp(136),artistHeight);
+        int nameHeight = Math.min(host.dp(64),artistHeight);
+        int shaderSize = Math.max(w,h);
+        box(shader,shaderSize,shaderSize,(w-shaderSize)/2,(h-shaderSize)/2);
+        box(shaderFade,w,h,0,0);
+        box(mask,w,artistHeight,0,top);
+        box(portrait,artSize,artSize,(w-artSize)/2,artistHeight-artSize);
+        box(name,w-2*edge,nameHeight,edge,top);
+        boolean secondary = track!=null && !imageVisible && !track.subtitle.isEmpty()
+                && artistHeight>=nameHeight+host.dp(20);
+        caption.setVisibility(secondary ? VISIBLE : GONE);
+        box(caption,w,host.dp(20),0,top+nameHeight);
+        box(cover,rowHeight,rowHeight,edge,rowTop);
+        box(mini,w-2*edge-rowHeight-gap,rowHeight,edge+rowHeight+gap,rowTop);
+        box(replyScroll,w-2*edge,replyHeight,edge,rowTop+rowHeight+gap);
+        box(navigation,w,navHeight,0,navTop);
+        box(empty,w-2*edge,artistHeight,edge,top);
+        if (drum!=null) box(drum,w,host.dp(278),0,drumTop);
+    }
+
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int w = MeasureSpec.getSize(widthSpec), h = MeasureSpec.getSize(heightSpec), top = inset + host.dp(56);
         int drumY = Math.max(top+host.dp(208), h-host.chromeClearance()-host.dp(170));
         int navHeight = navigation.getVisibility()==VISIBLE ? host.dp(36) : 0;
         int replyWidth = Math.max(1,w-host.dp(32));
         int desiredReply = reply.desiredHeight(replyWidth);
+        int chromeTop = h - host.chromeClearance();
+        int maxDrumTop = chromeTop - host.dp(140); // 74dp to the caption + up to three lines and a gap.
+        if (h > w && maxDrumTop - top < host.dp(206) + desiredReply + navHeight) {
+            measureCompact(w,h,top,maxDrumTop,desiredReply);
+            super.onMeasure(widthSpec,heightSpec);
+            return;
+        }
+        caption.setVisibility(track != null && !imageVisible && !track.subtitle.isEmpty() ? VISIBLE : GONE);
         // A long, expanded reply remains scrollable on compact screens.
         int replyHeight = Math.min(desiredReply,Math.max(host.dp(76), (drumY-top)/2));
         int replyReserve = replyHeight > 0 ? replyHeight + host.dp(12) : 0;

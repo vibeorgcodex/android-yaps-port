@@ -65,6 +65,7 @@ public final class IosAssets {
     static Drawable image(Context context, String key, int width, int height) {
         if (key == null || key.isEmpty()) return null;
         String local = key.startsWith("///personal/assets/") ? PersonalCatalog.path("asset:" + key) : "";
+        if (local.isEmpty()) local = PublicBookShowcase.path(key);
         Entry entry = local.isEmpty() ? index(context).get(key)
                 : personalEntries.computeIfAbsent(local, path -> new Entry(path, 0));
         if (entry == null) return null;
@@ -314,7 +315,7 @@ public final class IosAssets {
         volatile int width;
         int height;
 
-        String assetPath() { return path.startsWith("personal/assets/") ? path : ROOT + path; }
+        String assetPath() { return path.startsWith("personal/assets/") || path.startsWith("public_books/covers/") ? path : ROOT + path; }
 
         Entry(String path, int density) {
             this.path = path;

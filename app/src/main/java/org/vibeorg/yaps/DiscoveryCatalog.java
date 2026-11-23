@@ -35,6 +35,7 @@ final class DiscoveryCatalog {
     private static final String GRAEBER_ESSAYS = Catalog.normalize("Главная тайная истина мира");
 
     private final SharedPreferences cache;
+    PublicBookShowcase publicBooks;
     private final Map<Integer,List<Catalog.Shelf>> bundledRows = new LinkedHashMap<>();
     private final Map<Integer,List<Catalog.Shelf>> savedRows = new LinkedHashMap<>();
     private final Map<Integer,List<Catalog.Shelf>> bundledViews = new LinkedHashMap<>();
@@ -173,6 +174,14 @@ final class DiscoveryCatalog {
             published.addAll(savedRows.getOrDefault(tab, Collections.emptyList()));
         }
         ready = DiscoveryShelves.compose(tab, narration, published, bundled);
+        if (tab == 3 && publicBooks != null) {
+            List<Catalog.Shelf> exact = publicBooks.rows(narration, true);
+            if (!exact.isEmpty()) {
+                List<Catalog.Shelf> all = new ArrayList<>(exact);
+                all.addAll(ready);
+                ready = Collections.unmodifiableList(all);
+            }
+        }
         cache.put(key, ready);
         return ready;
     }

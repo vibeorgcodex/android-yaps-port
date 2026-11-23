@@ -62,6 +62,7 @@ public final class Catalog {
     private final SharedPreferences preferences;
     private final CinemaRequests cinemaRequests;
     private final DiscoveryCatalog discovery;
+    final PublicBookShowcase publicBooks;
     final PersonalCatalog personal;
     private final List<Item> local;
     private final Map<String,Item> bundledIndex;
@@ -90,6 +91,7 @@ public final class Catalog {
         configuration = new Configuration(new Keys(preferences.getString("kinopoisk", ""),
                 preferences.getString("kinopoiskUnofficial", ""), preferences.getString("googleBooks", "")), 0);
         personal = context.getResources().getBoolean(R.bool.personal_profile) ? PersonalCatalog.load(context) : null;
+        publicBooks = personal == null ? PublicBookShowcase.stock(context) : personal.publicBooks;
         if (personal != null) {
             discovery = null;
             bundledIndex = personal.index();
@@ -136,6 +138,7 @@ public final class Catalog {
                     Item edition = Item.fromJson(editions.getJSONObject(i));
                     itemIndex.putIfAbsent(edition.key(), edition);
                 }
+                discovery.publicBooks = publicBooks;
                 discovery.configureShelves(published.getJSONArray("shelves"), published.getJSONObject("bookArticles"), itemIndex);
             }
             bundledIndex = Collections.unmodifiableMap(itemIndex);
@@ -167,7 +170,6 @@ public final class Catalog {
         public final boolean watchableOnKino;
         public final String cinemaLogo, cinemaBackdrop;
         public final String waveBucket, waveCutout, waveRim, reply, replyExpanded, replyLink;
-        private static final JSONObject NO_WAVE = new JSONObject();
         private static final String[] WAVE_FIELDS = {"waveBucket","waveCutout","waveRim","reply","replyExpanded","replyLink","replyMeta"};
         private final JSONObject wave;
         /** Runtime and starting position in seconds. Zero means unknown or unset. */
@@ -214,7 +216,7 @@ public final class Catalog {
                 String text, int duration, int position, double authority, String artistId, String artistImage,
                 String albumTitle, boolean watchableOnKino, String cinemaLogo, String cinemaBackdrop) {
             this(id, type, title, subtitle, description, image, media, url, altTitle, relatedId, source, text,
-                    duration, position, authority, artistId, artistImage, albumTitle, watchableOnKino, cinemaLogo, cinemaBackdrop, NO_WAVE);
+                    duration, position, authority, artistId, artistImage, albumTitle, watchableOnKino, cinemaLogo, cinemaBackdrop, null);
         }
 
         private Item(String id, String type, String title, String subtitle, String description,
@@ -222,23 +224,23 @@ public final class Catalog {
                 String text, int duration, int position, double authority, String artistId, String artistImage,
                 String albumTitle, boolean watchableOnKino, String cinemaLogo, String cinemaBackdrop,
                 JSONObject details) {
-            JSONObject values = NO_WAVE;
+            JSONObject values = null;
             try {
-                if (details != NO_WAVE) for (String key : WAVE_FIELDS) {
+                if (details != null) for (String key : WAVE_FIELDS) {
                     if (!details.has(key) || details.isNull(key)) continue;
-                    if (values == NO_WAVE) values = new JSONObject();
+                    if (values == null) values = new JSONObject();
                     values.put(key,details.get(key));
                 }
             } catch (JSONException impossible) { throw new IllegalArgumentException(impossible); }
             this.wave = values;
-            this.waveCutout = waveArtwork(wave.optString("waveCutout"));
-            this.waveBucket = validTint(wave.optString("waveBucket"));
-            this.waveRim = validTint(wave.optString("waveRim"));
-            this.reply = wave.optString("reply").trim();
-            this.replyExpanded = wave.optString("replyExpanded").trim();
-            this.replyLink = wave.optString("replyLink").trim();
-            this.cinemaLogo = https(clean(cinemaLogo));
-            this.cinemaBackdrop = https(clean(cinemaBackdrop));
+            this.waveCutout = waveArtwork(waveValue("waveCutout"));
+            this.waveBucket = validTint(waveValue("waveBucket"));
+            this.waveRim = validTint(waveValue("waveRim"));
+            this.reply = waveValue("reply").trim();
+            this.replyExpanded = waveValue("replyExpanded").trim();
+            this.replyLink = waveValue("replyLink").trim();
+            this.cinemaLogo = waveArtwork(cinemaLogo);
+            this.cinemaBackdrop = waveArtwork(cinemaBackdrop);
             this.albumTitle = clean(albumTitle);
             this.watchableOnKino = watchableOnKino;
             this.id = clean(id);
@@ -260,8 +262,12 @@ public final class Catalog {
             this.authority = Double.isFinite(authority) ? Math.max(0, Math.min(1, authority)) : 0;
         }
 
+        private String waveValue(String key) {
+            return wave == null ? "" : wave.optString(key);
+        }
+
         private static String validTint(String value) {
-            return value.matches("#[0-9a-fA-F]{6}") ? value : "";
+            return value.length() == 7 && value.matches("#[0-9a-fA-F]{6}") ? value : "";
         }
 
         private static String waveArtwork(String value) {
@@ -294,7 +300,7 @@ public final class Catalog {
                         .put("artistId", artistId).put("artistImage", artistImage)
                         .put("albumTitle", albumTitle).put("watchableOnKino", watchableOnKino)
                         .put("cinemaLogo", cinemaLogo).put("cinemaBackdrop", cinemaBackdrop);
-                if (wave != NO_WAVE) for (String key : WAVE_FIELDS) {
+                if (wave != null) for (String key : WAVE_FIELDS) {
                     if (wave.has(key)) row.put(key,wave.get(key));
                 }
                 return row;

@@ -54,6 +54,11 @@ def run(work):
     if (film != repeat or film["type"] != "ott-title" or second.get("media")
             or (film["title"], second["title"]) != ("Кварц — видео", "Маяк — без видео")):
         raise ValueError("Rebuilding personal OTT metadata changed a repeated title or attached the wrong file")
+    if len({film["image"], film["cinemaBackdrop"], film["cinemaLogo"]}) != 3 or not all(
+        (target / "assets" / film[field].removeprefix("asset:///")).read_bytes() == (sources / "downloads" / name).read_bytes()
+        for field, name in (("cinemaBackdrop", "quartz-scene.png"), ("cinemaLogo", "quartz-logo.png"))
+    ):
+        raise ValueError("Shipping pack lost the distinct movie scene or transparent lettering")
     video = target / "assets" / film["media"].removeprefix("asset:///")
     duration = float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
                            "-show_entries", "stream=duration", "-of", "csv=p=0", video], text=True).strip())

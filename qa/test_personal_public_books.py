@@ -62,7 +62,8 @@ class PublicBooksTransfer(unittest.TestCase):
         from personal_public_books import add_to_snapshot
         owner = self.base / 'kinopoisk.json'
         owner.write_text(json.dumps({'ownerUid': '81', 'shelves': [{'title': 'Моя полка', 'items': [
-            {'type': 'movie', 'id': 33, 'title': 'Личный фильм'}]}]}))
+            {'type': 'movie', 'id': 33, 'title': 'Личный фильм', 'image': 'personal.png'}]}]}))
+        Image.new('RGB', (16, 16), (5, 12, 99)).save(self.base / 'personal.png')
         initial, _ = builder.prepare('81', {'kinopoisk': str(owner)}, self.base / 'prepared')
         (self.root / 'catalog.json').write_text(json.dumps(self.catalog))
         first, _ = add_to_snapshot(initial, '81', self.base / 'prepared', self.root, False)
@@ -72,8 +73,8 @@ class PublicBooksTransfer(unittest.TestCase):
         second, _ = add_to_snapshot(first, '81', self.base / 'prepared', self.root, False)
         catalog = json.loads((second / 'assets/personal/catalog.json').read_bytes())
         self.assertEqual(catalog['shelves']['cinema'][0]['items'][0]['title'], 'Личный фильм')
-        self.assertEqual(list((second / 'assets/personal/assets').iterdir()), [])
-        self.assertEqual(len(list((first / 'assets/personal/assets').iterdir())), 1)
+        self.assertEqual(len(list((second / 'assets/personal/assets').iterdir())), 1)
+        self.assertEqual(len(list((first / 'assets/personal/assets').iterdir())), 2)
         self.assertNotEqual(initial, first)
         self.assertNotEqual(first, second)
 

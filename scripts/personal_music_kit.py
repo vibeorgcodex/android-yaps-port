@@ -153,12 +153,12 @@ class Kit:
             return None
         if not isinstance(ref, str):
             raise ValueError("Invalid kit media reference")
+        if checksum is not None and (not isinstance(checksum, str) or not re.fullmatch("[a-fA-F0-9]{64}", checksum)):
+            raise ValueError("Invalid SHA-256 in music kit")
         if urlsplit(ref).scheme:
             return public_url(ref, "music media", self.temporary)
         path = local(self.directory, ref, require_file=not self.defer_media)
         if checksum is not None:
-            if not isinstance(checksum, str) or not re.fullmatch("[a-fA-F0-9]{64}", checksum):
-                raise ValueError("Invalid SHA-256 in music kit")
             if self.defer_media:
                 # The owner may explicitly replace this reference. The packager hashes the selected bytes.
                 return path.relative_to(self.base).as_posix()
@@ -268,13 +268,12 @@ class Kit:
             rt = runtime_tracks.get(tid, {})
             if rt and rt.get("path") != t.get("audioUrl"):
                 raise ValueError("Runtime audio does not match the track reference")
-            if (
-                t.get("audioSha256")
-                and rt.get("sha256")
-                and t["audioSha256"].lower() != rt["sha256"].lower()
-            ):
+            hashes = [value for value in (t.get("audioSha256"), rt.get("sha256")) if value is not None]
+            if any(not isinstance(value, str) or not re.fullmatch("[a-fA-F0-9]{64}", value) for value in hashes):
+                raise ValueError("Invalid SHA-256 in music kit")
+            if len({value.lower() for value in hashes}) > 1:
                 raise ValueError("Conflicting music kit audio hashes")
-            audio = self.media(t.get("audioUrl"), checksum=t.get("audioSha256") or rt.get("sha256"))
+            audio = self.media(t.get("audioUrl"), checksum=hashes[0] if hashes else None)
             preview = t.get("audioIsPreview", rt.get("preview"))
             duration = t.get("durationSeconds", rt.get("durationSeconds"))
             if (

@@ -29,6 +29,7 @@ public final class CatalogLogicCheck {
         equal("Original media after replacement", item.media, "");
         System.out.println("Catalog JVM assertions passed: 11");
 
+        publicBookSnapshot();
         publicStorefront();
         discoveryShelves();
         cinemaShelves();
@@ -36,6 +37,35 @@ public final class CatalogLogicCheck {
         kinopoiskDocuments();
         searchHistory();
         contentLayout();
+    }
+
+    private static void publicBookSnapshot() throws org.json.JSONException {
+        org.json.JSONObject print = new org.json.JSONObject()
+                .put("id", "bookmate-print").put("type", "book").put("title", "Print").put("media", "private.txt");
+        org.json.JSONObject adult = new org.json.JSONObject()
+                .put("id", "bookmate-adult").put("type", "book").put("title", "Adult").put("age", "18+");
+        org.json.JSONObject audio = new org.json.JSONObject()
+                .put("id", "bookmate-audio").put("type", "audiobook").put("title", "Audio");
+        org.json.JSONArray order = new org.json.JSONArray()
+                .put("book:bookmate-adult").put("book:bookmate-print").put("audiobook:bookmate-audio").put("book:bookmate-print");
+        org.json.JSONObject snapshot = new org.json.JSONObject()
+                .put("schemaVersion", 1).put("mode", "anonymous").put("language", "ru")
+                .put("items", new org.json.JSONArray().put(print).put(adult).put(audio))
+                .put("shelves", new org.json.JSONArray().put(new org.json.JSONObject().put("title", "Public").put("items", order)));
+        PublicBookShowcase books = PublicBookShowcase.parse(snapshot);
+        List<Catalog.Item> general = books.rows(false, true).get(0).items;
+        equal("Anonymous print rows preserve repeated placements and filter age", general.size(), 2);
+        equal("Anonymous edition keeps its correct public identity", general.get(0).key(), "book:bookmate-print");
+        equal("Anonymous editions cannot supply personal playback", general.get(0).media, "");
+        equal("All-age filter can be disabled in the books section", books.rows(false, false).get(0).items.size(), 3);
+        equal("Separate audio edition remains available", books.rows(true, false).get(0).items.get(0).key(), "audiobook:bookmate-audio");
+        try {
+            PublicBookShowcase.parse(snapshot.put("ownerUid", "test"));
+            throw new AssertionError("Anonymous snapshot accepted an owner field");
+        } catch (org.json.JSONException expected) {
+            // The anonymous catalog must not accept an owner-bound payload.
+        }
+        System.out.println("Anonymous books: ordering, repeats, age filter, editions, playback isolation and owner rejection passed");
     }
 
     private static void discoveryShelves() {
@@ -149,15 +179,14 @@ public final class CatalogLogicCheck {
         online.put("top", Arrays.asList(films.get(2), films.get(40), films.get(40)));
         String section = CinemaFeed.SECTIONS[0][0];
         Catalog.Item posterOnly = films.get(44);
-        Catalog.Item withLettering = films.get(43);
-        // The host-side Android jar stubs JSONObject. Provider decoding is covered on the device.
-        // Set the two immutable provider fields on this standalone fixture, leaving application constructors private.
-        for (String field : Arrays.asList("cinemaLogo", "cinemaBackdrop")) {
-            try {
-                java.lang.reflect.Field art = Catalog.Item.class.getDeclaredField(field);
-                art.setAccessible(true);
-                art.set(withLettering, "https://example.org/43/" + field);
-            } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+        Catalog.Item withLettering;
+        try {
+            org.json.JSONObject provider = films.get(43).toJson();
+            provider.put("cinemaLogo", "https://example.org/43/cinemaLogo");
+            provider.put("cinemaBackdrop", "https://example.org/43/cinemaBackdrop");
+            withLettering = Catalog.Item.fromJson(provider);
+        } catch (org.json.JSONException error) {
+            throw new AssertionError(error);
         }
         for (int salt = 0; salt < 16; salt++) {
             online.put(section, Arrays.asList(posterOnly, posterOnly));

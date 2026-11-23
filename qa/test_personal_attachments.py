@@ -15,6 +15,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from personal_attachments import Attachments
+from personal_music_kit_fixture import create as create_music_kit
 
 spec = importlib.util.spec_from_file_location("build_personal", ROOT / "scripts/build-personal.py")
 builder = importlib.util.module_from_spec(spec)
@@ -63,6 +64,8 @@ class PersonalAttachmentsChecks(unittest.TestCase):
                 self.assertEqual(first["id"], key)
                 data = (self.source / "downloads/quartz.mp4").read_bytes()
                 self.assertEqual(first["media"], "asset:///personal/assets/" + hashlib.sha256(data).hexdigest() + ".mp4")
+                self.assertEqual(len({first["image"], first["cinemaLogo"], first["cinemaBackdrop"]}), 3)
+                self.assertNotIn("cinemaLogo", second)
                 self.assertNotIn("media", second)
                 self.assertTrue(second["image"].startswith("asset:///"))
                 self.assertEqual(model["shelves"]["cinema"][1]["items"], [])
@@ -127,6 +130,28 @@ class PersonalAttachmentsChecks(unittest.TestCase):
         save(music, doc)
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             self.catalog({"bookmate": self.source / "bookmate.json", "music": music})
+
+    def test_companion_directory_overrides_verified_native_kit_media(self):
+        kit = self.root / "music-kit"
+        _, registry = create_music_kit(kit, OWNER, media=self.source)
+        directory = kit / ("personalized-music-" + OWNER)
+        pack = json.loads((directory / "content-pack.json").read_bytes())
+        original = directory / "media/preview.m4a"
+        original.rename(directory / "download.m4a")
+        self.manifest([{"type": "track", "id": track["id"], "media": "download.m4a"}
+                       for track in pack["tracks"]], directory=directory)
+        model = self.catalog({"music": registry})
+        first = model["children"]["station:" + model["musicWave"]["mainId"]][0]
+        self.assertEqual(first["audioSha256"], hashlib.sha256((directory / "download.m4a").read_bytes()).hexdigest())
+        self.assertEqual(Path(first["media"]).stem, first["audioSha256"])
+
+    def test_folder_inventory_accepts_explicit_choice_of_html_or_neutral_export(self):
+        command = [sys.executable, ROOT / "scripts/build-personal.py", "--uid", OWNER, "--folder", self.source,
+                   "--kinopoisk", self.source / "OTT.html", "--output", self.root / "out", "--inventory"]
+        rows = json.loads(subprocess.check_output(command))
+        self.assertEqual(sum(row["type"] == "ott-title" for row in rows), 2)
+        self.assertTrue(any(row["type"] == "audiobook" for row in rows))
+        self.assertFalse((self.root / "out").exists())
 
     def test_inventory_prints_only_unique_keys_titles_without_media_or_changing_output(self):
         self.manifest([dict(self.entries[0], media="missing")])

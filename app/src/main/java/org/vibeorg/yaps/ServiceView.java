@@ -312,7 +312,15 @@ final class ServiceView extends FrameLayout {
             } else {
                 bookHero(column, featured, filter == 1);
             }
-            new CatalogShelves(host).personal(column, rows, tab);
+            CatalogShelves shelfViews = new CatalogShelves(host);
+            shelfViews.personal(column, rows, tab);
+            if (tab == BOOKS) {
+                List<Catalog.Shelf> publicRows = host.publicBookRows(filter == 1, false);
+                if (!publicRows.isEmpty()) {
+                    shelfViews.heading(column, PublicBookShowcase.TITLE, false, false, null);
+                    shelfViews.personal(column, publicRows, BOOKS);
+                }
+            }
             return;
         }
         switch (tab) {
@@ -482,7 +490,10 @@ final class ServiceView extends FrameLayout {
             logo.addView(lettering, new LayoutParams(-1, -1));
             lettering.post(() -> host.loadRemoteArtwork(promo.logo, lettering));
         } else if (!promo.logo.isEmpty()) {
-            ImageView lettering = asset(promo.logo, ImageView.ScaleType.FIT_CENTER);
+            ImageView lettering = new ImageView(host);
+            lettering.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            lettering.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            lettering.setImageDrawable(IosAssets.image(host, promo.logo, dp(238)));
             if (lettering.getDrawable() != null) {
                 title.setVisibility(INVISIBLE);
                 logo.addView(lettering, new LayoutParams(-1, -1));
@@ -556,7 +567,12 @@ final class ServiceView extends FrameLayout {
         }
         List<Catalog.Item> ranked;
         if (!discovery.isEmpty()) {
-            ranked = discovery.get(0).items;
+            java.util.Map<String,Catalog.Item> featured = new java.util.LinkedHashMap<>();
+            for (Catalog.Shelf section : discovery) {
+                for (Catalog.Item entry : section.items) featured.putIfAbsent(Catalog.normalize(entry.title),entry);
+                if (featured.size() >= 6) break;
+            }
+            ranked = new ArrayList<>(featured.values());
         } else if (narration) {
             ranked = new ArrayList<>();
             for (int i = 0; i < Math.max(readings.size(), poems.size()); i++) {
@@ -573,6 +589,8 @@ final class ServiceView extends FrameLayout {
 
         if (!discovery.isEmpty()) {
             CatalogShelves shelves = new CatalogShelves(host);
+            if (!host.publicBookRows(narration, true).isEmpty())
+                shelves.heading(column, PublicBookShowcase.TITLE, true, false, () -> host.openPublicBooks(narration));
             for (Catalog.Shelf section : discovery) shelves.media(column, section.title, section.items, BOOKS, section.ranked);
             return;
         }
@@ -1350,10 +1368,14 @@ final class ServiceView extends FrameLayout {
         frame.addView(new PetalBlob(host, station), new LayoutParams(-1, -1));
         frame.setContentDescription(station.item.title);
         ImageView image = asset(station.agent, ImageView.ScaleType.FIT_CENTER);
-        if (!PersonalCatalog.path(station.item.image).isEmpty() || station.item.image.startsWith("https://")) {
-            // The kit exports the finished cut-out petal (photo crop, inner light and contour).
-            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            image.post(() -> host.loadRemoteArtwork(station.item.image, image));
+        org.json.JSONObject context = host.personalWaveContext(station.item);
+        // A kit context without its own shape may still carry the current artist's portrait as generic art.
+        // Keep the native petal in that case; the unmasked artist image belongs in the hero.
+        String artwork = context.length() == 0 ? station.item.image : context.optString("artworkAsset");
+        if (artwork.isEmpty()) artwork = context.optString("shapeAsset");
+        if (!PersonalCatalog.path(artwork).isEmpty() || artwork.startsWith("https://")) {
+            String source = artwork;
+            image.post(() -> host.loadRemoteArtwork(source,image));
         }
         int icon = 70;
         LayoutParams iconParams = new LayoutParams(dp(icon), dp(icon));
