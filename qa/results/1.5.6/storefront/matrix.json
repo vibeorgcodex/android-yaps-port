@@ -1,0 +1,67 @@
+{
+  "suites": [
+    "personal-storefront"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-personal-storefront",
+      "transcript": "reference-personal-storefront.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 487,
+        "elapsed_ms": 722,
+        "cpu_percent_of_one_core": 67.5,
+        "pss_start_kib": 24926,
+        "pss_end_kib": 25702
+      },
+      "pass": true,
+      "elapsed_s": 18.42
+    },
+    {
+      "name": "compact-personal-storefront",
+      "transcript": "compact-personal-storefront.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 1262,
+        "elapsed_ms": 1528,
+        "cpu_percent_of_one_core": 82.6,
+        "pss_start_kib": 24800,
+        "pss_end_kib": 24964
+      },
+      "pass": true,
+      "elapsed_s": 27.86
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps.personal.u888911f11be9c480",
+      "installed_sha256": "88d311f59e3f8b24d47b0a718e4f46343655b634c103c5ed1dfac76dd6f183cd",
+      "compared_with": "/workspace/android-yaps-port/build/qa156/installed/8756ac73bcce61cbdd24a0649b63ef1a7aabde8a9d731262ec4535df343d674a/ProtoPlus-Personal-1.5.6.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.personal.u888911f11be9c480.test",
+      "installed_sha256": "fce88d23824b967a6e03b6557be7f813126e3bc4a3cca5a8f81c84fccf19c1ba",
+      "compared_with": "/workspace/android-yaps-port/app/build/personal-variants/888911f11be9c480/8756ac73bcce61cbdd24a0649b63ef1a7aabde8a9d731262ec4535df343d674a/outputs/apk/androidTest/personal/debug/app-personal-debug-androidTest.apk"
+    }
+  ]
+}

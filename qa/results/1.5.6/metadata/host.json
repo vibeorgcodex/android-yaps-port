@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "fixtureTests": [
+    "test_end_to_end_optional_images_data_and_snapshot_replay",
+    "test_exported_conflicting_artist_or_album_is_authoritative",
+    "test_identity_not_inferred_from_names_or_opaque_owner_ids",
+    "test_ott_catalog_link_enriches_title_without_changing_hd_identity",
+    "test_partial_or_mismatched_providers_never_install_a_tracklist",
+    "test_throttled_and_budget_limited_imports_retain_source_entities",
+    "test_verified_track_resolves_existing_artist_and_complete_album_in_order"
+  ],
+  "fixtureCount": 7,
+  "serviceProbe": {
+    "endpoint": "https://api.deezer.com/track/3135556",
+    "result": "HTTP proxy denied the request with status 403; input track preserved",
+    "verifiedLiveProviderResponse": false
+  },
+  "applicationContract": [
+    "CatalogLogicCheck retains offline genre and rating after media replacement and JSON persistence",
+    "Missing country remains empty"
+  ]
+}

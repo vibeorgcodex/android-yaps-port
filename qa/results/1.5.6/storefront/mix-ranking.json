@@ -1,0 +1,25 @@
+{
+  "scope": "anonymized synthetic fixtures only",
+  "sample_seed": 20261123,
+  "synthetic_pool_combinations": 500,
+  "validated_prefixes": 7708,
+  "full_first_tens_with_all_services_available": 267,
+  "unbalanced_full_first_tens": 0,
+  "duplicate_results": 0,
+  "three_provider_cli_prepare_and_portable_reimport": {
+    "catalog_sha256": "efe38cc38f859415ac5f5929079d50401d72d302e38bac099c3f37353d8cc030",
+    "byte_identical_after_reimport": true,
+    "exported_items_in_mix": 20,
+    "observed_queues": {
+      "kino": 7,
+      "music_in_style": 5,
+      "books": 6,
+      "music_stations": 2
+    },
+    "first_10_by_service": {
+      "cinema": 3,
+      "music": 4,
+      "books": 3
+    }
+  }
+}

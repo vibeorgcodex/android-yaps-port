@@ -1,0 +1,92 @@
+{
+  "standard": {
+    "package": "org.vibeorg.yaps",
+    "version_name": "1.5.6",
+    "version_code": 16,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "stock_artwork": {
+      "logical_rasters": 513,
+      "physical_rasters": 509,
+      "logical_original_bytes": 58720549,
+      "packed_raster_bytes": 45702118,
+      "alias_count": 143,
+      "encodings": {
+        "lossless-webp": 129,
+        "lossy-webp": 5,
+        "original": 379
+      },
+      "min_ssim": 0.99641507,
+      "max_alpha_error": 0
+    },
+    "dex_sha256": {
+      "classes.dex": "4fdf89ec2096777dd94a8d7c0ac05b854ebfaa6b079910e8d6bdf7f95a73bb67"
+    },
+    "packaged_assets_verified": 589,
+    "zipaligned": true,
+    "bytes": 85916569,
+    "apk_sha256": "de94c3698ec7f194db9c0b25a7d1a982ebd6b9325dda10066015daa81d7205e2"
+  },
+  "demoPlus": {
+    "package": "org.vibeorg.yaps.demo.plus",
+    "version_name": "1.5.6",
+    "version_code": 16,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "stock_artwork": {
+      "logical_rasters": 513,
+      "physical_rasters": 509,
+      "logical_original_bytes": 58720549,
+      "packed_raster_bytes": 45702118,
+      "alias_count": 143,
+      "encodings": {
+        "lossless-webp": 129,
+        "lossy-webp": 5,
+        "original": 379
+      },
+      "min_ssim": 0.99641507,
+      "max_alpha_error": 0
+    },
+    "dex_sha256": {
+      "classes.dex": "4fdf89ec2096777dd94a8d7c0ac05b854ebfaa6b079910e8d6bdf7f95a73bb67"
+    },
+    "packaged_assets_verified": 589,
+    "zipaligned": true,
+    "bytes": 85916593,
+    "apk_sha256": "50e95b71b4484513b4609207e0e351d1f0619bd534c2299954697d5a00cb5d4c"
+  },
+  "demoLikes": {
+    "package": "org.vibeorg.yaps.demo.likes",
+    "version_name": "1.5.6",
+    "version_code": 16,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "stock_artwork": {
+      "logical_rasters": 513,
+      "physical_rasters": 509,
+      "logical_original_bytes": 58720549,
+      "packed_raster_bytes": 45702118,
+      "alias_count": 143,
+      "encodings": {
+        "lossless-webp": 129,
+        "lossy-webp": 5,
+        "original": 379
+      },
+      "min_ssim": 0.99641507,
+      "max_alpha_error": 0
+    },
+    "dex_sha256": {
+      "classes.dex": "4fdf89ec2096777dd94a8d7c0ac05b854ebfaa6b079910e8d6bdf7f95a73bb67"
+    },
+    "packaged_assets_verified": 589,
+    "zipaligned": true,
+    "bytes": 85916601,
+    "apk_sha256": "64c1f372f6f34663c0b56d179f059cada113fd9f7aec8a045a597d76269f1bd5"
+  }
+}

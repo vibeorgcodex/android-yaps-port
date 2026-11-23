@@ -1,0 +1,48 @@
+{
+  "suites": [
+    "public-book-navigation"
+  ],
+  "profiles": [
+    "current"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "current-public-book-navigation",
+      "transcript": "current-public-book-navigation.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 5232,
+        "elapsed_ms": 9080,
+        "cpu_percent_of_one_core": 57.6,
+        "pss_start_kib": 26944,
+        "pss_end_kib": 32389
+      },
+      "pass": true,
+      "elapsed_s": 25.41
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps.personal.u888911f11be9c480",
+      "installed_sha256": "a7fd31ebbc3c586fc456a48b85d030dafca919be9e71af6d1921d3047f7d8fc9",
+      "compared_with": "/workspace/android-yaps-port/build/qa156/book-editorial/installed/415a64a2afa63259f20846c304fb41fa2300e74b49d885b8c092ca37f2243ab0/ProtoPlus-Personal-1.5.6.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.personal.u888911f11be9c480.test",
+      "installed_sha256": "72c9899a5653377ee1e2e33d9582a4ce8189617247cc9f039cb6ca95c69c4371",
+      "compared_with": "/workspace/android-yaps-port/app/build/personal-variants/888911f11be9c480/415a64a2afa63259f20846c304fb41fa2300e74b49d885b8c092ca37f2243ab0/outputs/apk/androidTest/personal/debug/app-personal-debug-androidTest.apk"
+    }
+  ]
+}

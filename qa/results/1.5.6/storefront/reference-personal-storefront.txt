@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS personal-storefront 2 checks; viewport_dp=402x874
+workload_cpu_ms=487 elapsed_ms=722 initial_pss_kib=24926 final_pss_kib=25702
+Home is attached and accepts input
+Six ordered semantic sections, native Mix, explicit empty shelves, first installation, playback order and favorite removal verified.
+
+INSTRUMENTATION_CODE: -1

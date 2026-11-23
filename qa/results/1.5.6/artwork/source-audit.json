@@ -1,0 +1,19 @@
+{
+  "stockRasterConsumers": [
+    {"class": "IosAssets", "operations": ["image decoding", "sampling bounds"], "source": "Nine ios_visual TSV indexes and two registered artist portraits, plus validated public and personal cover paths"},
+    {"class": "ServiceView", "operation": "referenceCover", "source": "ios_service_reference/<key>.png"},
+    {"class": "HomeFixture", "operation": "readImage", "source": "home_reference/project-still.png and home_reference/bosnian-rainbows.png"},
+    {"class": "SportsShowcase", "operation": "image", "source": "sports/teams.json, sports/television.json and sports/poster-<league>.webp"}
+  ],
+  "otherAccessPaths": {
+    "androidResources": ["drawable/ios_app_icon", "drawable/profile_glow", "drawable/profile_points"],
+    "logicalReferences": ["catalog/discovery/open catalog image keys", "cinema-promo.tsv hero and logo keys"],
+    "stableUris": ["asset:///public_books/covers/<digest>.<ext>", "asset:///personal/assets/<digest>.<ext>"],
+    "fonts": "IosAssets uses Typeface.createFromAsset with ios_visual/fonts/<family>.ttf",
+    "audioVideo": "HomeLumenView, ServiceView and MediaController use AssetManager.openFd. Packaged audio and video must use ZIP_STORED. Library also copies local media streams.",
+    "cache": "Artwork reads artist JPEGs from the app cache. They are separate files on the device.",
+    "webView": "The developer survey opens a remote URL. The production sources contain no file:///android_asset page."
+  },
+  "negativeFixtureChecks": ["original logical path resolves to a differently named WebP", "a missing image fails", "compressed openFd media fails", "wrong SHA in personal artwork fails"],
+  "reproduce": "python3 qa/check-packaged-artwork.py --require-mapping <signed-apk>"
+}

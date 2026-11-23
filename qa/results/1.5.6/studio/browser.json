@@ -1,0 +1,22 @@
+{
+  "browser": "156.0.8078.79",
+  "catalogSha256": "14094fc79f689fbe8a23b2370ed36207e843ebbcc10e4c1b90a82864a28cc047",
+  "items": 14,
+  "covers": 10,
+  "playable": 6,
+  "browserVideoSeconds": 31,
+  "enrichmentRequestBudget": 0,
+  "artwork": {
+    "unique_inputs": 7,
+    "optimized": 4,
+    "encoder_input_bytes": 7154,
+    "encoder_output_bytes": 4014
+  },
+  "rolesSavedInDownloadedBundle": true,
+  "anonymousStateStatus": 401,
+  "foreignOriginStatus": 403,
+  "unknownFileStatus": 404,
+  "compactCssWidth": 390,
+  "apkSha256": "27a7d087351e9ada431ef73e31f71679980f3322b6f289699eae660db6634ffe",
+  "apkBytes": 86596973
+}

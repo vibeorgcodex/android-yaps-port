@@ -1,0 +1,50 @@
+{
+  "standard_instrumentation_sha256": "1ec4491a159d6fc7517547d420aaefd13d2bc4594ebc3ef1c85b3222cf1ade71",
+  "variants": {
+    "standard": {
+      "apk_sha256": "de94c3698ec7f194db9c0b25a7d1a982ebd6b9325dda10066015daa81d7205e2",
+      "updates_in_place_from": "1.5.5",
+      "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+      "version_code": 16,
+      "matching_public_assets": 589,
+      "personal_asset_count": 0,
+      "compiled_flags": {
+        "initial_demo_mode": false,
+        "initial_plus_reactions": true,
+        "personal_profile": false
+      },
+      "lint_errors": 0,
+      "lint_warnings": 91
+    },
+    "demoPlus": {
+      "apk_sha256": "50e95b71b4484513b4609207e0e351d1f0619bd534c2299954697d5a00cb5d4c",
+      "updates_in_place_from": "1.5.5",
+      "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+      "version_code": 16,
+      "matching_public_assets": 589,
+      "personal_asset_count": 0,
+      "compiled_flags": {
+        "initial_demo_mode": true,
+        "initial_plus_reactions": true,
+        "personal_profile": false
+      },
+      "lint_errors": 0,
+      "lint_warnings": 91
+    },
+    "demoLikes": {
+      "apk_sha256": "64c1f372f6f34663c0b56d179f059cada113fd9f7aec8a045a597d76269f1bd5",
+      "updates_in_place_from": "1.5.5",
+      "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+      "version_code": 16,
+      "matching_public_assets": 589,
+      "personal_asset_count": 0,
+      "compiled_flags": {
+        "initial_demo_mode": true,
+        "initial_plus_reactions": false,
+        "personal_profile": false
+      },
+      "lint_errors": 0,
+      "lint_warnings": 91
+    }
+  }
+}

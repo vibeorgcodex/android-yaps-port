@@ -1,0 +1,133 @@
+{
+  "webp_version": "1.6.0",
+  "scope": "synthetic images and optional locally provided shapes",
+  "artwork": {
+    "unique_inputs": 8,
+    "optimized": 6,
+    "source_bytes": 271370,
+    "encoder_input_bytes": 642891,
+    "encoder_output_bytes": 343321
+  },
+  "images": [
+    {
+      "kind": "photo-jpeg",
+      "source_bytes": 89695,
+      "encoder_input_bytes": 89695,
+      "output_bytes": 47640,
+      "encoding": "lossy-webp",
+      "dimensions": [
+        384,
+        256
+      ],
+      "frames": 1,
+      "ssim": 0.996238,
+      "max_color_error": 8,
+      "max_alpha_error": 0
+    },
+    {
+      "kind": "opaque-photo-png",
+      "source_bytes": 153582,
+      "encoder_input_bytes": 153582,
+      "output_bytes": 48428,
+      "encoding": "lossy-webp",
+      "dimensions": [
+        384,
+        256
+      ],
+      "frames": 1,
+      "ssim": 0.996588,
+      "max_color_error": 6,
+      "max_alpha_error": 0
+    },
+    {
+      "kind": "transparent-lettering",
+      "source_bytes": 3019,
+      "encoder_input_bytes": 3019,
+      "output_bytes": 644,
+      "encoding": "lossless-webp",
+      "dimensions": [
+        384,
+        160
+      ],
+      "frames": 1,
+      "ssim": 1.0,
+      "max_color_error": 0,
+      "max_alpha_error": 0
+    },
+    {
+      "kind": "small-cover",
+      "source_bytes": 79,
+      "encoder_input_bytes": 79,
+      "output_bytes": 79,
+      "encoding": "original",
+      "dimensions": [
+        11,
+        17
+      ],
+      "frames": 1,
+      "ssim": 1.0,
+      "max_color_error": 0,
+      "max_alpha_error": 0
+    },
+    {
+      "kind": "animated-artwork",
+      "source_bytes": 13600,
+      "encoder_input_bytes": 13600,
+      "output_bytes": 13600,
+      "encoding": "original",
+      "dimensions": [
+        384,
+        160
+      ],
+      "frames": 2,
+      "ssim": 1.0,
+      "max_color_error": 0,
+      "max_alpha_error": 0
+    },
+    {
+      "kind": "local-gradient-shape-1",
+      "source_bytes": 3146,
+      "encoder_input_bytes": 139320,
+      "output_bytes": 90620,
+      "encoding": "lossless-webp",
+      "dimensions": [
+        640,
+        640
+      ],
+      "frames": 1,
+      "ssim": 1.0,
+      "max_color_error": 0,
+      "max_alpha_error": 0
+    },
+    {
+      "kind": "local-gradient-shape-2",
+      "source_bytes": 4044,
+      "encoder_input_bytes": 97094,
+      "output_bytes": 57054,
+      "encoding": "lossless-webp",
+      "dimensions": [
+        640,
+        640
+      ],
+      "frames": 1,
+      "ssim": 1.0,
+      "max_color_error": 0,
+      "max_alpha_error": 0
+    },
+    {
+      "kind": "local-gradient-shape-3",
+      "source_bytes": 4205,
+      "encoder_input_bytes": 146502,
+      "output_bytes": 85256,
+      "encoding": "lossless-webp",
+      "dimensions": [
+        640,
+        640
+      ],
+      "frames": 1,
+      "ssim": 1.0,
+      "max_color_error": 0,
+      "max_alpha_error": 0
+    }
+  ]
+}

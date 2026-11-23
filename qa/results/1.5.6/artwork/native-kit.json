@@ -1,0 +1,21 @@
+{
+  "catalog_sha256": "ad4cc9fb3d343de9a3db675805365872b617de66f66b0e7f5cab69d5260dc492",
+  "asset_files": 10,
+  "asset_bytes": 684038,
+  "ott_playable_titles": 1,
+  "ott_metadata_only_titles": 1,
+  "ott_video_seconds": 31.0,
+  "intro_tracks": 3,
+  "main_contexts": 6,
+  "nested_contexts": 4,
+  "apk_sha256": "1b77dae1479814f25f5225a7a6d631ae3ce8f642f9a1381ed9b5d7d622cc75a4",
+  "fixture": "synthetic owner, signed personal APK rebuilt from a copied portable snapshot",
+  "artwork": {
+    "unique_inputs": 7,
+    "optimized": 6,
+    "source_bytes": 5724,
+    "encoder_input_bytes": 36933,
+    "encoder_output_bytes": 11724
+  },
+  "source_raster_checks": "Distinct film backdrop and transparent lettering have pixel-identical RGBA. Rendered Wave shape retained resolution and transparency."
+}
