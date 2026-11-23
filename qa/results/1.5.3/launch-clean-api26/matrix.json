@@ -1,0 +1,168 @@
+{
+  "device": "emulator-5556",
+  "sdk": "26",
+  "user": "0",
+  "reset": true,
+  "presets": {
+    "standard": {
+      "package": "org.vibeorg.yaps",
+      "apk": "ProtoPlus-Android-1.5.3.apk",
+      "sha256": "2d5ac50ee8975cda9e7e948d8a1145c66b99092854e9523fc6947ef3f6623fb0",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "2d5ac50ee8975cda9e7e948d8a1145c66b99092854e9523fc6947ef3f6623fb0",
+      "package_state_before_launch": "User 0: ceDataInode=98952 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false",
+      "logical_viewport_px": [
+        402,
+        874
+      ],
+      "launcher_component": "org.vibeorg.yaps/.MainActivity",
+      "activity_manager_status": "ok",
+      "launcher_wait_ms": 10043,
+      "home_recent_carousel": true,
+      "initial_feedback": {
+        "caption": "Сохранить",
+        "glyph_match": {
+          "Сохранить": 0.846,
+          "Рекомендовать": 0.586
+        },
+        "accessible_action": "Сохранить в «Моё»",
+        "capsule_width_dp": 139.0,
+        "capsule_height_dp": 40.0,
+        "text_bounds_px": [
+          442,
+          447,
+          583,
+          520
+        ],
+        "logical_text_bounds_px": [
+          224,
+          244,
+          301,
+          284
+        ],
+        "caption_ink_fraction": 0.165
+      },
+      "profile": "Джет Ли Виноградов",
+      "menu_tabs": [
+        "Контент",
+        "Макет",
+        "Общее"
+      ],
+      "selected_layout": "Стандарт ПП",
+      "passed": true
+    },
+    "demo-plus": {
+      "package": "org.vibeorg.yaps.demo.plus",
+      "apk": "ProtoPlus-Android-1.5.3-Demo-Plus.apk",
+      "sha256": "5582f5939ee5c68f25050e94f34c7872f3b168ad23fb68808bf35e9c06f9a264",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "5582f5939ee5c68f25050e94f34c7872f3b168ad23fb68808bf35e9c06f9a264",
+      "package_state_before_launch": "User 0: ceDataInode=98954 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false",
+      "logical_viewport_px": [
+        402,
+        874
+      ],
+      "launcher_component": "org.vibeorg.yaps.demo.plus/org.vibeorg.yaps.MainActivity",
+      "activity_manager_status": "ok",
+      "launcher_wait_ms": 11219,
+      "home_recent_carousel": false,
+      "initial_feedback": {
+        "caption": "Сохранить",
+        "glyph_match": {
+          "Сохранить": 0.847,
+          "Рекомендовать": 0.551
+        },
+        "accessible_action": "Сохранить в «Моё»",
+        "capsule_width_dp": 139.0,
+        "capsule_height_dp": 40.0,
+        "text_bounds_px": [
+          402,
+          243,
+          543,
+          317
+        ],
+        "logical_text_bounds_px": [
+          202,
+          133,
+          279,
+          173
+        ],
+        "caption_ink_fraction": 0.124
+      },
+      "profile": "Пользователь",
+      "menu_actions": [
+        "Выйти из деморежима",
+        "Наполнить Моё",
+        "Наполнить ПП",
+        "Очистить Моё",
+        "Очистить ПП",
+        "❌➕",
+        "👎🏻👍"
+      ],
+      "selected_reactions": "❌➕",
+      "segment_luminance": {
+        "❌➕": 89,
+        "👎🏻👍": 28
+      },
+      "passed": true
+    },
+    "demo-likes": {
+      "package": "org.vibeorg.yaps.demo.likes",
+      "apk": "ProtoPlus-Android-1.5.3-Demo-Likes.apk",
+      "sha256": "6aef3723ab4b42aab3855ad676461e143fcde1f84e99af942802317ba6e3b9f7",
+      "data_preparation": "pm clear --user 0 returned Success",
+      "installed_sha256": "6aef3723ab4b42aab3855ad676461e143fcde1f84e99af942802317ba6e3b9f7",
+      "package_state_before_launch": "User 0: ceDataInode=98962 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false",
+      "logical_viewport_px": [
+        402,
+        874
+      ],
+      "launcher_component": "org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity",
+      "activity_manager_status": "ok",
+      "launcher_wait_ms": 7464,
+      "home_recent_carousel": false,
+      "initial_feedback": {
+        "caption": "Рекомендовать",
+        "glyph_match": {
+          "Сохранить": 0.562,
+          "Рекомендовать": 0.843
+        },
+        "accessible_action": "Рекомендовать",
+        "capsule_width_dp": 176.0,
+        "capsule_height_dp": 40.0,
+        "text_bounds_px": [
+          334,
+          243,
+          543,
+          317
+        ],
+        "logical_text_bounds_px": [
+          165,
+          133,
+          279,
+          173
+        ],
+        "caption_ink_fraction": 0.127
+      },
+      "profile": "Пользователь",
+      "menu_actions": [
+        "Выйти из деморежима",
+        "Наполнить Моё",
+        "Наполнить ПП",
+        "Очистить Моё",
+        "Очистить ПП",
+        "❌➕",
+        "👎🏻👍"
+      ],
+      "selected_reactions": "👎🏻👍",
+      "segment_luminance": {
+        "❌➕": 28,
+        "👎🏻👍": 89
+      },
+      "passed": true
+    }
+  },
+  "status": "passed",
+  "version_code": "13",
+  "version_name": "1.5.3"
+}

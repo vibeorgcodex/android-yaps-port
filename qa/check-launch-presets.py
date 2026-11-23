@@ -1,112 +1,23 @@
 #!/usr/bin/env python3
 """Verify each release preset via its regular Android launcher and accessibility tree."""
 import argparse
-import hashlib
-import json
 import io
-import os
+import json
 from pathlib import Path
 import re
-import shutil
+import runpy
 import subprocess
 import sys
-import tempfile
-import time
 from zipfile import ZipFile
-from xml.etree import ElementTree
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 from android_smoke import Device, bounds
-from android_views import PACKAGE, parse_views
+from android_views import parse_views
+from preset_checks import (ACTIONS, FULL_TABS, PRESETS, SEGMENTS, button, digest, installed_digest, labels,
+                           package_tool, screenshot, state, tap, ui)
 
-
-PRESETS = {"standard": PACKAGE, "demo-plus": PACKAGE + ".demo.plus", "demo-likes": PACKAGE + ".demo.likes"}
-SEGMENTS = {"❌➕", "👎🏻👍"}
-ACTIONS = {"Наполнить ПП", "Очистить ПП", "Наполнить Моё", "Очистить Моё", "Выйти из деморежима"}
-FULL_TABS = {"Макет", "Контент", "Общее"}
-
-
-def digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
-def package_tool(adb, override):
-    if override:
-        return override
-    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
-    root = Path(sdk) if sdk else Path(shutil.which(adb) or adb).resolve().parent.parent
-    candidates = sorted(root.glob("build-tools/*/aapt2"))
-    if candidates:
-        return str(candidates[-1])
-    if shutil.which("aapt2"):
-        return "aapt2"
-    raise RuntimeError("Set --aapt2 or ANDROID_HOME to verify the package IDs before installation.")
-
-
-def state(device, user):
-    output = device.shell("dumpsys", "package", device.package)
-    line = re.search(rf"^\s*User {user}:.*\binstalled=true\b.*$", output, re.M)
-    return line[0].strip() if line else ""
-
-
-def installed_digest(device, user):
-    lines = device.shell("pm", "path", "--user", user, device.package).splitlines()
-    base = next((line[8:] for line in lines if line.startswith("package:") and line.endswith("/base.apk")), None)
-    if not base:
-        raise RuntimeError(f"Could not locate installed {device.package}.")
-    with tempfile.TemporaryDirectory() as directory:
-        apk = Path(directory) / "base.apk"
-        device.run("pull", base, apk, timeout=120)
-        return digest(apk)
-
-
-def ui(device, condition, description, timeout=90):
-    deadline = time.monotonic() + timeout
-    nodes = []
-    last_error = ""
-    while time.monotonic() < deadline:
-        try:
-            nodes = device.dump()
-            if condition(nodes):
-                return nodes
-        except (subprocess.SubprocessError, ElementTree.ParseError) as error:
-            last_error = str(error)
-            time.sleep(.4)
-    observed = sorted(labels(nodes)) or last_error or "empty accessibility tree"
-    raise AssertionError(f"{description}. Last observation: {observed}")
-
-
-def labels(nodes):
-    return {value for node in nodes for value in (node.get("text"), node.get("content-desc")) if value}
-
-
-def button(nodes, label):
-    return next((node for node in nodes if label in (node.get("content-desc"), node.get("text"))
-                 and node.get("clickable") == "true"), None)
-
-
-def tap(device, label):
-    nodes = ui(device, lambda tree: button(tree, label) is not None, f"Missing button {label}")
-    device.tap_node(button(nodes, label))
-
-
-def screenshot(device, folder, name):
-    target = folder / (name + ".png")
-    error = None
-    for _ in range(2):
-        try:
-            png = subprocess.check_output(device.prefix + ["exec-out", "screencap", "-p"], timeout=100)
-            with Image.open(io.BytesIO(png)) as image:
-                if image.format != "PNG":
-                    raise ValueError("expected PNG")
-                image.verify()
-            target.write_bytes(png)
-            return
-        except (OSError, ValueError, subprocess.SubprocessError) as failure:
-            error = failure
-    raise AssertionError(f"Could not save complete screenshot {target}: {error}")
+compositor_crop = runpy.run_path(str(Path(__file__).with_name("compare-ios-android.py")))["compositor_crop"]
 
 
 def caption_scores(sample, apk):
@@ -138,7 +49,7 @@ def caption_scores(sample, apk):
     return scores
 
 
-def feedback_hint(device, preset, home, folder, nodes, apk):
+def feedback_hint(device, preset, home, folder, nodes, apk, viewport):
     caption = "Рекомендовать" if preset == "demo-likes" else "Сохранить"
     description = caption if preset == "demo-likes" else "Сохранить в «Моё»"
     if button(nodes, description) is None:
@@ -170,7 +81,8 @@ def feedback_hint(device, preset, home, folder, nodes, apk):
             left <= x1 < x2 <= right and top <= y1 < y2 <= bottom):
         raise AssertionError(f"Feedback capsule or its caption is clipped: {bounds(chip)}, text {text_box}")
     with Image.open(folder / "home.png") as image:
-        sample = image.crop(text_box).convert("L")
+        screenshot_box = compositor_crop(image, viewport, text_box)
+        sample = image.crop(screenshot_box).convert("L")
         histogram = sample.histogram()
         median = ImageStat.Stat(sample).median[0]
         bright = sum(histogram[min(250, int(median) + 40):]) / (sample.width * sample.height)
@@ -181,11 +93,14 @@ def feedback_hint(device, preset, home, folder, nodes, apk):
     if scores[caption] < .60 or scores[caption] < scores[alternative] + .05:
         raise AssertionError(f"Visible strokes do not match {caption!r} in the bundled font: {scores}")
     return {"caption": caption, "glyph_match": scores, "accessible_action": description, "capsule_width_dp": round(width, 1),
-            "capsule_height_dp": round(height, 1), "text_bounds_px": list(text_box),
+            "capsule_height_dp": round(height, 1), "text_bounds_px": list(screenshot_box),
+            "logical_text_bounds_px": list(text_box),
             "caption_ink_fraction": round(bright, 3)}
 
 
 def session(device, preset, folder, user, result, version_code, apk):
+    viewport = device.framebuffer()[:2]
+    result["logical_viewport_px"] = list(viewport)
     intent = ("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER")
     resolved = device.shell("cmd", "package", "resolve-activity", "--brief", "--user", user, *intent, device.package)
     component = resolved.splitlines()[-1] if resolved else ""
@@ -215,7 +130,7 @@ def session(device, preset, folder, user, result, version_code, apk):
     result["home_recent_carousel"] = bool(recent)
     screenshot(device, folder, "home")
     if version_code >= 12:
-        result["initial_feedback"] = feedback_hint(device, preset, home, folder, home_nodes, apk)
+        result["initial_feedback"] = feedback_hint(device, preset, home, folder, home_nodes, apk, viewport)
     device.tap_node(button(home_nodes, "Профиль"))
     profile = "Пользователь" if demo else "Джет Ли Виноградов"
     ui(device, lambda tree: profile in labels(tree) and "Настройки" in labels(tree), "Profile name and settings")
@@ -256,8 +171,8 @@ def session(device, preset, folder, user, result, version_code, apk):
             for name in sorted(SEGMENTS):
                 left, top, right, bottom = bounds(button(nodes, name))
                 width, height = right - left, bottom - top
-                pixels = image.crop((left + width // 7, top + height // 3,
-                                     left + width // 4, top + height * 2 // 3)).convert("L")
+                swatch = (left + width // 7, top + height // 3, left + width // 4, top + height * 2 // 3)
+                pixels = image.crop(compositor_crop(image, viewport, swatch)).convert("L")
                 light[name] = ImageStat.Stat(pixels).median[0]
         result["segment_luminance"] = light
         other = next(iter(SEGMENTS - {expected}))
