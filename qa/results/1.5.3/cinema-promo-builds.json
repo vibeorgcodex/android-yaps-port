@@ -1,0 +1,125 @@
+{
+  "recorded_apk_sha256": "31f412023ebe45bb8a9e0cc1967de103262f1e631d093c7b53c98d85e1cd0f13",
+  "candidate_apk_sha256": "2d5ac50ee8975cda9e7e948d8a1145c66b99092854e9523fc6947ef3f6623fb0",
+  "frame_report_sha256": "7087a7148f8b770523ad823d2ae5b9576330feb046212657dfc8eb023e7a07f3",
+  "art_sources": {
+    "mockVideoStill": [
+      "images/mockVideoStill.jpg",
+      "480",
+      "bdca203933b6482e040838b2199d92858f41f2350a779e2e4ffb933eb799b244"
+    ],
+    "mockLogoYura": [
+      "images/mockLogoYura.png",
+      "480",
+      "266f42750535700422b0177d21f48ae5c8454e63830b140167c65c8e1814b737"
+    ],
+    "promoScene5283168": [
+      "promo/5283168-hero.webp",
+      "160",
+      "87918b0def2551342b09b611dbbf50e518efbbe62cfc74bf6fc8cd615024ee7b"
+    ],
+    "promoLogo5283168": [
+      "promo/5283168-logo.png",
+      "160",
+      "316c451fbf4fda274ee966977965fa1387dd1a75c2f89342d18a6961ba31015d"
+    ],
+    "promoScene4540126": [
+      "promo/4540126-hero.webp",
+      "160",
+      "c67c676885fc212742e7949145a52d0a5d1cc4d10f960f2de5bf66e755ea55ab"
+    ],
+    "promoLogo4540126": [
+      "promo/4540126-logo.png",
+      "160",
+      "57857f893ca42facb8425ce2aab6453bf451a55a0f4d2b9c6d72b537016d49e1"
+    ],
+    "promoScene589290": [
+      "promo/589290-hero.webp",
+      "160",
+      "fdb6b80695f084f38688bfe310ea3edfeb8d94076da78ceef5ad5eca1e730523"
+    ],
+    "promoLogo589290": [
+      "promo/589290-logo.png",
+      "160",
+      "4bd8f00c8a8b6a360d175bf530310d13af9e755be255e1acb4d862bf9b7abde0"
+    ],
+    "promoScene2360": [
+      "promo/2360-hero.webp",
+      "160",
+      "38139fba3ef34729710a16c6a853ff8efbfb0f3f649f5af982ecd983a73f0c67"
+    ],
+    "promoLogo2360": [
+      "promo/2360-logo.png",
+      "160",
+      "5900fd87d6cffe7efea89b73e1b2aabae33c8857763e4e9b8534a281b0a3d603"
+    ],
+    "promoScene540": [
+      "promo/540-hero.webp",
+      "160",
+      "0f2397f4d1269e02649c595163bde7ac13c88ad0eee6ca37b37b1a12e600afcd"
+    ],
+    "promoLogo540": [
+      "promo/540-logo.png",
+      "160",
+      "201e0a607edf997223219116cbc7172ba9379b343ba4ac122f05bfdfdf8bcf9a"
+    ],
+    "promoScene280172": [
+      "promo/280172-hero.webp",
+      "160",
+      "87305ae70260cf9bc2ecdfa88cfa3ec1e32cdd37fb415f52e63e1af89905a2af"
+    ],
+    "promoLogo280172": [
+      "promo/280172-logo.png",
+      "160",
+      "75404877e0c81cc7cdca77a06764a11355f646c6962cc50b21323001f714a7e5"
+    ],
+    "promoScene476": [
+      "promo/476-hero.webp",
+      "160",
+      "315291aa2c9552dc863e4ca6f39234b74664403dbd5705836f2bd81d67ac740f"
+    ],
+    "promoLogo476": [
+      "promo/476-logo.png",
+      "160",
+      "bac9edd21c95d93870de39a10e87eaafc52d0429d1d01b5f0e3e7a44af9854c5"
+    ],
+    "assets/cinema-promo.tsv": "bd6a6c480b4fca453361fb6713f8ff702c12015eff339f0766a1494763785caf",
+    "assets/cinema-shelves.json": "ea2c860bf71b10015a7720674f25423aa471687e6dacddb40048f2d0fee1cc98",
+    "assets/discovery.json": "bc04209a3204ded8d7a973aa35461d221685bcedc42a97dd8fc5b60bf5261ddd",
+    "assets/ios_visual/fonts/ys_text_bold.ttf": "d742127112ac754c5d741f8cd140ec736a9f4fb82ff4f44fe89ad0c2f885346d",
+    "assets/ios_visual/fonts/ys_text_medium.ttf": "4fc35d503d83373b0c3c7cb8e2b00719fbe0e12c73e3258b184446a9911d3bed",
+    "iconPlay": [
+      "images/iconPlay.png",
+      "480",
+      "b9ef293c6b94a323b7c2b4d7c8e257dd9f8f2c9a17a95d4271754ff0f80fa0b8"
+    ],
+    "iconBookmark": [
+      "images/iconBookmark.png",
+      "480",
+      "18f5f1c38d604c0088698fc5ef3e2c3b9613f0442ec479cb24edcc8e98cfbdb9"
+    ],
+    "iconBookmarkFilled": [
+      "images/iconBookmarkFilled.png",
+      "480",
+      "6e7257b2cd3e309650c91f0ed5977952708d6730933d28bd6c6fcd606a120dd1"
+    ],
+    "catalog promo entries": "4e72894bdc79933ad9fc9f44bf1951667d60f491c18f44f0df69141b7f10dc77"
+  },
+  "compiled_class_count": 125,
+  "compiled_families": [
+    "ArtworkColor",
+    "BackdropSource",
+    "Catalog",
+    "CinemaFeed",
+    "CinemaPromoArtwork",
+    "CinemaRequests",
+    "IosAssets",
+    "ServiceSwipeStrip",
+    "ServiceView"
+  ],
+  "canonical_smali_set_sha256": "9f7b2cfb542685cf0dd20acfbdb9ebdfa55e00e599884e0583a225c4ba8ca82e",
+  "class_representation": "baksmali of DEX including registers, symbolic operands and debug line numbers",
+  "changed_asset_keys": [],
+  "changed_classes": [],
+  "matches_captured_renderer": true
+}

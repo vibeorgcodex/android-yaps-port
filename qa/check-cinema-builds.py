@@ -4,10 +4,11 @@ import argparse
 import csv
 import hashlib
 import json
-import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
+
+from android_dex import disassemble
 
 
 def digest(data):
@@ -41,10 +42,7 @@ def apk_inputs(path):
 
 
 def dex(path, dest, classpath):
-    name = 'com.android.tools.smali.baksmali.Main'
-    subprocess.run(['java', '-Xmx320m', '-cp', str(classpath), name, 'disassemble',
-                    '-j', '1', '-o', str(dest), str(path)], check=True)
-    folder = dest / 'org/vibeorg/yaps'
+    folder = disassemble(path, dest, classpath)
     families = ('ServiceView', 'ServiceSwipeStrip', 'MaskFrame', 'CinemaFeed', 'CinemaPromoArtwork',
                 'CinemaRequests', 'Catalog', 'IosAssets', 'ArtworkColor', 'BackdropSource')
     return {p.name: digest(p.read_bytes()) for p in sorted(folder.glob('*.smali'))

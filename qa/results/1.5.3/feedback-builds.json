@@ -1,0 +1,133 @@
+{
+  "candidate_apk_sha256": "2d5ac50ee8975cda9e7e948d8a1145c66b99092854e9523fc6947ef3f6623fb0",
+  "changed_inputs": [],
+  "dex_comparison": "Full class smali for Home and named dependencies; external method bodies exclude debug line/local records.",
+  "four_case_matrix_sha256": "feb5a8e5eab410f8b5d00f9c554289f5238d4acfb055ec1ea181df85cc063fa7",
+  "input_hashes": {
+    "dex/BackdropSource$$ExternalSyntheticLambda0.smali": "889272bd7920e674571080f5afa76d0525adb7130763643abcccaced82b01b46",
+    "dex/BackdropSource$$ExternalSyntheticLambda1.smali": "f9cd6513b1b45b3cc691b1ffb133982e529806251b43df2beadc658d9170e473",
+    "dex/BackdropSource$1.smali": "08b2e79c98c85ecec1221d4328424dfd1be1ab56216f6642b6080aa7003ef3c5",
+    "dex/BackdropSource.smali": "e5dcf7447814b9226b9ff2b5a5fd557a7a52e8e001e724b446fd4c0d405d6e95",
+    "dex/DeveloperMenuView.plusReactions": "84f88d7f065701e5ea914fde1c99c7b6e3f913ca6840013b073dcebc932654f9",
+    "dex/DeveloperMenuView.settings": "632a1f4d78958535d83d00ffc8bf51e0049a08a4a10561aea27984e30e6341c3",
+    "dex/HomeMusicCaption$$ExternalSyntheticLambda0.smali": "c0af1a4d6d0c95d52c3a5a520754221a0e5843f4356cc0f2fa996fd169405e9b",
+    "dex/HomeMusicCaption$$ExternalSyntheticLambda1.smali": "6a3f579fd6b46b8f9439c39ea6cb6d8580f737a6a91bff7458506fd96e92444d",
+    "dex/HomeMusicCaption.smali": "12f20d1599ce3bd81ee6d97fbc2fe7310dfe46ccae351ff350444462f7a4435b",
+    "dex/HomePolicy.smali": "bb087ee045d54dd05345999971af71e4420a3fe46f48fa209177b44d4dcc28d8",
+    "dex/HomeReactionButton$$ExternalSyntheticLambda0.smali": "56cd0b120fb94007485542c15d4bb27d2c756bda15f61d32b838cd07b5c0b0dd",
+    "dex/HomeReactionButton$1.smali": "5f4da02327a6b4dfe1994cfba1b365eceede21cad782781d0f0f1d09de15f7a2",
+    "dex/HomeReactionButton$2.smali": "737284841a38071c2351bcae519b25942fbc70a2aee082bc70154c980ee65f7c",
+    "dex/HomeReactionButton.smali": "dfae7ee91688ee353895b592f2d8e822c1e89defb2fa33c3e0a7b0b23f40ffea",
+    "dex/HomeView$$ExternalSyntheticLambda0.smali": "853dfd4d0f6f77725e136baf661ea2b0fb46ebbabb5893d7d8fb716ede009ad4",
+    "dex/HomeView$$ExternalSyntheticLambda1.smali": "453ef3f14c6324382421afa7c3d50edbee216b691fd607df90afb2af5d1ee8b8",
+    "dex/HomeView$$ExternalSyntheticLambda2.smali": "be3f039b50574e45a49915dd323fac05d36f0cdc1dea1261f59832740ab02917",
+    "dex/HomeView$$ExternalSyntheticLambda3.smali": "378f2d2f63f336f52c82abb7fd530fda92f9509115f1a46f1df81ebaf9640c7a",
+    "dex/HomeView$$ExternalSyntheticLambda4.smali": "352118996c8ee96b483fecc97cccbc02198c5b40f894e385cdd690f5a138ec30",
+    "dex/HomeView$$ExternalSyntheticLambda5.smali": "e4ad8912dd1bb689532d1beba56e6918ed24ef8acfd0621cc301641782f1a88b",
+    "dex/HomeView$$ExternalSyntheticLambda6.smali": "453a73efdbc4f3c65f7f44b3ed3b5f8cb7c8e91a4447381de8b70bfa7dbf0b7a",
+    "dex/HomeView$$ExternalSyntheticLambda7.smali": "f7339d823b73be51c722f3a9edfcec6194aad8adc6cccbf0846b7771d6607cd8",
+    "dex/HomeView$$ExternalSyntheticLambda8.smali": "f0b210a21a6f954311f5bd62cd73dd568b04b261e019b5918bc3dc1719d985df",
+    "dex/HomeView$1.smali": "9327f6f4dbc5158bc48a44a0774eb69e82f0ec82afe0484309998a91cb598296",
+    "dex/HomeView$2.smali": "3c0fbf609b39cbfd9ca6d712845a25be2e9f308021464ba0f020a8ee5cc0279e",
+    "dex/HomeView$3.smali": "21adb008e879823a955e824d335149826f153d621bc86f72e7ea564b3f7e9783",
+    "dex/HomeView$ArtworkSlot.smali": "2e0417d05b05564b18ba8be9bacb4668741dac3b38829e3e1e2ae6c46f0e189c",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda0.smali": "3ca7fbaca230b86a1bc02fae8f76ae8a8e1a5f44de07c97d902d30b71ed5181e",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda1.smali": "8215f2ef8e04b627fbe134cf26859cfffff9c5c56770045c7c95b57b9e865033",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda2.smali": "42720f5711f95a7ede92e7b65dfb63096a1986a3d7e91c0b68110f03e636f90f",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda3.smali": "c556087677896bd0e11268a0f96c11fe87612c76a217f714ff773d176d555859",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda4.smali": "0cb5951431213e187509d70669617c06c53dff6f7c00b0a2729c983b835edb65",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda5.smali": "75749c05bf6f598e50409489e3718a250966711d5285167925497c6b522de3dd",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda6.smali": "16eb39baf540010f09bee71ecb4074e9c870ea7072d28e0f5fb8666be333d702",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda7.smali": "ecf43bc85d21953a00515057025ef5fc6deda88a78e6a05806f50a347af7c303",
+    "dex/HomeView$MixPager$$ExternalSyntheticLambda8.smali": "99af819ebfa5b051242410657ee6cac4113f446ebfed46bb12960633c6e148bd",
+    "dex/HomeView$MixPager$1.smali": "2e060e76b1ceb37eed35a9fb2a27758d0b1b4a031de5bbabfb79fc906d97fed3",
+    "dex/HomeView$MixPager$2.smali": "b4c7370016ad737f688d35679e480f9913ed47049a1e0d79a87c0e9272f59c29",
+    "dex/HomeView$MixPager$PromoSlot.smali": "64b11ed395ac70aed7c5535b7096cdb0da532c5b0ff09534b974d882f5517b81",
+    "dex/HomeView$MixPager.smali": "9424780d79c0ff35876c76200b7c8489d8a7252cf85cff435b5b35e0fe19a1ed",
+    "dex/HomeView$MixSection$$ExternalSyntheticLambda0.smali": "895b43a69e61cdfa98f99e2726aa7f507963867d438a853779b7035550ac8b2a",
+    "dex/HomeView$MixSection$$ExternalSyntheticLambda1.smali": "ed72ea023e117e1987c160967b3069dec070b7c76a6f2313d9db223d70944eec",
+    "dex/HomeView$MixSection.smali": "f3b00565e48a2c69b839ec6764a9c34127b39680058c4a941f6d2f1b69eeec61",
+    "dex/HomeView$RecentCard.smali": "11112f582c860b7322c1f1a56ce15cac0ab182db6fb533a6444f412b2e36cb6e",
+    "dex/HomeView$RecentStrip$$ExternalSyntheticLambda0.smali": "71ed9325e10f1b2f531267572e8e279a65f6139c8159f2baf6a09298f11130b0",
+    "dex/HomeView$RecentStrip$$ExternalSyntheticLambda1.smali": "e2d531c1fc844e173e910a40c6ea7dc0b7e993382f6c14aba632378bdca52179",
+    "dex/HomeView$RecentStrip$$ExternalSyntheticLambda2.smali": "0366f6e00e391fb162b3289d968c13ffd4a586c29e5df3ad62da2bac0c094897",
+    "dex/HomeView$RecentStrip$$ExternalSyntheticLambda3.smali": "009d8aa1c49494ae8e475b2b729e1ae688a36f5168a9b2d940f94bad749d3cd1",
+    "dex/HomeView$RecentStrip$$ExternalSyntheticLambda4.smali": "51574bd921b0a5505a40679572b9fc7416c33ded55a28fa59b7a418b48e0efb0",
+    "dex/HomeView$RecentStrip$$ExternalSyntheticLambda5.smali": "605005d6d6cde6fc21cade701905f1f6ffafe538ca1c34167bdc344e3b1940ea",
+    "dex/HomeView$RecentStrip$1.smali": "77a3cf0f7c8ded942c6059977e4421c9a3c4867b2120a06b11cd597ec5e87338",
+    "dex/HomeView$RecentStrip.smali": "e510e9374303f94fa35740e38c69159fbca6e3db20997db2c958d365e6456d25",
+    "dex/HomeView.smali": "add1fe14fa2b8d6476d7e243458f7a633adb6fb6fd323aec81d712624a5146da",
+    "dex/IosAssets$1.smali": "91fe49ae6f5a6ac178ef1af2f697500ab7d7912c9876126e8df8a0d8e5163d78",
+    "dex/IosAssets$Entry.smali": "a11cac75abb325dc02eb0b48bc27cfa4c8e3998cf06bedf7cd287b014e97dc2e",
+    "dex/IosAssets.smali": "ea8cf796b8123e8e994fb514194de186c58dc30d67fbed58a1729fbf1914cef6",
+    "dex/MainActivity.isDemoMode": "30003e98fc4e7535cec65d83eba378b1a35c03fbaf4f07de422bd0ef0144419f",
+    "dex/MainActivity.isSaved": "07ebf0bb5b4ec87f568260a9cd554d95317142057bc0c608e5fe75973da17a5e",
+    "dex/MainActivity.sessionPreferences": "d103c81e6653c4c6b534e711cbba7d6df923be82f1a0356cbdac50235f630bbe",
+    "dex/MainActivity.toggleSaved": "703e5fb05093f7aaf3b8eeae60c9a75fe82a671437d885826a512191038ad012",
+    "dex/PromoFeedbackCopy.smali": "c8c795d2136252c2b9e1edc65432b5b9719610ca493c08fc28af3e60c5be3618",
+    "dex/PromoReceipt$$ExternalSyntheticLambda0.smali": "f715bb4a49e89c269f3874b0e6feb6434d0c2c9cb49f7f9f4db4be401604e9b8",
+    "dex/PromoReceipt$$ExternalSyntheticLambda1.smali": "e225f74bbd56aec33939fa6cc0ec9ce46550121e4f2561d9c9aca6ec26ed403f",
+    "dex/PromoReceipt$$ExternalSyntheticLambda2.smali": "0c70d49e46c1b9191c240b792c455d351977faf3206e3b1ff6d03e1814cd00b1",
+    "dex/PromoReceipt$$ExternalSyntheticLambda3.smali": "0580cea1f91ca7caf7a1fc894e0031591b0a98c13a1f5b08e2097e8ad2545663",
+    "dex/PromoReceipt.smali": "f7441e1b514f3c782e310b18ab417100f53974b54d1391160173ce0b2cb8520c",
+    "font/ys_text_bold.ttf": "d742127112ac754c5d741f8cd140ec736a9f4fb82ff4f44fe89ad0c2f885346d",
+    "icon/iconAdd": [
+      "images/iconAdd.png",
+      "480",
+      "77d007e56aac55db7260c009f3536b93049f3aabbc80a012444853c22f4cc570"
+    ],
+    "icon/iconCross": [
+      "images/iconCross.png",
+      "480",
+      "76dbc7925c7605a72d164e56cd9951091e14639a4c40ca3b28281af44eaa09ae"
+    ],
+    "icon/promoDislike": [
+      "images/promoDislike.png",
+      "480",
+      "2fd433fe2a768234f8a2abca2bfa4fb81a7ffb4bc2251cd3e059913313f89447"
+    ],
+    "icon/promoLike": [
+      "images/promoLike.png",
+      "480",
+      "de7022e85f0d5bbc3f814634cd512cdc2ad3fc9a396fc36ecb1d6cc1f15d9cf9"
+    ],
+    "icon/promoLikeFilled": [
+      "images/promoLikeFilled.png",
+      "480",
+      "fb4e76567bf3b4f9d183d20ae30b75b4b4b86d69ba991df1d8b72b95b1add61b"
+    ],
+    "icon/promoSaveBook": [
+      "images/promoSaveBook.png",
+      "480",
+      "63569cb5f32baefa80d713efae1710226ced4a04c15b34b07b28d24f3e255aaf"
+    ],
+    "icon/promoSaveMovie": [
+      "images/promoSaveMovie.png",
+      "480",
+      "7870bd9752dd5e649ebf23c021fb01f617536666193675b5f868e0975f174279"
+    ],
+    "icon/promoSaveMovieFilled": [
+      "images/promoSaveMovieFilled.png",
+      "480",
+      "446f36b0a1c2dbb3d68ab53dc872c2c710593d2ddfa66ad376c0215b5bd9116c"
+    ],
+    "icon/promoSaveMusic": [
+      "images/promoSaveMusic.png",
+      "480",
+      "43a13e384b92bc85c040f7be6148df87fbb0d4464b25aa0f6e6d0f1867add007"
+    ],
+    "icon/promoSaveMusicFilled": [
+      "images/promoSaveMusicFilled.png",
+      "480",
+      "cd24475a865e8b4d54c5aed0cb05a3a3d1ffac84b5f9836aeba90e52823e44d1"
+    ]
+  },
+  "matches_recorded_feedback_renderer": true,
+  "recorded_apk_sha256": "52a14881cb29654b3f3d87971b186c36e7c29fef78659979d5c8abfb502bbcb6",
+  "recorded_cases": [
+    "compact-feedback-like",
+    "compact-feedback-save",
+    "reference-feedback-like",
+    "reference-feedback-save"
+  ]
+}
