@@ -1,0 +1,95 @@
+{
+  "suites": [
+    "personal-storefront",
+    "public-book-navigation",
+    "artwork-codecs"
+  ],
+  "profiles": [
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "compact-personal-storefront",
+      "transcript": "compact-personal-storefront.txt",
+      "screenshots": [
+        "compact-personal-storefront-home.png",
+        "compact-personal-storefront-lower-shelves.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 2752,
+        "elapsed_ms": 4595,
+        "cpu_percent_of_one_core": 59.9,
+        "pss_start_kib": 26710,
+        "pss_end_kib": 26986
+      },
+      "pass": true,
+      "elapsed_s": 25.6
+    },
+    {
+      "name": "compact-public-book-navigation",
+      "transcript": "compact-public-book-navigation.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 6953,
+        "elapsed_ms": 12722,
+        "cpu_percent_of_one_core": 54.7,
+        "pss_start_kib": 25977,
+        "pss_end_kib": 31501
+      },
+      "pass": true,
+      "elapsed_s": 33.04
+    },
+    {
+      "name": "compact-artwork-codecs",
+      "transcript": "compact-artwork-codecs.txt",
+      "screenshots": [
+        "compact-artwork-codecs-codec-film.png",
+        "compact-artwork-codecs-codec-book.png",
+        "compact-artwork-codecs-codec-artist.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13596,
+        "elapsed_ms": 18532,
+        "cpu_percent_of_one_core": 73.4,
+        "pss_start_kib": 25628,
+        "pss_end_kib": 35175
+      },
+      "pass": true,
+      "elapsed_s": 39.2
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps.personal.u888911f11be9c480",
+      "installed_sha256": "18d69717d4d81cd232c3055a7779b93b1c35e76aa173a56a1278e5b632db9641",
+      "compared_with": "build/qa156/shipping-fixture/rebuilt/0715fcf8c758f25244072e70354105c20b0a9ff60f5ddf23086fd058b515529e/ProtoPlus-Personal-1.5.6.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.personal.u888911f11be9c480.test",
+      "installed_sha256": "567c7245dce764d04e9bc8bce65f2fdaa72d8add64439a859c70b79589ebe6f2",
+      "compared_with": "app/build/personal-variants/888911f11be9c480/0715fcf8c758f25244072e70354105c20b0a9ff60f5ddf23086fd058b515529e/outputs/apk/androidTest/personal/debug/app-personal-debug-androidTest.apk"
+    }
+  ]
+}

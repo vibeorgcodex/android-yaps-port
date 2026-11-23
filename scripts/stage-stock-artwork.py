@@ -57,6 +57,9 @@ def stage(output):
                 name = source.relative_to(MAIN).as_posix()
                 row = known.get(name)
                 if not row:
+                    nine_patch = group == "res" and source.name.lower().endswith(".9.png")
+                    if not nine_patch and source.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".avif"}:
+                        raise ValueError("Run scripts/generate-stock-artwork.py for new image: " + name)
                     target = fresh / name
                     if target.exists(): raise ValueError("Stock path collision: "+name)
                     target.parent.mkdir(parents=True,exist_ok=True)

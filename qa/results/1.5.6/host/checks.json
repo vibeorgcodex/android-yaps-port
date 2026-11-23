@@ -1,0 +1,39 @@
+{
+  "python_discovered": {
+    "tests": 139,
+    "seconds": 33.13,
+    "passed": true
+  },
+  "public_book_import": {
+    "tests": 2,
+    "seconds": 0.198,
+    "passed": true
+  },
+  "bookmate_import": {
+    "tests": 8,
+    "seconds": 0.002,
+    "passed": true
+  },
+  "kinopoisk_import": {
+    "tests": 8,
+    "seconds": 0.706,
+    "passed": true
+  },
+  "music_import": {
+    "tests": 6,
+    "seconds": 0.03,
+    "passed": true
+  },
+  "ebook_import": {
+    "tests": 4,
+    "seconds": 0.105,
+    "passed": true
+  },
+  "home_geometry": "PASS: 68259 assertions; max geometry error 5.68e-14 dp; max anchor error 4.55e-13 dp; 100-cycle drift 0.00 dp",
+  "ios_assets": "Verified 6 title posters, 6 full release covers and 6 collection artwork crops.",
+  "source_clone": {
+    "ProtoPlus-Android-1.5.6-Demo-Likes.apk": "64c1f372f6f34663c0b56d179f059cada113fd9f7aec8a045a597d76269f1bd5",
+    "ProtoPlus-Android-1.5.6-Demo-Plus.apk": "50e95b71b4484513b4609207e0e351d1f0619bd534c2299954697d5a00cb5d4c",
+    "ProtoPlus-Android-1.5.6.apk": "de94c3698ec7f194db9c0b25a7d1a982ebd6b9325dda10066015daa81d7205e2"
+  }
+}

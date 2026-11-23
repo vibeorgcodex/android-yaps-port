@@ -1,0 +1,70 @@
+{
+  "android_api": 26,
+  "hardware_virtualization": false,
+  "shared_cpu": true,
+  "network_connected_during_test": false,
+  "mix_positions_in_source": 8,
+  "monthly_ranks_in_source": 4,
+  "personal_posters_in_export": 0,
+  "scroll_sample_runs_per_viewport": 1,
+  "viewports": [
+    {
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "cold_start_ms": 8145,
+      "home_pss_kib": 23119,
+      "seeded_recents": 0,
+      "mix_positions_verified": 8,
+      "monthly_ranks_verified": 4,
+      "cinema_first_source_section": true,
+      "cinema_pss_before_kib": 25755,
+      "cinema_scroll_content_changed": true,
+      "cinema_scroll_gestures": 9,
+      "cinema_pss_after_kib": 26503,
+      "process_alive": true,
+      "scroll_framestats": {
+        "rendered_total": 140,
+        "janky_platform_count": 140,
+        "sample_n": 120,
+        "median_ms": 221.18,
+        "p95_ms": 601.12,
+        "max_ms": 992.46,
+        "frames_over_100_ms": 101
+      }
+    },
+    {
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "cold_start_ms": 7422,
+      "home_pss_kib": 23069,
+      "seeded_recents": 0,
+      "mix_positions_verified": 8,
+      "monthly_ranks_verified": 4,
+      "cinema_first_source_section": true,
+      "cinema_pss_before_kib": 24363,
+      "cinema_scroll_content_changed": true,
+      "cinema_scroll_gestures": 9,
+      "cinema_pss_after_kib": 24568,
+      "process_alive": true,
+      "retry_cold_start_ms": 9658,
+      "retry_home_pss_kib": 23053,
+      "resume_start_position_zero_based": 6,
+      "scroll_framestats": {
+        "rendered_total": 157,
+        "janky_platform_count": 157,
+        "sample_n": 119,
+        "median_ms": 410.89,
+        "p95_ms": 1015.36,
+        "max_ms": 1424.97,
+        "frames_over_100_ms": 113
+      }
+    }
+  ],
+  "final_apk_checked_after_artwork_rebuild": true,
+  "final_cold_start_ms_402dp": 7381,
+  "final_seeded_recents_402dp": 0
+}

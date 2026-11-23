@@ -1,0 +1,16 @@
+INSTRUMENTATION_RESULT: stream=
+PASS artwork-codecs 2 checks; viewport_dp=402x874
+workload_cpu_ms=40112 elapsed_ms=41561 initial_pss_kib=50030 final_pss_kib=64825
+Home is attached and accepts input
+
+promoHQMovie4540126 image/jpeg 2000x3000 alpha=255..255
+filmArt328 image/webp 900x1336 alpha=255..255
+shelfBookNinth image/webp 712x1142 alpha=255..255
+promoHQMonetochkaArtist image/webp 1000x1000 alpha=255..255
+artistWave8287582 image/webp 936x936 alpha=0..255
+promoArtistWaveColor7 image/webp 840x840 alpha=14..230
+promoLogo5283168 image/webp 328x47 alpha=0..255
+QA_SCREEN_codec-film=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-codec-film.png
+QA_SCREEN_codec-book=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-codec-book.png
+
+INSTRUMENTATION_CODE: -1

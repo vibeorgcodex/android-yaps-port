@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS public-book-navigation 2 checks; viewport_dp=402x874
+workload_cpu_ms=5498 elapsed_ms=9172 initial_pss_kib=28397 final_pss_kib=33030
+Home is attached and accepts input
+Raw mixed order, duplicates, showcase navigation, promotion drill-down, genuine edition metadata and offline text/audio verified
+
+INSTRUMENTATION_CODE: -1

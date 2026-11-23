@@ -1,0 +1,52 @@
+{
+  "suites": [
+    "artwork-codecs"
+  ],
+  "profiles": [
+    "current"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "current-artwork-codecs",
+      "transcript": "current-artwork-codecs.txt",
+      "screenshots": [
+        "current-artwork-codecs-codec-film.png",
+        "current-artwork-codecs-codec-book.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 40112,
+        "elapsed_ms": 41561,
+        "cpu_percent_of_one_core": 96.5,
+        "pss_start_kib": 50030,
+        "pss_end_kib": 64825
+      },
+      "pass": true,
+      "elapsed_s": 79.48
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "de94c3698ec7f194db9c0b25a7d1a982ebd6b9325dda10066015daa81d7205e2",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.6.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "d43eeb5f992c8ccd40ca600babc01af32c522de478af0b80af2dba78eb7069d0",
+      "compared_with": "app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk"
+    }
+  ]
+}

@@ -42,6 +42,10 @@ tasks.register('stageStockArtwork') {
                     Path input = source.toPath()
                     String logical = sourceRoot.relativize(input).toString().replace(File.separatorChar, '/' as char)
                     def row = entries.remove(logical)
+                    boolean ninePatch = logical.startsWith('res/') && logical.toLowerCase(Locale.ROOT).endsWith('.9.png')
+                    if (!row && !ninePatch && logical ==~ /(?i).+\.(?:jpg|jpeg|png|webp|bmp|gif|avif)/) {
+                        throw new GradleException("New stock image ${logical}. Run python3 scripts/generate-stock-artwork.py")
+                    }
                     String physical = row ? row.packaged : logical
                     Path target = pending.resolve(physical).normalize()
                     if (!target.startsWith(pending.resolve(logical.split('/')[0])) || physical.contains('\\') || physical.tokenize('/').contains('..')) {

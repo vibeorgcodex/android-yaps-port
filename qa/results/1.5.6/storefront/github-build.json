@@ -1,0 +1,46 @@
+{
+  "sourceTag": "personal-android-v1.5.6",
+  "sourceCommit": "66dbbf981097190359497fbe3ca4d7f8ff155a6b",
+  "input": "synthetic local and editorial exports",
+  "identicalAssetAndDexEntries": 601,
+  "catalogSha256": "0715fcf8c758f25244072e70354105c20b0a9ff60f5ddf23086fd058b515529e",
+  "freshCloneApkSha256": "8fdddebaf7fab540129835d3b2ab293cd2310caf9c876a3155f570b48558804f",
+  "workingCheckoutApkSha256": "18d69717d4d81cd232c3055a7779b93b1c35e76aa173a56a1278e5b632db9641",
+  "imagePreparation": {
+    "unique_inputs": 7,
+    "optimized": 4,
+    "source_bytes": 7154,
+    "encoder_input_bytes": 7154,
+    "encoder_output_bytes": 4014
+  },
+  "home": {
+    "mix": 8,
+    "recently": 2,
+    "sections": [
+      {
+        "id": "favorites",
+        "items": 1
+      },
+      {
+        "id": "musicForYou",
+        "items": 2
+      },
+      {
+        "id": "booksForYou",
+        "items": 1
+      },
+      {
+        "id": "cinemaTop",
+        "items": 2
+      },
+      {
+        "id": "popularMusic",
+        "items": 2
+      },
+      {
+        "id": "booksTop",
+        "items": 1
+      }
+    ]
+  }
+}

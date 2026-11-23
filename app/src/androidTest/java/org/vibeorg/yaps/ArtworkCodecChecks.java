@@ -4,6 +4,8 @@ import android.app.Instrumentation;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.os.SystemClock;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -98,10 +100,9 @@ final class ArtworkCodecChecks {
         }
         check(!expected.isEmpty(),"Reference artwork for "+medium);
         runner.runOnMainSync(()->host.open(item));
-        PersonalCatalogChecks.waitUntil(()->PersonalCatalogChecks.ui(runner,()->visibleArtwork(host.findViewById(android.R.id.content),expected)),
+        PersonalCatalogChecks.waitUntil(()->PersonalCatalogChecks.ui(runner,()->visibleArtwork(host.findViewById(R.id.detail_cover),expected)),
                 "Decoded "+medium+" art on an actual app detail");
-        Bitmap screen=runner.getUiAutomation().takeScreenshot();
-        check(screen!=null,"Screenshot "+medium);
+        Bitmap screen=renderedScreen(runner,host,expected,medium);
         File path=new File(host.getExternalFilesDir(null),"qa-codec-"+medium+".png");
         try(FileOutputStream stream=new FileOutputStream(path)) { check(screen.compress(Bitmap.CompressFormat.PNG,100,stream),"Screenshot encoding"); }
         finally { screen.recycle(); }
@@ -115,7 +116,11 @@ final class ArtworkCodecChecks {
         return rgb;
     }
 
-    private static boolean visibleArtwork(View v,List<int[]> samples) {
+    private static boolean visibleArtwork(View root,List<int[]> samples) {
+        return matchingArtwork(root,samples)!=null;
+    }
+
+    private static ImageView matchingArtwork(View v,List<int[]> samples) {
         if(v instanceof ImageView && v.getWidth()>=48 && v.getHeight()>=48 && v.getGlobalVisibleRect(new Rect())) {
             Drawable drawable=((ImageView)v).getDrawable();
             if(drawable instanceof BitmapDrawable){
@@ -126,16 +131,72 @@ final class ArtworkCodecChecks {
                         long total=0;
                         for(int i=0;i<actual.length;i++) total+=Math.abs(Color.red(actual[i])-Color.red(expected[i]))+
                                 Math.abs(Color.green(actual[i])-Color.green(expected[i]))+Math.abs(Color.blue(actual[i])-Color.blue(expected[i]));
-                        if(total<actual.length*3*14) return true;
+                        if(total<actual.length*3*14) return (ImageView) v;
                     }
                 }
             }
         }
         if(v instanceof ViewGroup) {
             ViewGroup group=(ViewGroup)v;
-            for(int i=0;i<group.getChildCount();i++)if(visibleArtwork(group.getChildAt(i),samples)) return true;
+            for(int i=0;i<group.getChildCount();i++) {
+                ImageView found=matchingArtwork(group.getChildAt(i),samples);
+                if(found!=null) return found;
+            }
         }
-        return false;
+        return null;
+    }
+
+    // ImageView.setImageDrawable can complete one or more frames before SurfaceFlinger presents it.
+    // Compare the pixels of the displayed surface with the drawable at matching image coordinates.
+    private static Bitmap renderedScreen(Instrumentation runner,MainActivity host,List<int[]> expected,String medium) {
+        long deadline=SystemClock.elapsedRealtime()+18000;
+        int best=0;
+        while(SystemClock.elapsedRealtime()<deadline) {
+            int[][] points=PersonalCatalogChecks.ui(runner,()->{
+                ImageView image=matchingArtwork(host.findViewById(R.id.detail_cover),expected);
+                if(image==null) return new int[0][];
+                image.invalidate();
+                return screenSamples(image);
+            });
+            SystemClock.sleep(250);
+            Bitmap screenshot=runner.getUiAutomation().takeScreenshot();
+            if(screenshot==null) continue;
+            int matched=0;
+            for(int[] p:points) {
+                if(p[0]<0 || p[1]<0 || p[0]>=screenshot.getWidth() || p[1]>=screenshot.getHeight()) continue;
+                int actual=screenshot.getPixel(p[0],p[1]);
+                int distance=Math.abs(Color.red(actual)-Color.red(p[2]))+
+                        Math.abs(Color.green(actual)-Color.green(p[2]))+Math.abs(Color.blue(actual)-Color.blue(p[2]));
+                if(distance<=105) matched++;
+            }
+            best=Math.max(best,matched);
+            if(points.length>=20 && matched*2>=points.length) return screenshot;
+            screenshot.recycle();
+        }
+        throw new AssertionError("The displayed "+medium+" artwork did not match its decoded cover; best matching points="+best);
+    }
+
+    private static int[][] screenSamples(ImageView image) {
+        BitmapDrawable drawable=(BitmapDrawable)image.getDrawable();
+        Bitmap bitmap=drawable.getBitmap();
+        Rect bounds=drawable.getBounds();
+        Matrix inverse=new Matrix();
+        if(bounds.isEmpty() || !image.getImageMatrix().invert(inverse)) return new int[0][];
+        int[] origin=new int[2];
+        image.getLocationOnScreen(origin);
+        List<int[]> points=new ArrayList<>();
+        for(int row=0;row<7;row++) for(int column=0;column<7;column++) {
+            // Avoid the top toolbar, cover edge/spine and the lower scrim on cinema detail screens.
+            int x=Math.round(image.getWidth()*(.18f+column*.10f));
+            int y=Math.round(image.getHeight()*(.17f+row*.065f));
+            float[] pixel={x-image.getPaddingLeft(),y-image.getPaddingTop()};
+            inverse.mapPoints(pixel);
+            int bx=(int)((pixel[0]-bounds.left)*bitmap.getWidth()/bounds.width());
+            int by=(int)((pixel[1]-bounds.top)*bitmap.getHeight()/bounds.height());
+            if(bx>=0 && bx<bitmap.getWidth() && by>=0 && by<bitmap.getHeight())
+                points.add(new int[]{origin[0]+x,origin[1]+y,bitmap.getPixel(bx,by)});
+        }
+        return points.toArray(new int[0][]);
     }
 
     private static void check(boolean ok,String message){ if(!ok) throw new AssertionError(message); }

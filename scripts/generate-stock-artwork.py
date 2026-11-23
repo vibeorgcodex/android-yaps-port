@@ -34,8 +34,10 @@ def encode(job):
 
 
 def generate(destination, workers):
+    # AAPT compiles the one-pixel stretch markers in a native nine-patch.
     files = sorted(p for group in ("assets", "res") for p in (MAIN/group).rglob("*")
-                   if p.is_file() and p.suffix.lower() in EXT)
+                   if p.is_file() and p.suffix.lower() in EXT
+                   and not (group == "res" and p.name.lower().endswith(".9.png")))
     digests = {p: digest(p) for p in files}
     sources = {sha: p for p, sha in digests.items()}
     destination.mkdir(parents=True, exist_ok=True)
