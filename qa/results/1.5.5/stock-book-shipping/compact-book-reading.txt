@@ -1,0 +1,17 @@
+INSTRUMENTATION_RESULT: stream=
+PASS book-reading 2 checks; viewport_dp=320x640
+workload_cpu_ms=30527 elapsed_ms=66946 initial_pss_kib=44403 final_pss_kib=60662
+Home is attached and accepts input
+46 local print/audio entries have playable audio; print and audio edition routes, complete bundled «Акула», real chapter switching, paused +95/−5s, actual 1.5× decoder advance, book identity in mini, 20dp glyphs / 48dp hit areas, opaque paper behind the header and entire footer chapter label in both themes.
+QA_SCREEN_audio-storefront=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-audio-storefront.png
+QA_SCREEN_audio-detail=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-audio-detail.png
+QA_SCREEN_print-detail=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-print-detail.png
+QA_SCREEN_audio-fallback=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-audio-fallback.png
+QA_SCREEN_audio-speed=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-audio-speed.png
+QA_SCREEN_audio-chapters=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-audio-chapters.png
+QA_SCREEN_audio-mini=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-audio-mini.png
+QA_SCREEN_audio=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-audio.png
+QA_SCREEN_reader=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-reader.png
+QA_SCREEN_reader-light=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-book-reader-light.png
+
+INSTRUMENTATION_CODE: -1

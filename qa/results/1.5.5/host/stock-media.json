@@ -44,5 +44,22 @@
     "ee7e6971ca60bc87dbc9014291df473220a8d86621a9d832ad442309083bfd3e",
     "f32671efdb5c2c6072636d0383385d44bb22494b7aa2ad911f80174b805fd9f6",
     "f9a6dcbdc1670ffeb11f89c27d62ce9f81fc0db0bae82b7f2a78ed1ec0857839"
-  ]
+  ],
+  "shipping_apks": {
+    "standard": {
+      "apk_sha256": "d0ca3f1b1d7e17e6cecc961d7b157d5d54af7cab3c5a067110a0d0706d7cb4d3",
+      "matching_media_files": 30,
+      "matching_full_texts": 17
+    },
+    "demoPlus": {
+      "apk_sha256": "f66e46d9171729eb2de4fcfbfc26add4e1619d125ae68f08e6272a114837e8a7",
+      "matching_media_files": 30,
+      "matching_full_texts": 17
+    },
+    "demoLikes": {
+      "apk_sha256": "f9ea3203bf2a1a7cd0ecceacbd53dea5bfc8b83c472b1c30e48271ac80bbb72f",
+      "matching_media_files": 30,
+      "matching_full_texts": 17
+    }
+  }
 }

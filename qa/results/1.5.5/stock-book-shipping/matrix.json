@@ -1,0 +1,91 @@
+{
+  "suites": [
+    "book-reading"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-book-reading",
+      "transcript": "reference-book-reading.txt",
+      "screenshots": [
+        "reference-book-reading-audio-storefront.png",
+        "reference-book-reading-audio-detail.png",
+        "reference-book-reading-print-detail.png",
+        "reference-book-reading-audio-fallback.png",
+        "reference-book-reading-audio-speed.png",
+        "reference-book-reading-audio-chapters.png",
+        "reference-book-reading-audio-mini.png",
+        "reference-book-reading-audio.png",
+        "reference-book-reading-reader.png",
+        "reference-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 38235,
+        "elapsed_ms": 81980,
+        "cpu_percent_of_one_core": 46.6,
+        "pss_start_kib": 50122,
+        "pss_end_kib": 67864
+      },
+      "pass": true,
+      "elapsed_s": 105.83
+    },
+    {
+      "name": "compact-book-reading",
+      "transcript": "compact-book-reading.txt",
+      "screenshots": [
+        "compact-book-reading-audio-storefront.png",
+        "compact-book-reading-audio-detail.png",
+        "compact-book-reading-print-detail.png",
+        "compact-book-reading-audio-fallback.png",
+        "compact-book-reading-audio-speed.png",
+        "compact-book-reading-audio-chapters.png",
+        "compact-book-reading-audio-mini.png",
+        "compact-book-reading-audio.png",
+        "compact-book-reading-reader.png",
+        "compact-book-reading-reader-light.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 30527,
+        "elapsed_ms": 66946,
+        "cpu_percent_of_one_core": 45.6,
+        "pss_start_kib": 44403,
+        "pss_end_kib": 60662
+      },
+      "pass": true,
+      "elapsed_s": 90.6
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "d0ca3f1b1d7e17e6cecc961d7b157d5d54af7cab3c5a067110a0d0706d7cb4d3",
+      "compared_with": "build/qa155/public-book-shipping/shipping.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "8732e448ba9e0a34ffe04945c2e5965d87f4ac35e7df8a2a9c8893fa38f6e554",
+      "compared_with": "build/qa155/public-book-shipping/measured-checks.apk"
+    }
+  ]
+}

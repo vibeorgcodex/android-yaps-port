@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS public-book-showcase 2 checks; viewport_dp=402x874
+workload_cpu_ms=7703 elapsed_ms=8188 initial_pss_kib=31832 final_pss_kib=51010
+Home is attached and accepts input
+Anonymous Bookmate shelves kept both single placements, exact source order and covers in print/audio; owner shelves are independent
+
+INSTRUMENTATION_CODE: -1

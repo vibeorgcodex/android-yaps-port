@@ -1,7 +1,7 @@
 {
   "commands": {
     "python3 -m unittest discover -s qa -p test_*.py": {
-      "tests_passed": 76
+      "tests_passed": 92
     },
     "python3 qa/check-personal-bookmate.py": {
       "tests_passed": 7

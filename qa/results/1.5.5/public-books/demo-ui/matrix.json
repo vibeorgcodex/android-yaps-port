@@ -1,0 +1,48 @@
+{
+  "suites": [
+    "public-book-showcase"
+  ],
+  "profiles": [
+    "current"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "current-public-book-showcase",
+      "transcript": "current-public-book-showcase.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 7703,
+        "elapsed_ms": 8188,
+        "cpu_percent_of_one_core": 94.1,
+        "pss_start_kib": 31832,
+        "pss_end_kib": 51010
+      },
+      "pass": true,
+      "elapsed_s": 28.57
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps.demo.plus",
+      "installed_sha256": "02739886163978f252ee662997cc1bcfe4b973d8e8acb02990637ae44b8960ce",
+      "compared_with": "/workspace/android-yaps-port/build/qa155/public-books-e2e/test-apks/ProtoPlus-Android-1.5.5-Demo-Plus.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.demo.plus.test",
+      "installed_sha256": "8257fecead3922e4f924ea74b5eb697ced67b152c4a9510c2e7b11956503e09f",
+      "compared_with": "/workspace/android-yaps-port/app/build/public-books/cfdc9a8a2f4f835261cfe3c5605c87999cd96967f1b1a0dfb6d3979b2471086f/outputs/apk/androidTest/demoPlus/debug/app-demoPlus-debug-androidTest.apk"
+    }
+  ]
+}
