@@ -684,7 +684,6 @@ public final class MainActivity extends Activity {
         View content = (View) screen.getParent();
         content.setPadding(0, detail == null && !(view instanceof ProfileView) ? safeTop : 0, 0, content.getPaddingBottom());
         if (view instanceof ProfileView) ((ProfileView) view).setTopInset(safeTop);
-        chrome.followScroll(view);
         toolbarFade.bind(view);
         currentView = view;
         destinations[tab].current = view;

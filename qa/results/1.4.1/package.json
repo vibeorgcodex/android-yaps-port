@@ -1,0 +1,16 @@
+{
+  "package": "org.vibeorg.yaps",
+  "version_name": "1.4.1",
+  "version_code": 9,
+  "min_api": 26,
+  "target_api": 36,
+  "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+  "signature_v2": true,
+  "packaged_assets_verified": 445,
+  "zipaligned": true,
+  "bytes": 65503030,
+  "apk_sha256": "2d5b5ae79523ceab0c8b62a2d756f4ccd275ec8ef0f5f1833fcd682e6820cc24",
+  "previous_version": "1.4",
+  "bytes_previous": 65502914,
+  "delta_bytes": 116
+}

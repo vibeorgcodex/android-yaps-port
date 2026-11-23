@@ -48,8 +48,8 @@ final class ChromeScrollChecks {
             waitFor(runner, root, scroll, fades, 1, labels[tab]);
             runner.runOnMainSync(() -> scroll.get().scrollTo(0, 0));
             waitFor(runner, root, scroll, fades, 0, labels[tab]);
-            result.append(labels[tab]).append(": ").append(fades.size()).append(" shades at 0 / ")
-                    .append(y[0]).append(" / 0 px; opacity 0 / 1 / 0\n");
+            result.append(labels[tab]).append(": scroll 0 / ")
+                    .append(y[0]).append(" / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1\n");
         }
         runner.runOnMainSync(() -> activity.showTab(0));
         return result.toString().trim();
@@ -65,7 +65,9 @@ final class ChromeScrollChecks {
                 fades.clear();
                 find(root, scroll, fades);
                 ScrollView page = scroll.get();
-                ready[0] = fades.size() >= 2 && page != null && page.isLaidOut()
+                View tabGradient = root.findViewById(R.id.tab_bar_gradient);
+                ready[0] = !fades.isEmpty() && tabGradient != null && tabGradient.isLaidOut()
+                        && page != null && page.isLaidOut()
                         && (page.canScrollVertically(1) || page.canScrollVertically(-1));
             });
             if (ready[0]) return;
@@ -76,7 +78,7 @@ final class ChromeScrollChecks {
 
     private static void find(View view, AtomicReference<ScrollView> scroll, List<ChromeFade> fades) {
         if (view.getVisibility() != View.VISIBLE) return;
-        if (view instanceof ChromeFade) fades.add((ChromeFade) view);
+        if (view instanceof ChromeFade && view.getId() != R.id.tab_bar_gradient) fades.add((ChromeFade) view);
         if (view instanceof ScrollView) scroll.compareAndSet(null, (ScrollView) view);
         if (!(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
@@ -87,6 +89,7 @@ final class ChromeScrollChecks {
                                 List<ChromeFade> fades, float target, String label) {
         long deadline = SystemClock.uptimeMillis() + 22000;
         List<Float> actual = new ArrayList<>();
+        float[] tabAlpha = {-1};
         int[] scrollY = {-1};
         AtomicInteger commits = new AtomicInteger();
         AtomicBoolean pendingCommit = new AtomicBoolean();
@@ -102,20 +105,23 @@ final class ChromeScrollChecks {
                     find(root, scroll, fades);
                 }
                 scrollY[0] = scroll.get() == null ? -1 : scroll.get().getScrollY();
+                View tabGradient = root.findViewById(R.id.tab_bar_gradient);
+                tabAlpha[0] = tabGradient != null && tabGradient.isShown() && tabGradient.getWidth() > 0
+                        && tabGradient.getHeight() > 0 && tabGradient.getBackground() != null ? tabGradient.getAlpha() : -1;
                 actual.clear();
                 for (View shade : fades) actual.add(shade.getAlpha());
                 if (hardwareCommits && pendingCommit.compareAndSet(false, true)) {
                     root.getViewTreeObserver().registerFrameCommitCallback(committed);
                 }
             });
-            reached = actual.size() >= 2 && (target == 0 ? scrollY[0] == 0 : scrollY[0] > 0);
+            reached = tabAlpha[0] >= .99f && !actual.isEmpty() && (target == 0 ? scrollY[0] == 0 : scrollY[0] > 0);
             for (float value : actual) reached &= Math.abs(value - target) <= .01f;
-            if (reached) break;
+            if (reached || tabAlpha[0] < .99f) break;
             SystemClock.sleep(45);
         } while (SystemClock.uptimeMillis() < deadline);
         if (hardwareCommits) runner.runOnMainSync(() -> root.getViewTreeObserver().unregisterFrameCommitCallback(committed));
-        if (!reached) throw new AssertionError(label + ": actual shade opacity " + actual + ", expected "
-                + target + ", scrollY=" + scrollY[0] + ", observed hardware frame commits="
+        if (!reached) throw new AssertionError(label + ": actual header opacity " + actual + ", expected "
+                + target + ", tab bar alpha=" + tabAlpha[0] + " (expected 1), scrollY=" + scrollY[0] + ", observed hardware frame commits="
                 + (hardwareCommits ? commits.get() : "unsupported"));
     }
 

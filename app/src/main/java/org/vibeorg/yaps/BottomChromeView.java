@@ -57,7 +57,7 @@ final class BottomChromeView extends FrameLayout {
     private final LinearLayout action;
     private final LinearLayout chromeColumn;
     private final TabRow tabs;
-    private final ChromeFade underlay;
+    private final View underlay;
     private final BackdropSource backdrop;
     private final DoubleSupplier progress;
     private final TabButton[] tabButtons = new TabButton[TITLES.length];
@@ -96,7 +96,9 @@ final class BottomChromeView extends FrameLayout {
         setClipChildren(false);
         setClipToPadding(false);
 
-        underlay = new ChromeFade(host, false);
+        underlay = new View(host);
+        underlay.setId(R.id.tab_bar_gradient);
+        underlay.setBackground(ChromeFade.gradient(Color.BLACK, false));
         underlay.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(underlay, new LayoutParams(-1, host.dp(BAR_HEIGHT + TAB_HEIGHT + GAP + ChromeFade.BOTTOM_TAIL_DP), Gravity.BOTTOM));
         chromeColumn = new LinearLayout(host);
@@ -142,8 +144,6 @@ final class BottomChromeView extends FrameLayout {
             underlay.setLayoutParams(frame);
         }
     }
-
-    void followScroll(View route) { underlay.bind(route); }
 
     void setTab(int index) {
         for (int i = 0; i < tabButtons.length; i++) tabButtons[i].activate(i == index);
