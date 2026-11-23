@@ -20,6 +20,15 @@ final class ScreenCapture {
 
     /** Wait for the compositor to show the white text and button of the requested widget. */
     static String saveWidget(Instrumentation runner, String scope, String name, Supplier<View> widget) throws IOException {
+        return saveView(runner, scope, name, widget, false);
+    }
+
+    /** Recognise the letter shapes even when a scrolling header dims the shelf title. */
+    static String saveHeading(Instrumentation runner, String scope, String name, Supplier<View> heading) throws IOException {
+        return saveView(runner, scope, name, heading, true);
+    }
+
+    private static String saveView(Instrumentation runner, String scope, String name, Supplier<View> widget, boolean heading) throws IOException {
         long deadline = SystemClock.uptimeMillis() + 20_000;
         double best = -1;
         String last = "unmeasured";
@@ -40,7 +49,7 @@ final class ScreenCapture {
                 Bitmap frame = runner.getUiAutomation().takeScreenshot();
                 Bitmap readable = frame != null && frame.getConfig() == Bitmap.Config.HARDWARE
                         ? frame.copy(Bitmap.Config.ARGB_8888, false) : frame;
-                double match = readable == null ? -1 : labelScore(expected[0], readable, offset, physical);
+                double match = readable == null ? -1 : labelScore(expected[0], readable, offset, physical, heading);
                 if (match > best) {
                     best = match;
                     last = "widget=" + expected[0].getWidth() + "x" + expected[0].getHeight()
@@ -49,15 +58,18 @@ final class ScreenCapture {
                 }
                 if (readable != null && readable != frame) readable.recycle();
                 expected[0].recycle();
-                if (match >= .78) return write(runner, scope, name, frame);
+                if (match >= .78) {
+                    String path = write(runner, scope, name, frame);
+                    return heading ? path + "\nHeading mask correlation: " + match : path;
+                }
                 if (frame != null) frame.recycle();
             }
             SystemClock.sleep(200);
         }
-        throw new IOException("The compositor did not show the requested download widget " + name + " matching fraction=" + best + ", " + last);
+        throw new IOException("The compositor did not show " + name + ", match=" + best + ", " + last);
     }
 
-    private static double labelScore(Bitmap widget, Bitmap frame, int[] at, int[] physical) {
+    private static double labelScore(Bitmap widget, Bitmap frame, int[] at, int[] physical, boolean heading) {
         // API 26 can return a virtual-sized screenshot after fitting the logical viewport inside the
         // physical display first. Check that display aspect fit as well as a native 1:1 capture.
         boolean landscape = frame.getWidth() > frame.getHeight();
@@ -67,6 +79,7 @@ final class ScreenCapture {
         float scaleX = Math.min(1f, ratio), scaleY = Math.min(1f, 1f / ratio);
         int samples = 0, nativeMatches = 0, fittedMatches = 0;
         float cx = frame.getWidth() * .5f, cy = frame.getHeight() * .5f;
+        if (heading) return Math.max(glyphCorrelation(widget, frame, at, 1f, 1f), glyphCorrelation(widget, frame, at, scaleX, scaleY));
         for (int y = 1; y < widget.getHeight(); y += 3) {
             for (int x = 1; x < widget.getWidth(); x += 3) {
                 int expected = widget.getPixel(x, y);
@@ -80,6 +93,32 @@ final class ScreenCapture {
             }
         }
         return samples < 40 ? -1 : (double) Math.max(nativeMatches, fittedMatches) / samples;
+    }
+
+    private static double glyphCorrelation(Bitmap text, Bitmap frame, int[] at, float scaleX, float scaleY) {
+        double totalMask = 0, totalLight = 0, squareMask = 0, squareLight = 0, products = 0;
+        int count = 0;
+        float cx = frame.getWidth() * .5f, cy = frame.getHeight() * .5f;
+        for (int y = 0; y < text.getHeight(); y += 2) {
+            for (int x = 0; x < text.getWidth(); x += 2) {
+                int sx = Math.round(cx + scaleX * (at[0] + x - cx));
+                int sy = Math.round(cy + scaleY * (at[1] + y - cy));
+                if (sx < 0 || sy < 0 || sx >= frame.getWidth() || sy >= frame.getHeight()) return -1;
+                double mask = Color.alpha(text.getPixel(x, y));
+                int pixel = frame.getPixel(sx, sy);
+                double light = .2126 * Color.red(pixel) + .7152 * Color.green(pixel) + .0722 * Color.blue(pixel);
+                totalMask += mask;
+                totalLight += light;
+                squareMask += mask * mask;
+                squareLight += light * light;
+                products += mask * light;
+                count++;
+            }
+        }
+        double maskVariance = count * squareMask - totalMask * totalMask;
+        double lightVariance = count * squareLight - totalLight * totalLight;
+        if (maskVariance <= 0 || lightVariance <= 0 || count < 40) return -1;
+        return (count * products - totalMask * totalLight) / Math.sqrt(maskVariance * lightVariance);
     }
 
     private static boolean matches(Bitmap frame, int x, int y, int expected) {

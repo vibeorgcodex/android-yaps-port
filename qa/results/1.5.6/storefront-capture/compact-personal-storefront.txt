@@ -1,0 +1,10 @@
+INSTRUMENTATION_RESULT: stream=
+PASS personal-storefront 2 checks; viewport_dp=320x640
+workload_cpu_ms=2239 elapsed_ms=4153 initial_pss_kib=25637 final_pss_kib=26549
+Home is attached and accepts input
+Six ordered semantic sections, rendered source cards, native Mix, first installation, retained playback order and favorite removal verified. Source position 5000/31000 ms.
+QA_SCREEN_home=/storage/emulated/0/Android/data/org.vibeorg.yaps.personal.u888911f11be9c480/files/qa-storefront-home.png
+QA_SCREEN_lower-shelves=/storage/emulated/0/Android/data/org.vibeorg.yaps.personal.u888911f11be9c480/files/qa-storefront-lower-shelves.png
+Heading mask correlation: 0.9984206916407742
+
+INSTRUMENTATION_CODE: -1

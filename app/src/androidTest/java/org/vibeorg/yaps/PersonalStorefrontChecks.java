@@ -70,7 +70,13 @@ final class PersonalStorefrontChecks {
                     android.widget.ScrollView scroll = (android.widget.ScrollView)ancestor;
                     scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
                 });
-                output.append('\n').append(ScreenCapture.save(runner, "storefront", "lower-shelves"));
+                output.append('\n').append(ScreenCapture.saveHeading(runner, "storefront", "lower-shelves", () -> {
+                    View last = host.getWindow().getDecorView().findViewWithTag("home-shelf:booksTop");
+                    View heading = textView(last, PersonalStorefront.Section.BOOKS_TOP.title);
+                    android.graphics.Rect visible = new android.graphics.Rect();
+                    return heading != null && heading.getGlobalVisibleRect(visible)
+                            && visible.height() == heading.getHeight() ? heading : null;
+                }));
             } catch (java.io.IOException e) { throw new AssertionError(e); }
         }
         String namespace = "qa.storefront." + UUID.randomUUID();
@@ -111,12 +117,19 @@ final class PersonalStorefrontChecks {
     }
 
     private static boolean containsText(View node, String text) {
-        if (node instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView)node).getText())) return true;
+        return textView(node, text) != null;
+    }
+
+    private static View textView(View node, String text) {
+        if (node instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView) node).getText())) return node;
         if (node instanceof ViewGroup) {
             ViewGroup group = (ViewGroup)node;
-            for (int i=0; i<group.getChildCount(); i++) if (containsText(group.getChildAt(i), text)) return true;
+            for (int i=0; i<group.getChildCount(); i++) {
+                View match = textView(group.getChildAt(i), text);
+                if (match != null) return match;
+            }
         }
-        return false;
+        return null;
     }
 
     private static void check(boolean okay, String detail) { if (!okay) throw new AssertionError(detail); }
