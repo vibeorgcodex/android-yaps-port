@@ -69,6 +69,7 @@ final class BookVersions {
     }
 
     static Print print(Catalog catalog, Catalog.Item item) {
+        if (catalog.personal != null) return new Print(item, new JSONObject());
         JSONObject info = null;
         try {
             info = catalog.bookVolume(item).optJSONObject("volumeInfo");
@@ -170,11 +171,11 @@ final class BookVersions {
     }
 
     static Audio availableAudio(Catalog catalog, Catalog.Item book, Catalog.Item selected) {
-        if ("audiobook".equals(selected.type) && !selected.media.isEmpty()) {
+        if ("audiobook".equals(selected.type) && (!selected.media.isEmpty() || !catalog.bundledChildren(selected).isEmpty())) {
             return new Audio(selected, catalog.bundledChildren(selected), new JSONObject());
         }
         Audio linked = localAudio(catalog, book);
-        if (linked.playable()) return linked;
+        if (linked.playable() || catalog.personal != null) return linked;
         Catalog.Item example = exampleRecording(catalog);
         return new Audio(example, catalog.bundledChildren(example), new JSONObject());
     }
@@ -204,11 +205,11 @@ final class BookVersions {
     }
 
     static Audio audio(Catalog catalog, Catalog.Item book, Catalog.Item selected) {
-        if ("audiobook".equals(selected.type) && !selected.media.isEmpty()) {
+        if ("audiobook".equals(selected.type) && (!selected.media.isEmpty() || !catalog.bundledChildren(selected).isEmpty())) {
             return new Audio(selected, catalog.bundledChildren(selected), new JSONObject());
         }
         Audio bundled = localAudio(catalog, book);
-        if (bundled.playable()) return bundled;
+        if (bundled.playable() || catalog.personal != null) return bundled;
         try {
             Catalog.Item match = "audiobook".equals(selected.type) ? selected : matchAudio(book, catalog.audioBookSearch(audioQuery(book), 10));
             if (match == null) return bundled;

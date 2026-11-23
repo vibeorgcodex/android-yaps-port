@@ -2,6 +2,21 @@ plugins {
     id 'com.android.application' version '8.13.2'
 }
 
+def personalAssets = providers.gradleProperty('personalAssets').orNull
+def personalId = null
+if (personalAssets != null) {
+    def manifestFile = new File(personalAssets, 'personal/catalog.json')
+    def profile = new groovy.json.JsonSlurper().parse(manifestFile)
+    if (profile.schemaVersion != 1 || !(profile.ownerUid instanceof String) || !(profile.ownerUid ==~ /[0-9]{1,20}/)) {
+        throw new GradleException('Invalid personal catalog or owner UID')
+    }
+    personalId = java.security.MessageDigest.getInstance('SHA-256')
+            .digest(profile.ownerUid.getBytes('UTF-8')).encodeHex().toString().substring(0, 16)
+    def snapshotId = java.security.MessageDigest.getInstance('SHA-256')
+            .digest(manifestFile.bytes).encodeHex().toString()
+    layout.buildDirectory.set(file("build/personal-variants/${personalId}/${snapshotId}"))
+}
+
 android {
     namespace 'org.vibeorg.yaps'
     compileSdk 36
@@ -11,8 +26,9 @@ android {
         applicationId 'org.vibeorg.yaps'
         minSdk 26
         targetSdk 36
-        versionCode 14
-        versionName '1.5.4'
+        versionCode 15
+        versionName '1.5.5'
+        resValue 'bool', 'personal_profile', 'false'
         testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
     }
 
@@ -38,7 +54,17 @@ android {
             resValue 'bool', 'initial_demo_mode', 'true'
             resValue 'bool', 'initial_plus_reactions', 'false'
         }
+        personal {
+            dimension 'profile'
+            applicationIdSuffix ".personal.u${personalId ?: '0000000000000000'}"
+            resValue 'string', 'app_name', 'Мой Прото Плюс'
+            resValue 'bool', 'initial_demo_mode', 'false'
+            resValue 'bool', 'initial_plus_reactions', 'true'
+            resValue 'bool', 'personal_profile', 'true'
+        }
     }
+
+    if (personalAssets != null) sourceSets.personal.assets.srcDir(file(personalAssets))
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -46,7 +72,7 @@ android {
     }
 
     androidResources {
-        noCompress += ['m4a', 'mp4']
+        noCompress += ['m4a', 'mp4', 'mp3', 'aac', 'ogg', 'opus', 'flac', 'wav', 'webm', 'mkv', 'ts', 'mpg', 'amr', 'avi', 'ac3', 'eac3', '3gp', '3g2']
     }
 
     buildTypes {
@@ -54,6 +80,12 @@ android {
             // Local distribution uses the workspace's development signing key.
             signingConfig signingConfigs.debug
         }
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withFlavor('profile', 'personal')) { variant ->
+        variant.enable = personalAssets != null
     }
 }
 

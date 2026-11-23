@@ -164,7 +164,8 @@ final class MovieDetailView extends ScrollView {
 
     private void preview(LinearLayout content) {
         Catalog.Item target = previewItem();
-        String source = OpenMedia.videoCaption(target);
+        if (host.usesPersonalCatalog() && target.media.isEmpty()) return;
+        String source = host.usesPersonalCatalog() ? target.title : OpenMedia.videoCaption(target);
         String action = OpenMedia.videoActionLabel(target);
         FrameLayout tile = new FrameLayout(host);
         tile.setBackground(ui.capsule(MainActivity.PANEL, 20));

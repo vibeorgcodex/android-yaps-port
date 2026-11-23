@@ -424,9 +424,9 @@ final class MediaController {
                 && first.type.equals(second.type) && first.media.equals(second.media);
     }
 
-    private static boolean isVideo(Catalog.Item entry) {
-        if (entry == null) return false;
-        return entry.type.equals("movie") || entry.type.equals("series") || entry.type.equals("episode")
+    static boolean isVideo(Catalog.Item entry) {
+        if (entry == null || "track".equals(entry.type) || "audiobook".equals(entry.type)) return false;
+        return entry.isCinema()
                 || entry.media.endsWith(".mp4") || entry.media.endsWith(".webm");
     }
 
@@ -456,7 +456,7 @@ final class MediaController {
         notifyChanged();
         scheduleTimeout(ticket);
         if (isVideo(entry) || !entry.media.isEmpty()) {
-            prepare(ticket, isVideo(entry) ? OpenMedia.videoSource(entry) : entry.media);
+            prepare(ticket, isVideo(entry) && catalog.personal == null ? OpenMedia.videoSource(entry) : entry.media);
             return;
         }
         if (entry.type.equals("audiobook")) {
@@ -610,7 +610,7 @@ final class MediaController {
     private void setSource(MediaPlayer candidate, String source) throws IOException {
         Uri uri = Uri.parse(source);
         String scheme = uri.getScheme();
-        if ("asset".equals(scheme) && source.startsWith("asset:///media/")) {
+        if ("asset".equals(scheme) && (source.startsWith("asset:///media/") || !PersonalCatalog.path(source).isEmpty())) {
             String path = source.substring("asset:///".length());
             try (AssetFileDescriptor descriptor = activity.getAssets().openFd(path)) {
                 candidate.setDataSource(descriptor.getFileDescriptor(),
@@ -695,11 +695,35 @@ final class MediaController {
     }
 
     void showDevices() {
-        try {
-            activity.startActivity(new Intent(Settings.ACTION_CAST_SETTINGS));
-        } catch (ActivityNotFoundException unavailable) {
-            try { activity.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); }
-            catch (ActivityNotFoundException ignored) { Toast.makeText(activity, "Выбор устройства недоступен", Toast.LENGTH_SHORT).show(); }
+        if (!(activity instanceof MainActivity) || isVideo(item)) {
+            openDeviceSettings(Settings.ACTION_CAST_SETTINGS);
+            return;
+        }
+        android.media.MediaRouter router = (android.media.MediaRouter) activity.getSystemService(Activity.MEDIA_ROUTER_SERVICE);
+        int audio = android.media.MediaRouter.ROUTE_TYPE_LIVE_AUDIO;
+        List<ActionSheet.Entry> choices = new ArrayList<>();
+        if (router != null) {
+            android.media.MediaRouter.RouteInfo selected = router.getSelectedRoute(audio);
+            for (int i = 0; i < router.getRouteCount(); i++) {
+                android.media.MediaRouter.RouteInfo route = router.getRouteAt(i);
+                if (!route.isEnabled() || (route.getSupportedTypes() & audio) == 0) continue;
+                choices.add(new ActionSheet.Entry(route == selected ? "iconDone" : "iconCastMusic",
+                        route.getName(activity).toString(), () -> router.selectRoute(audio, route)));
+            }
+        }
+        ActionSheet routes = new ActionSheet((MainActivity) activity);
+        routes.group(choices.toArray(new ActionSheet.Entry[0]));
+        routes.group(new ActionSheet.Entry("iconCastMusic", "Подключить Bluetooth-устройство",
+                () -> openDeviceSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        android.view.Window source = audioBookSheet != null && audioBookSheet.isShowing() ? audioBookSheet.getWindow()
+                : sheet != null && sheet.dialog.isShowing() ? sheet.dialog.getWindow() : activity.getWindow();
+        routes.show(source);
+    }
+
+    private void openDeviceSettings(String setting) {
+        try { activity.startActivity(new Intent(setting)); }
+        catch (ActivityNotFoundException unavailable) {
+            Toast.makeText(activity, "Выбор устройства недоступен", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -864,6 +888,7 @@ final class MediaController {
         TrackSwipeView coverStrip;
         int committingPage;
         TextView trackTitle, trackArtist, trackAlbum;
+        WaveReplyView trackReply;
         ImageView trackAvatar;
         LinearLayout trackQueue, displayedQueueRows;
         final List<Catalog.Item> displayedQueue = new ArrayList<>();
@@ -1063,6 +1088,11 @@ final class MediaController {
             transportSlot.gravity = Gravity.CENTER_HORIZONTAL;
             transportSlot.topMargin = dp(14);
             body.addView(transport, transportSlot);
+            if (activity instanceof MainActivity && ((MainActivity)activity).isPersonalMode()) {
+                trackReply = new WaveReplyView((MainActivity)activity);
+                trackReply.bind(item);
+                body.addView(trackReply, inset(16,16,16,0));
+            }
             viewport.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 int width = Math.min(dp(344), r - l - dp(24));
                 if (width > 0 && transportSlot.width != width) {
@@ -1190,6 +1220,7 @@ final class MediaController {
             styleArtwork(cover, item, "mockPlayerCover", 18, Math.max(dp(100), coverStrip.getWidth()));
             musicBackdrop.bind(cover, item.key());
             trackTitle.setText(item.title);
+            if (trackReply != null) trackReply.bind(item);
             trackArtist.setText(item.subtitle);
             trackAlbum.setText("Альбом «" + item.title + "»");
             styleArtwork(trackAvatar, item, "mockPlayerCover", 20, dp(48));

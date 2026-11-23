@@ -40,6 +40,13 @@ final class CinemaPromoArtwork {
         return stored(context, film) != null || online && !film.cinemaLogo.isEmpty() && !film.cinemaBackdrop.isEmpty();
     }
 
+    static CinemaPromoArtwork fromPersonal(Catalog.Item film) {
+        String scene = PersonalCatalog.path(film.cinemaBackdrop).isEmpty() ? film.image : film.cinemaBackdrop;
+        if (PersonalCatalog.path(scene).isEmpty()) return null;
+        String logo = PersonalCatalog.path(film.cinemaLogo).isEmpty() ? "" : film.cinemaLogo.substring("asset:".length());
+        return new CinemaPromoArtwork(scene.substring("asset:".length()), logo, film.description.trim());
+    }
+
     static CinemaPromoArtwork forFilm(Context context, Catalog.Item film) {
         CinemaPromoArtwork stored = stored(context, film);
         String scene = stored != null ? stored.scene

@@ -310,7 +310,7 @@ final class IosShelfUi {
     }
 
     static boolean poster(Catalog.Item item) {
-        return "movie".equals(item.type) || "series".equals(item.type) || "episode".equals(item.type)
+        return item.isCinema()
                 || "book".equals(item.type);
     }
 

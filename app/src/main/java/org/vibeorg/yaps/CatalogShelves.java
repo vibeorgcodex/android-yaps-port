@@ -4,6 +4,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -23,12 +24,120 @@ final class CatalogShelves {
         ui = new IosShelfUi(host);
     }
 
+    void personal(LinearLayout feed, List<Catalog.Shelf> rows, int service) {
+        if (rows.isEmpty()) {
+            TextView empty = ui.text(host.isPersonalMode() ? "Пока нет рекомендаций" : "Личный каталог недоступен", 16, IosShelfUi.SUBTITLE, false);
+            empty.setGravity(Gravity.CENTER);
+            feed.addView(empty, new LinearLayout.LayoutParams(-1, ui.dp(160)));
+            return;
+        }
+        if (rows.size() > 12) {
+            feed.addView(new PersonalRows(rows, service), new LinearLayout.LayoutParams(-1, -2));
+            return;
+        }
+        for (Catalog.Shelf row : rows) personalRow(feed, row, service);
+    }
+
+    private void personalRow(LinearLayout feed, Catalog.Shelf row, int service) {
+        if (row.items.isEmpty()) {
+            heading(feed, row.title, false, false, null);
+            TextView empty = ui.text("Пока пусто", 15, IosShelfUi.SUBTITLE, false);
+            empty.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(16));
+            feed.addView(empty);
+        } else if (service == MUSIC && !row.ranked && row.items.stream().allMatch(item -> "track".equals(item.type))) {
+            tracks(feed, row.title, row.items);
+        } else {
+            media(feed, row.title, row.items, service, row.ranked);
+        }
+    }
+
+    /** Keep scroll space for every exported row but create expensive card trees only as they approach the viewport. */
+    private final class PersonalRows extends LinearLayout implements ViewTreeObserver.OnScrollChangedListener {
+        private final List<Catalog.Shelf> shelves;
+        private final int service;
+        private final int[] location = new int[2];
+        private int measuredWidth;
+        private boolean queued;
+        private final Runnable bind = this::bindVisible;
+
+        PersonalRows(List<Catalog.Shelf> shelves, int service) {
+            super(host);
+            this.shelves = shelves;
+            this.service = service;
+            setOrientation(VERTICAL);
+            for (int i = 0; i < shelves.size(); i++) addView(ui.column(), new LayoutParams(-1, -2));
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int width = MeasureSpec.getSize(widthSpec);
+            if (width > 0 && width != measuredWidth) {
+                measuredWidth = width;
+                float viewport = width / getResources().getDisplayMetrics().density;
+                float card = IosContentLayout.shelfCard(viewport, 2, 8, 224);
+                for (int i = 0; i < shelves.size(); i++) {
+                    LinearLayout slot = (LinearLayout)getChildAt(i);
+                    if (slot.getChildCount() != 0) continue;
+                    Catalog.Shelf shelf = shelves.get(i);
+                    float height = 88;
+                    if (!shelf.items.isEmpty()) {
+                        boolean square = service == MUSIC || shelf.items.stream().allMatch(item -> "audiobook".equals(item.type));
+                        height += card * (square ? 1 : 1.5f);
+                    }
+                    slot.setMinimumHeight(ui.dp(height));
+                }
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            getViewTreeObserver().addOnScrollChangedListener(this);
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            super.onLayout(changed, left, top, right, bottom);
+            scheduleBind();
+        }
+
+        @Override public void onScrollChanged() { scheduleBind(); }
+
+        private void scheduleBind() {
+            if (queued || !isAttachedToWindow()) return;
+            queued = true;
+            postOnAnimation(bind);
+        }
+
+        private void bindVisible() {
+            queued = false;
+            int viewport = getRootView().getHeight();
+            if (viewport <= 0) return;
+            getLocationInWindow(location);
+            int start = -location[1] - viewport / 2;
+            int end = start + 2 * viewport;
+            for (int i = 0; i < shelves.size(); i++) {
+                LinearLayout slot = (LinearLayout)getChildAt(i);
+                if (slot.getTop() > end) break;
+                if (slot.getBottom() < start || slot.getChildCount() != 0) continue;
+                slot.setMinimumHeight(0);
+                personalRow(slot, shelves.get(i), service);
+            }
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            getViewTreeObserver().removeOnScrollChangedListener(this);
+            removeCallbacks(bind);
+            queued = false;
+            super.onDetachedFromWindow();
+        }
+    }
+
     void media(LinearLayout feed, String title, List<Catalog.Item> items, int service, boolean ranked) {
         if (items.isEmpty()) return;
-        List<Catalog.Item> shown = ranked ? items.subList(0, Math.min(10, items.size())) : items;
+        List<Catalog.Item> shown = ranked && !host.usesPersonalCatalog() ? items.subList(0, Math.min(10, items.size())) : items;
         heading(feed, title, !ranked, ranked, () -> open(title, shown, service));
         feed.addView(ui.rail(16, 8, (row, viewport) -> {
-            float width = IosContentLayout.shelfCard(viewport, 2, 8, 224);
+            boolean albums = host.usesPersonalCatalog() && service == MUSIC && shown.stream().allMatch(item -> "album".equals(item.type));
+            float width = albums ? IosContentLayout.albumShelfWidth(viewport) : IosContentLayout.shelfCard(viewport, 2, 8, 224);
             for (int i = 0; i < shown.size(); i++) {
                 View tile = card(shown.get(i), shown, width, service, ranked ? i + 1 : 0);
                 LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(ui.dp(width), -2);

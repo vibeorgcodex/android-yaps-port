@@ -39,7 +39,8 @@ final class CollectionView extends LinearLayout {
 
         static Section forItem(Catalog.Item item) {
             switch (item.type) {
-                case "movie": case "series": case "episode": return CINEMA;
+                case "ott-title": case "ott-channel": case "ott-collection": case "ott-showcase":
+                case "video": case "movie": case "series": case "episode": return CINEMA;
                 case "book": case "audiobook": return BOOKS;
                 case "track": return TRACKS;
                 case "artist": return ARTISTS;

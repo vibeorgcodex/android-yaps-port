@@ -144,7 +144,7 @@ public final class MainActivity extends Activity {
         catalog = new Catalog(this, sessionPreferences("catalog_providers"));
         String libraryNamespace = session.name("library");
         boolean fresh = !getSharedPreferences(libraryNamespace, MODE_PRIVATE).contains("recent");
-        library = new Library(this, catalog, libraryNamespace, !isDemoMode());
+        library = new Library(this, catalog, libraryNamespace, !isDemoMode() && !usesPersonalCatalog());
         smartDownloads = new TrackAutoDownloads(preferences, library, catalog, trackDownloads,
                 this::autoDownloadNetworkAvailable, () -> runOnUiThread(() -> {
                     if (switchingMode || isDestroyed()) return;
@@ -156,7 +156,7 @@ public final class MainActivity extends Activity {
                 }));
         kinoImport = new KinopoiskImportFlow(this, catalog, library, imports);
         kinoShare = new KinopoiskShare(this, catalog, library, network);
-        if (!isDemoMode() && (fresh || referenceCapture)) library.seedRecents(HomeFixture.recent(catalog));
+        if (!usesPersonalCatalog() && !isDemoMode() && (fresh || referenceCapture)) library.seedRecents(HomeFixture.recent(catalog));
         media = new MediaController(this, catalog, this::onPlaybackChanged);
         media.setPresentation(artwork, this::isSaved, this::toggleSaved);
         if (savedState != null) {
@@ -395,7 +395,20 @@ public final class MainActivity extends Activity {
         if (session.identity().equals(savedState.getString("session", ""))) super.onRestoreInstanceState(savedState);
     }
 
-    boolean referenceState() { return referenceCapture && !isDemoMode(); }
+    boolean usesPersonalCatalog() { return catalog != null && catalog.personal != null; }
+    boolean isPersonalMode() { return usesPersonalCatalog() && catalog.personal.enabled; }
+    String personalName() { return isPersonalMode() && !catalog.personal.name.isEmpty() ? catalog.personal.name : "Пользователь"; }
+    List<Catalog.Item> personalStations() { return isPersonalMode() ? catalog.personal.stations() : Collections.emptyList(); }
+    org.json.JSONObject personalWaveContext(Catalog.Item station) {
+        return isPersonalMode() ? catalog.personal.waveContext(station) : new org.json.JSONObject();
+    }
+    List<Catalog.Item> personalNestedStations(Catalog.Item station) {
+        return isPersonalMode() ? catalog.personal.nestedStations(station) : Collections.emptyList();
+    }
+    List<Catalog.Item> personalStationTracks(Catalog.Item station) {
+        return isPersonalMode() && station != null ? catalog.personal.children(station) : Collections.emptyList();
+    }
+    boolean referenceState() { return referenceCapture && !usesPersonalCatalog() && !isDemoMode(); }
     boolean isDemoMode() { return session.isDemo(); }
     CinemaFeed cinemaFeed() { return catalog.cinemaFeed(); }
 
@@ -429,7 +442,7 @@ public final class MainActivity extends Activity {
     }
 
     void setDemoMode(boolean enabled) {
-        if (enabled == isDemoMode() || switchingMode) return;
+        if (usesPersonalCatalog() || enabled == isDemoMode() || switchingMode) return;
         if (!session.switchMode(enabled)) {
             message("Не удалось сохранить режим");
             return;
@@ -581,7 +594,8 @@ public final class MainActivity extends Activity {
         Catalog.Item print = BookVersions.printEdition(catalog, book);
         Catalog.Item display = BookVersions.displayedEdition(selected, print);
         List<Catalog.Item> queue = BookVersions.playbackChapters(edition, display, print);
-        if (queue.isEmpty()) queue = BookVersions.playbackChapters(BookVersions.availableAudio(catalog, print, print), display, print);
+        if (queue.isEmpty() && !usesPersonalCatalog()) queue = BookVersions.playbackChapters(BookVersions.availableAudio(catalog, print, print), display, print);
+        if (queue.isEmpty()) { message("Аудиозапись недоступна"); return; }
         for (int i = 0; i < queue.size(); i++) queue.set(i, library.playable(queue.get(i)));
         artistPlayRequest++;
         lastRecordedPlayback = "";
@@ -640,7 +654,8 @@ public final class MainActivity extends Activity {
         String icon = "";
         if (item != null) {
             switch (item.type) {
-                case "movie": case "series": case "episode": icon = "iconTrailerOutline"; break;
+                case "ott-title": case "ott-channel": case "ott-showcase": case "ott-collection":
+                case "video": case "movie": case "series": case "episode": icon = "iconTrailerOutline"; break;
                 case "book": icon = "iconBook"; break;
                 case "person": case "artist": icon = "iconArtist"; break;
                 case "playlist": icon = "iconList"; break;
@@ -687,7 +702,7 @@ public final class MainActivity extends Activity {
     }
 
     View profileAvatar(float radius) {
-        if (!isDemoMode()) return exactArtwork("avatarProfile", radius);
+        if (!isDemoMode() && !usesPersonalCatalog()) return exactArtwork("avatarProfile", radius);
         TextView initial = label("П", Math.max(12, radius * .78f), Color.WHITE, true);
         initial.setGravity(Gravity.CENTER);
         initial.setIncludeFontPadding(false);
@@ -813,7 +828,7 @@ public final class MainActivity extends Activity {
         boolean settingsPage = view.getId() == R.id.settings_page;
         boolean profile = view instanceof ProfileView;
         Catalog.Item detail = route instanceof Catalog.Item ? (Catalog.Item) route : null;
-        boolean film = detail != null && isVideo(detail);
+        boolean film = detail != null && isVideo(detail) && !detail.isOtt();
         if (!top && route instanceof String && !search && !settingsPage && !hasCollectionCover(view) && !"Профиль".equals(route)) {
             centered.topMargin = dp(56);
         }
@@ -960,6 +975,7 @@ public final class MainActivity extends Activity {
     }
 
     private void loadTabFeed(int index) {
+        if (usesPersonalCatalog()) return;
         if (isDemoMode()) {
             if (index == 4 || getSystemService(ConnectivityManager.class).getActiveNetwork() == null) return;
             if (index == 0) {
@@ -1391,7 +1407,7 @@ public final class MainActivity extends Activity {
             push(BookDetailView.create(this, catalog, network, library.playable(item)));
             return;
         }
-        if (isVideo(item)) {
+        if (isVideo(item) && !item.isOtt()) {
             push(new MovieDetailView(this, catalog, network, item));
             return;
         }
@@ -1400,6 +1416,12 @@ public final class MainActivity extends Activity {
         page.setPadding(0, 0, 0, chromeClearance() + dp(48));
         view.setVerticalScrollBarEnabled(false);
         view.setTag(item);
+        if (usesPersonalCatalog()) {
+            List<Catalog.Item> members = catalog.bundledChildren(item);
+            renderDetail(page, item, focus == null ? members : focus.includeTrack(members), focus);
+            push(view);
+            return;
+        }
         List<Catalog.Item> downloaded = library.downloadedMembers(item);
         List<Catalog.Item> cachedTracks = downloaded.isEmpty() ? catalog.cachedDetailList(item, true) : downloaded;
         List<Catalog.Item> bundled = cachedTracks != null && !cachedTracks.isEmpty() ? cachedTracks : catalog.bundledChildren(item);
@@ -1478,7 +1500,27 @@ public final class MainActivity extends Activity {
         LinearLayout content = column();
         content.setPadding(dp(16), 0, dp(16), 0);
         page.addView(content, new LinearLayout.LayoutParams(-1, -2));
-        if (!"person".equals(item.type)) {
+        boolean personalTv = usesPersonalCatalog() && item.isOtt();
+        if (personalTv) {
+            LinearLayout actions = row();
+            actions.setId(R.id.detail_actions);
+            actions.setGravity(Gravity.CENTER_VERTICAL);
+            content.addView(actions, new LinearLayout.LayoutParams(-1, dp(56)));
+            if (isPlayable(item)) {
+                View watch = detailButton("Смотреть", "iconPlay", "Смотреть", 48, true,
+                        () -> play(item, Collections.emptyList()));
+                watch.setId(R.id.movie_preview);
+                actions.addView(watch, new LinearLayout.LayoutParams(-2, dp(48)));
+            } else if (isKinopoiskSource(item.url)) {
+                View link = detailButton("Открыть на Кинопоиске", "iconPlay", "Открыть на Кинопоиске", 48, true,
+                        () -> openSource(item.url));
+                actions.addView(link, new LinearLayout.LayoutParams(-2, dp(48)));
+            }
+            actions.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+            addDetailControl(actions, favoriteControl(item, "", 40), 40, 0);
+            if (library.canDownload(item) || library.isDownloaded(item))
+                addDetailControl(actions, downloadControl(item, 40), 40, 6);
+        } else if (!"person".equals(item.type)) {
             LinearLayout controls = row();
             controls.setId(R.id.detail_actions);
             controls.setGravity(Gravity.CENTER_VERTICAL);
@@ -1501,7 +1543,7 @@ public final class MainActivity extends Activity {
         if (!item.description.isEmpty()) body(content, item.description);
         if (!children.isEmpty()) {
             boolean numbered = item.type.equals("album") || item.type.equals("audiobook");
-            if (!numbered) section(content, item.type.equals("artist") ? "Популярные треки" : "Треки");
+            if (!numbered) section(content, personalTv ? "В подборке" : item.type.equals("artist") ? "Популярные треки" : "Треки");
             DetailSections sections = new DetailSections(this);
             for (int i = 0; i < children.size(); i++) {
                 Catalog.Item child = children.get(i);
@@ -1610,6 +1652,14 @@ public final class MainActivity extends Activity {
     private void renderMovieBar(Catalog.Item item) {
         movieBar.removeAllViews();
         Catalog.Item preview = currentView instanceof MovieDetailView ? ((MovieDetailView) currentView).previewItem() : item;
+        if (usesPersonalCatalog() && preview.media.isEmpty()) {
+            if (isKinopoiskSource(item.url)) {
+                View link = detailButton("Открыть на Кинопоиске", "iconPlay", "Открыть на Кинопоиске", 52,
+                        true, () -> openSource(item.url));
+                movieBar.addView(link, new LinearLayout.LayoutParams(-2, dp(52)));
+            } else movieBar.setVisibility(View.GONE);
+            return;
+        }
         String action = OpenMedia.videoActionLabel(preview);
         LinearLayout watch = (LinearLayout) detailButton("Смотреть", "iconPlay", action, 52, true, () -> {
             if (currentView instanceof MovieDetailView) ((MovieDetailView) currentView).watch();
@@ -1752,10 +1802,11 @@ public final class MainActivity extends Activity {
     }
 
     boolean isVideo(Catalog.Item item) {
-        return "movie".equals(item.type) || "series".equals(item.type) || "episode".equals(item.type);
+        return item.isCinema();
     }
 
     boolean isPlayable(Catalog.Item item) {
+        if (usesPersonalCatalog()) return !item.media.isEmpty() || library.isDownloaded(item);
         if (Library.isTrackGroup(item)) return false;
         return isVideo(item) || !item.media.isEmpty() || library.isDownloaded(item)
                 || ("track".equals(item.type) && (item.id.startsWith("recording-") || item.id.matches("(track-|my-vibe-t)[0-9]+")));
@@ -1884,11 +1935,12 @@ public final class MainActivity extends Activity {
         List<Catalog.Item> tracks = new ArrayList<>();
         for (Catalog.Item member : catalog.bundledChildren(station)) {
             Catalog.Item source = library.playable(member);
-            if ("track".equals(source.type) && (source.media.startsWith("asset:") || source.media.startsWith("file:"))) {
+            if ("track".equals(source.type) && (source.media.startsWith("asset:") || source.media.startsWith("file:")
+                    || isPersonalMode() && source.media.startsWith("https://"))) {
                 tracks.add(source);
             }
         }
-        if (tracks.isEmpty()) {
+        if (tracks.isEmpty() && !usesPersonalCatalog()) {
             for (Catalog.Item member : catalog.local()) {
                 if ("track".equals(member.type) && member.media.startsWith("asset:///media/open/")) tracks.add(member);
             }
@@ -1905,6 +1957,7 @@ public final class MainActivity extends Activity {
     }
 
     void warmStation(Catalog.Item station) {
+        if (usesPersonalCatalog()) return;
         String key = station.key();
         if (stationTracks.containsKey(key) || fetchingStations.contains(key) || referenceCapture) return;
         android.net.Uri url = android.net.Uri.parse(station.url);
@@ -1928,6 +1981,16 @@ public final class MainActivity extends Activity {
                 if (playingContainer != null && key.equals(playingContainer.key())) media.addStationPreviews(previews);
             });
         });
+    }
+
+    void openPersonalArtist(Catalog.Item track) {
+        if (!isPersonalMode() || track == null) return;
+        Catalog.Item artist = catalog.personal.index().get("artist:" + track.artistId);
+        if (artist != null) open(artist);
+    }
+
+    boolean isCurrentStation(Catalog.Item item) {
+        return item != null && playingContainer != null && playingContainer.key().equals(item.key()) && media.current() != null;
     }
 
     boolean isStationPlaying(Catalog.Item item) {
@@ -2092,6 +2155,12 @@ public final class MainActivity extends Activity {
 
     void share(Catalog.Item item) { ShareCardDialog.show(this, item, getWindow()); }
 
+    private static boolean isKinopoiskSource(String address) {
+        Uri uri = Uri.parse(address);
+        String host = uri.getHost();
+        return "https".equals(uri.getScheme()) && ("kinopoisk.ru".equals(host) || (host != null && host.endsWith(".kinopoisk.ru")));
+    }
+
     void openSource(String address) {
         Uri uri = Uri.parse(address);
         if (!"https".equalsIgnoreCase(uri.getScheme())) return;
@@ -2245,6 +2314,10 @@ public final class MainActivity extends Activity {
 
     private String typeName(String type) {
         switch (type) {
+            case "ott-title": return "Кино";
+            case "ott-channel": return "Канал";
+            case "ott-showcase": case "ott-collection": return "Подборка";
+            case "video": return "Видео";
             case "movie": return "Фильм";
             case "series": return "Сериал";
             case "episode": return "Эпизод";

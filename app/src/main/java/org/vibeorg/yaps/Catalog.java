@@ -62,6 +62,7 @@ public final class Catalog {
     private final SharedPreferences preferences;
     private final CinemaRequests cinemaRequests;
     private final DiscoveryCatalog discovery;
+    final PersonalCatalog personal;
     private final List<Item> local;
     private final Map<String,Item> bundledIndex;
     private final List<Item> collection;
@@ -88,6 +89,17 @@ public final class Catalog {
         cinemaRequests = CinemaRequests.shared(context.getCacheDir().toPath(), context.getFilesDir().toPath());
         configuration = new Configuration(new Keys(preferences.getString("kinopoisk", ""),
                 preferences.getString("kinopoiskUnofficial", ""), preferences.getString("googleBooks", "")), 0);
+        personal = context.getResources().getBoolean(R.bool.personal_profile) ? PersonalCatalog.load(context) : null;
+        if (personal != null) {
+            discovery = null;
+            bundledIndex = personal.index();
+            local = personal.items();
+            collection = Collections.emptyList();
+            recents = Collections.emptyList();
+            offlineCinema = Collections.emptyMap();
+            cinema = CinemaFeed.personal(personal.rows(2, false));
+            return;
+        }
         try (InputStream stream = context.getAssets().open("catalog.json")) {
             JSONObject data = new JSONObject(readAll(stream));
             Map<String, Item> itemIndex = new LinkedHashMap<>();
@@ -140,7 +152,7 @@ public final class Catalog {
             editions.forEach((book, audiobooks) -> localChildren.put(book, Collections.unmodifiableList(audiobooks)));
             try (InputStream cinemaRows = context.getAssets().open("cinema-shelves.json")) {
                 offlineCinema = CinemaFeed.offline(new JSONObject(readAll(cinemaRows)), local);
-                cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, System.currentTimeMillis()), cinemaSeed);
+                if (personal == null) cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, System.currentTimeMillis()), cinemaSeed);
             }
             JSONObject children = object(data, "children");
             children.keys().forEachRemaining(key -> localChildren.put(key, resolve(array(children, key), itemIndex)));
@@ -154,9 +166,21 @@ public final class Catalog {
         public final String altTitle, relatedId, source, text, artistId, artistImage, albumTitle;
         public final boolean watchableOnKino;
         public final String cinemaLogo, cinemaBackdrop;
+        public final String waveBucket, waveCutout, waveRim, reply, replyExpanded, replyLink;
+        private static final JSONObject NO_WAVE = new JSONObject();
+        private static final String[] WAVE_FIELDS = {"waveBucket","waveCutout","waveRim","reply","replyExpanded","replyLink","replyMeta"};
+        private final JSONObject wave;
         /** Runtime and starting position in seconds. Zero means unknown or unset. */
         public final int duration, position;
         public final double authority;
+
+        boolean isOtt() {
+            return "ott-title".equals(type) || "ott-channel".equals(type) || "ott-showcase".equals(type) || "ott-collection".equals(type);
+        }
+
+        boolean isCinema() {
+            return isOtt() || "movie".equals(type) || "series".equals(type) || "episode".equals(type) || "video".equals(type);
+        }
 
         public Item(String id, String type, String title, String subtitle, String description,
                 String image, String media, String url) {
@@ -189,6 +213,30 @@ public final class Catalog {
                 String image, String media, String url, String altTitle, String relatedId, String source,
                 String text, int duration, int position, double authority, String artistId, String artistImage,
                 String albumTitle, boolean watchableOnKino, String cinemaLogo, String cinemaBackdrop) {
+            this(id, type, title, subtitle, description, image, media, url, altTitle, relatedId, source, text,
+                    duration, position, authority, artistId, artistImage, albumTitle, watchableOnKino, cinemaLogo, cinemaBackdrop, NO_WAVE);
+        }
+
+        private Item(String id, String type, String title, String subtitle, String description,
+                String image, String media, String url, String altTitle, String relatedId, String source,
+                String text, int duration, int position, double authority, String artistId, String artistImage,
+                String albumTitle, boolean watchableOnKino, String cinemaLogo, String cinemaBackdrop,
+                JSONObject details) {
+            JSONObject values = NO_WAVE;
+            try {
+                if (details != NO_WAVE) for (String key : WAVE_FIELDS) {
+                    if (!details.has(key) || details.isNull(key)) continue;
+                    if (values == NO_WAVE) values = new JSONObject();
+                    values.put(key,details.get(key));
+                }
+            } catch (JSONException impossible) { throw new IllegalArgumentException(impossible); }
+            this.wave = values;
+            this.waveCutout = waveArtwork(wave.optString("waveCutout"));
+            this.waveBucket = validTint(wave.optString("waveBucket"));
+            this.waveRim = validTint(wave.optString("waveRim"));
+            this.reply = wave.optString("reply").trim();
+            this.replyExpanded = wave.optString("replyExpanded").trim();
+            this.replyLink = wave.optString("replyLink").trim();
             this.cinemaLogo = https(clean(cinemaLogo));
             this.cinemaBackdrop = https(clean(cinemaBackdrop));
             this.albumTitle = clean(albumTitle);
@@ -204,12 +252,22 @@ public final class Catalog {
             this.altTitle = clean(altTitle);
             this.relatedId = clean(relatedId);
             this.artistId = clean(artistId);
-            this.artistImage = https(clean(artistImage));
+            this.artistImage = waveArtwork(artistImage);
             this.source = clean(source);
             this.text = clean(text);
             this.duration = Math.max(0, duration);
             this.position = Math.max(0, position);
             this.authority = Double.isFinite(authority) ? Math.max(0, Math.min(1, authority)) : 0;
+        }
+
+        private static String validTint(String value) {
+            return value.matches("#[0-9a-fA-F]{6}") ? value : "";
+        }
+
+        private static String waveArtwork(String value) {
+            String url = clean(value);
+            if (!PersonalCatalog.path(url).isEmpty()) return url;
+            return https(url);
         }
 
         public String key() {
@@ -218,17 +276,17 @@ public final class Catalog {
 
         public Item withMedia(String uri) {
             return new Item(id, type, title, subtitle, description, image, uri, url, altTitle,
-                    relatedId, source, text, duration, position, authority, artistId, artistImage, albumTitle, watchableOnKino, cinemaLogo, cinemaBackdrop);
+                    relatedId, source, text, duration, position, authority, artistId, artistImage, albumTitle, watchableOnKino, cinemaLogo, cinemaBackdrop, wave);
         }
 
         Item withAlbum(String releaseId, String releaseTitle) {
             return new Item(id, type, title, subtitle, description, image, media, url, altTitle,
-                    releaseId, source, text, duration, position, authority, artistId, artistImage, releaseTitle, watchableOnKino, cinemaLogo, cinemaBackdrop);
+                    releaseId, source, text, duration, position, authority, artistId, artistImage, releaseTitle, watchableOnKino, cinemaLogo, cinemaBackdrop, wave);
         }
 
         public JSONObject toJson() {
             try {
-                return new JSONObject().put("id", id).put("type", type).put("title", title)
+                JSONObject row = new JSONObject().put("id", id).put("type", type).put("title", title)
                         .put("subtitle", subtitle).put("description", description).put("image", image)
                         .put("media", media).put("url", url).put("altTitle", altTitle).put("relatedId", relatedId)
                         .put("source", source).put("text", text).put("duration", duration)
@@ -236,19 +294,27 @@ public final class Catalog {
                         .put("artistId", artistId).put("artistImage", artistImage)
                         .put("albumTitle", albumTitle).put("watchableOnKino", watchableOnKino)
                         .put("cinemaLogo", cinemaLogo).put("cinemaBackdrop", cinemaBackdrop);
+                if (wave != NO_WAVE) for (String key : WAVE_FIELDS) {
+                    if (wave.has(key)) row.put(key,wave.get(key));
+                }
+                return row;
             } catch (JSONException impossible) {
                 throw new IllegalStateException(impossible);
             }
         }
 
         public static Item fromJson(JSONObject data) throws JSONException {
+            String text = data.optString("text");
+            String textAsset = data.optString("textAsset");
+            if (text.isEmpty() && !PersonalCatalog.path(textAsset).isEmpty()) text = textAsset;
             return new Item(data.getString("id"), data.getString("type"), data.getString("title"),
                     data.optString("subtitle"), data.optString("description"), data.optString("image"),
                     data.optString("media"), data.optString("url"), data.optString("altTitle"),
-                    data.optString("relatedId"), data.optString("source"), data.optString("text"),
+                    data.optString("relatedId"), data.optString("source"), text,
                     data.optInt("duration"), data.optInt("position"), data.optDouble("authority", 0),
                     data.optString("artistId"), data.optString("artistImage"), data.optString("albumTitle"),
-                    data.optBoolean("watchableOnKino", false), data.optString("cinemaLogo"), data.optString("cinemaBackdrop"));
+                    data.optBoolean("watchableOnKino", false), data.optString("cinemaLogo"), data.optString("cinemaBackdrop"),
+                    data);
         }
     }
 
@@ -267,12 +333,17 @@ public final class Catalog {
     }
 
     public Shelf discoveryShelf(int tab) {
+        if (personal != null) {
+            List<Shelf> rows = personal.rows(tab, false);
+            return rows.isEmpty() ? new Shelf("", "", "", false, Collections.emptyList()) : rows.get(0);
+        }
         return discovery.shelf(tab);
     }
 
-    List<Shelf> audiobookRows() { return discovery.rows(3, true); }
+    List<Shelf> audiobookRows() { return personal == null ? discovery.rows(3, true) : personal.rows(3, true); }
 
     public List<Shelf> discoveryRows(int tab) {
+        if (personal != null) return personal.rows(tab, false);
         List<Shelf> rows = discovery.rows(tab);
         if (tab != 2) return rows;
         List<Shelf> enriched = new ArrayList<>();
@@ -291,7 +362,7 @@ public final class Catalog {
     public List<Item> refreshDiscovery(int tab) {
         if (tab == 0) return runProviders(Arrays.asList(() -> refreshDiscovery(1), () -> refreshDiscovery(2),
                 () -> refreshDiscovery(3)), 18);
-        if (!discovery.needsRefresh(tab)) return Collections.emptyList();
+        if (personal != null || !discovery.needsRefresh(tab)) return Collections.emptyList();
         try {
             if (tab == 2 || tab == 3) {
                 try {
@@ -358,7 +429,7 @@ public final class Catalog {
                 .putString("googleBooks", keys.googleBooks).apply();
         configuration = new Configuration(keys, configuration.generation + 1);
         cache.evictAll();
-        cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, System.currentTimeMillis()), cinemaSeed);
+        if (personal == null) cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, System.currentTimeMillis()), cinemaSeed);
     }
 
     CinemaFeed cinemaFeed() { return cinema; }
@@ -479,6 +550,7 @@ public final class Catalog {
     }
 
     public Item details(Item item) {
+        if (personal != null) return item;
         Configuration config = configuration;
         String kinoId = numericSuffix(item.id, "kp-");
         String deezerId = numericSuffix(item.id, "dz-", "playlist-", "track-");
@@ -541,6 +613,7 @@ public final class Catalog {
     }
 
     List<Item> bundledChildren(Item item) {
+        if (personal != null && !item.id.startsWith("own-")) return personal.children(item);
         List<Item> seeded = localChildren.getOrDefault(item.key(), Collections.emptyList());
         if ("album".equals(item.type)) {
             Map<String, Item> tracks = new LinkedHashMap<>();
@@ -624,6 +697,7 @@ public final class Catalog {
 
     public List<Item> children(Item item) {
         List<Item> offline = bundledChildren(item);
+        if (personal != null) return offline;
         try { return loadChildren(item, offline); }
         catch (IOException | JSONException unavailable) { return offline; }
     }
@@ -691,11 +765,13 @@ public final class Catalog {
     }
 
     public List<Item> related(Item item) {
+        if (personal != null) return Collections.emptyList();
         try { return loadRelated(item); }
         catch (IOException | JSONException unavailable) { return Collections.emptyList(); }
     }
 
     public String preview(Item item) {
+        if (personal != null) return item.media;
         if (item.media.startsWith("asset:") || item.media.startsWith("file:") || item.media.startsWith("content:")) {
             return item.media;
         }

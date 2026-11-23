@@ -103,7 +103,8 @@ final class Library {
     private static String serviceHistory(Catalog.Item item) {
         switch (item.type) {
             case "book": case "audiobook": return STARTED_BOOKS;
-            case "movie": case "series": case "episode": return STARTED_FILMS;
+            case "ott-title": case "ott-channel": case "ott-collection": case "ott-showcase":
+            case "video": case "movie": case "series": case "episode": return STARTED_FILMS;
             default: return null;
         }
     }
@@ -414,9 +415,9 @@ final class Library {
 
     boolean canDownload(Catalog.Item item) {
         if (isTrackGroup(item)) return true;
-        if (OpenMedia.bundledVideoPreview(item) || OpenMedia.hasBook(item)) return true;
+        if ((catalog.personal == null && OpenMedia.bundledVideoPreview(item)) || OpenMedia.hasBook(item)) return true;
         if ("book".equals(item.type)) return !item.text.isEmpty() || !item.description.isEmpty();
-        return (item.media.startsWith(BUNDLED_MEDIA) && MEDIA_FILE.matcher(item.media.substring(BUNDLED_MEDIA.length())).matches())
+        return !PersonalCatalog.path(item.media).isEmpty() || (item.media.startsWith(BUNDLED_MEDIA) && MEDIA_FILE.matcher(item.media.substring(BUNDLED_MEDIA.length())).matches())
             || previewUri(item.media) != null;
     }
 
@@ -440,7 +441,7 @@ final class Library {
             int index = indexOf(downloads, key);
             if (index < 0 || file.length() <= 0) return item;
             Uri local = Uri.fromFile(file);
-            if (OpenMedia.bundledVideoPreview(downloads.get(index).item)) {
+            if (catalog.personal == null && OpenMedia.bundledVideoPreview(downloads.get(index).item)) {
                 // Previous releases cached short iOS animations under the same film IDs.
                 // Only a copy of the indicated open film can carry that film's credit.
                 if (!state.getBoolean("open-preview:" + key, false)) return downloads.get(index).item;
@@ -544,8 +545,8 @@ final class Library {
                     if (bytes.length == 0 || bytes.length > available) throw new IOException("Текст недоступен");
                     Files.write(temporary.toPath(), bytes);
                 } else {
-                    String source = OpenMedia.bundledVideoPreview(item) ? OpenMedia.videoSource(item) : item.media;
-                    if (!source.startsWith(BUNDLED_MEDIA)) source = catalog.preview(item);
+                    String source = catalog.personal == null && OpenMedia.bundledVideoPreview(item) ? OpenMedia.videoSource(item) : item.media;
+                    if (!source.startsWith(BUNDLED_MEDIA) && PersonalCatalog.path(source).isEmpty()) source = catalog.preview(item);
                     copyMedia(source, temporary, available);
                 }
                 synchronized (state) {
@@ -556,7 +557,7 @@ final class Library {
                     entries.removeIf(entry -> entry.key.equals(key));
                     entries.add(0, new Entry(key, item));
                     SharedPreferences.Editor edit = state.edit().putString(DOWNLOADED, encode(entries));
-                    if (OpenMedia.bundledVideoPreview(item)) edit.putBoolean("open-preview:" + key, true);
+                    if (catalog.personal == null && OpenMedia.bundledVideoPreview(item)) edit.putBoolean("open-preview:" + key, true);
                     if (!edit.commit()) {
                         Files.deleteIfExists(destination.toPath());
                         throw new IOException("Не удалось сохранить список загрузок");
@@ -599,7 +600,7 @@ final class Library {
 
     private void copyMedia(String source, File temporary, long available) throws IOException {
         try (OutputStream output = new BufferedOutputStream(new FileOutputStream(temporary))) {
-            if (source.startsWith(BUNDLED_MEDIA)) {
+            if (source.startsWith(BUNDLED_MEDIA) || !PersonalCatalog.path(source).isEmpty()) {
                 try (InputStream input = context.getAssets().open(source.substring("asset:///".length()))) {
                     copy(input, output, available, -1);
                 }

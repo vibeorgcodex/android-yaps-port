@@ -33,6 +33,11 @@ final class CinemaFeed {
         this.rows = rows;
     }
 
+    static CinemaFeed personal(List<Catalog.Shelf> rows) {
+        List<Catalog.Item> first = rows.isEmpty() ? Collections.emptyList() : rows.get(0).items;
+        return new CinemaFeed(first, first, Collections.emptyList(), rows);
+    }
+
     static Map<String,List<Catalog.Item>> offline(JSONObject source, List<Catalog.Item> catalog) throws JSONException {
         Map<String,Catalog.Item> known = new LinkedHashMap<>();
         for (Catalog.Item item : catalog) known.put(item.id, item);

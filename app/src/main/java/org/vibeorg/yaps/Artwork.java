@@ -30,6 +30,14 @@ import java.util.concurrent.TimeUnit;
 import javax.net.ssl.HttpsURLConnection;
 
 final class Artwork {
+    interface Receiver {
+        void artworkUnavailable();
+    }
+
+    private static void unavailable(ImageView image) {
+        if (image instanceof Receiver) ((Receiver) image).artworkUnavailable();
+    }
+
     private static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
     private static final int MAX_DIMENSION = 1536;
     private static final int PORTRAIT_DIMENSION = 768;
@@ -90,7 +98,8 @@ final class Artwork {
     }
 
     private void load(String url, ImageView view, String artistId, String release) {
-        if (!url.startsWith("https://")) return;
+        boolean packaged = !PersonalCatalog.path(url).isEmpty();
+        if (!packaged && !url.startsWith("https://")) { unavailable(view); return; }
         int longestSide = Math.max(view.getWidth(), view.getHeight());
         int target = 96;
         while (target < longestSide && target < MAX_DIMENSION) target *= 2;
@@ -115,20 +124,26 @@ final class Artwork {
                 File directory = new File(view.getContext().getCacheDir(), "artist-portraits");
                 android.net.ConnectivityManager connections = view.getContext().getSystemService(android.net.ConnectivityManager.class);
                 boolean online = !artistId.isEmpty() && connections != null && connections.getActiveNetwork() != null;
-                Bitmap bitmap = artistId.isEmpty() ? loadCover(url, resolution)
+                android.graphics.drawable.Drawable localArt = packaged ? IosAssets.image(view.getContext(), url.substring(6), resolution) : null;
+                Bitmap bitmap = localArt instanceof android.graphics.drawable.BitmapDrawable
+                        ? ((android.graphics.drawable.BitmapDrawable)localArt).getBitmap()
+                        : packaged ? null : artistId.isEmpty() ? loadCover(url, resolution)
                         : portrait(directory, artistId, url, release, online);
                 boolean remember = artistId.isEmpty() || new File(directory, artistId + ".jpg").isFile();
                 main.post(() -> {
                     List<ImageView> views = pending.remove(key);
-                    if (bitmap == null || views == null) return;
-                    if (remember) cache.put(key, bitmap);
+                    if (views == null) return;
+                    if (bitmap != null && remember) cache.put(key, bitmap);
                     for (ImageView candidate : views) {
-                        if (key.equals(candidate.getTag())) display(candidate, bitmap);
+                        if (!key.equals(candidate.getTag())) continue;
+                        if (bitmap == null) unavailable(candidate);
+                        else display(candidate, bitmap);
                     }
                 });
             });
         } catch (RejectedExecutionException ignored) {
             pending.remove(key);
+            unavailable(view);
         }
     }
 

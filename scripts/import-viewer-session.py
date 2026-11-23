@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, parse_qsl, unquote, urlsplit
 
 from kinopoisk_ott import VIEWER, load_ott_html
 import personal_bookmate
+from personal_ebook import EPUB_TYPES, FB2_TYPES, convert as convert_ebook
 import personal_kinopoisk as kp
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,7 +104,8 @@ def normalize_saved(service, payload, uid, base, branch=None):
         payload = {'shelves': payload}
     if not isinstance(payload, dict):
         raise ValueError('Unsupported Kinopoisk response shape')
-    return kp.normalize(dict(payload, ownerUid=uid), uid, asset_root=base, allow_temporary_media=True)
+    return kp.normalize(dict(payload, ownerUid=uid), uid, asset_root=base,
+                        allow_temporary_media=True, defer_media_validation=True)
 
 
 def har_records(har, service, uid, base, counts):
@@ -216,6 +218,7 @@ def safe_local(ref, base):
 class CaptureAssets:
     def __init__(self, out):
         self.out, self.bodies, self.resolved = out, {}, {}
+        self.mime = {}
         self.stats = Counter()
         self.temp = out / '.captured-asset'
         (out / 'assets').mkdir()
@@ -228,7 +231,8 @@ class CaptureAssets:
                 continue
             content = resp.get('content', {})
             mime = content.get('mimeType', '').split(';')[0].lower()
-            if not (mime.startswith(('image/', 'video/', 'audio/')) or mime in ('text/plain', 'application/octet-stream')):
+            if not (mime.startswith(('image/', 'video/', 'audio/'))
+                    or mime in EPUB_TYPES | FB2_TYPES | {'text/plain', 'application/octet-stream'}):
                 continue
             b = bytes_from_content(content, MAX_BODY)
             if b is not None:
@@ -237,6 +241,7 @@ class CaptureAssets:
                     self.stats['conflictingCapturedAssets'] += 1
                 else:
                     self.bodies[url] = b
+                    self.mime[url] = mime
 
     def reference(self, value, base, kind):
         token = (base, value, kind)
@@ -256,6 +261,14 @@ class CaptureAssets:
                     shutil.copyfile(source, self.temp)
                 else:
                     self.temp.write_bytes(body)
+                if kind == 'text':
+                    converted = convert_ebook(self.temp, MAX_BODY)
+                    declared = self.mime.get(value)
+                    expected = 'epub' if declared in EPUB_TYPES else 'fb2' if declared in FB2_TYPES else None
+                    if expected and (not converted or converted[0] != expected):
+                        raise ValueError('Captured ebook format differs from its media type')
+                    if converted:
+                        self.temp.write_bytes(converted[1])
                 ext = _extension(self.temp, kind)
                 with self.temp.open('rb') as f:
                     digest = hashlib.file_digest(f, 'sha256').hexdigest()

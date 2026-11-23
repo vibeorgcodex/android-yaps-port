@@ -57,7 +57,7 @@ final class CatalogResultRow {
         LinearLayout.LayoutParams captionsBox = new LinearLayout.LayoutParams(0, -2, 1);
         captionsBox.leftMargin = ui.dp(12);
         result.addView(captions, captionsBox);
-        if ("movie".equals(item.type) || "series".equals(item.type) || "book".equals(item.type)
+        if (item.isOtt() || "movie".equals(item.type) || "series".equals(item.type) || "book".equals(item.type)
                 || "audiobook".equals(item.type) || music) {
             FrameLayout action = ui.icon(saveGlyph(host, item, domain), "Сохранить " + item.title, 40, 20,
                     host.isSaved(item) ? 0xffa332ff : IosShelfUi.SUBTITLE, null);

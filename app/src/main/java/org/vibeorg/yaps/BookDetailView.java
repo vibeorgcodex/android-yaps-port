@@ -248,6 +248,10 @@ final class BookDetailView extends ScrollView {
         });
         LinearLayout.LayoutParams listenBox = new LinearLayout.LayoutParams(-2, ui.dp(52));
         listenBox.leftMargin = ui.dp(8);
+        if (host.usesPersonalCatalog() && !audio.playable()) {
+            listen.setEnabled(false);
+            listen.setAlpha(.42f);
+        }
         actions.addView(listen, listenBox);
         renderSections();
     }

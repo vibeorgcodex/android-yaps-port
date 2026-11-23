@@ -135,7 +135,20 @@ public final class HomeView extends FrameLayout {
             feed.addView(recentStrip, recentLayout);
             if ("experiment".equals(recentlyMode)) recentStrip.setVisibility(GONE);
         }
-        if (host.isDemoMode()) {
+        if (host.usesPersonalCatalog()) {
+            List<Catalog.Shelf> movies = host.discoveryRows(2);
+            List<Catalog.Shelf> books = host.discoveryRows(3);
+            List<Catalog.Shelf> audio = host.audiobookRows();
+            List<Catalog.Shelf> music = host.discoveryRows(1);
+            addPersonalMix(movies, books, audio, music);
+            if (movies.isEmpty() && books.isEmpty() && audio.isEmpty() && music.isEmpty()) shelves.personal(feed, movies, 2);
+            else {
+                if (!movies.isEmpty()) shelves.personal(feed, movies, 2);
+                if (!books.isEmpty()) shelves.personal(feed, books, 3);
+                if (!audio.isEmpty()) shelves.personal(feed, audio, 3);
+                if (!music.isEmpty()) shelves.personal(feed, music, 1);
+            }
+        } else if (host.isDemoMode()) {
             Catalog.Shelf films = host.discoveryShelf(2);
             Catalog.Shelf music = host.discoveryShelf(1);
             Catalog.Shelf books = host.discoveryShelf(3);
@@ -179,6 +192,40 @@ public final class HomeView extends FrameLayout {
             }
         }
         addHeader("experiment".equals(recentlyMode) && recentStrip != null, recent);
+    }
+
+    private void addPersonalMix(List<Catalog.Shelf> movies, List<Catalog.Shelf> books,
+                                List<Catalog.Shelf> audio, List<Catalog.Shelf> music) {
+        List<Catalog.Shelf> editions = new ArrayList<>(books);
+        editions.addAll(audio);
+        List<List<Catalog.Item>> groups = Arrays.asList(
+                personalMixGroup(movies), personalMixGroup(editions), personalMixGroup(music));
+        List<Catalog.Item> recommendations = new ArrayList<>();
+        int ranks = Math.max(groups.get(0).size(), Math.max(groups.get(1).size(), groups.get(2).size()));
+        for (int rank = 0; rank < ranks; rank++) {
+            for (List<Catalog.Item> group : groups) {
+                if (rank < group.size() && recommendations.size() < 30) recommendations.add(group.get(rank));
+            }
+        }
+        if (!recommendations.isEmpty()) {
+            mixSection = new MixSection(recommendations);
+            feed.addView(mixSection, new LinearLayout.LayoutParams(MATCH, WRAP));
+        }
+    }
+
+    private static List<Catalog.Item> personalMixGroup(List<Catalog.Shelf> shelves) {
+        List<Catalog.Item> titles = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Catalog.Shelf shelf : shelves) {
+            for (Catalog.Item item : shelf.items) {
+                if (PersonalCatalog.path(item.image).isEmpty() || "station".equals(item.type)
+                        || (item.isOtt() && !"ott-title".equals(item.type))
+                        || ("track".equals(item.type) && PersonalCatalog.path(item.media).isEmpty())) continue;
+                if (seen.add(item.key())) titles.add(item);
+                if (titles.size() == 30) return titles;
+            }
+        }
+        return titles;
     }
 
     private void addDiscovery(Catalog.Shelf shelf, int tab) {
@@ -768,7 +815,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private boolean movie(Catalog.Item item) {
-        return "movie".equals(item.type) || "series".equals(item.type) || "episode".equals(item.type);
+        return item.isCinema();
     }
 
     private Catalog.Item saveTarget(Catalog.Item item) {
@@ -780,6 +827,7 @@ public final class HomeView extends FrameLayout {
 
     private int recentWidth(Catalog.Item item) {
         switch (item.type) {
+            case "ott-title": case "ott-channel": case "ott-collection": case "ott-showcase":
             case "series":
             case "movie":
                 return 120;
@@ -805,7 +853,7 @@ public final class HomeView extends FrameLayout {
                 presentation.edit().remove("replayIntro").apply();
                 host.getIntent().removeExtra("qa_promo_intro");
             }
-            candidates = host.isDemoMode() ? new ArrayList<>(items) : mixItems(items);
+            candidates = host.usesPersonalCatalog() || host.isDemoMode() ? new ArrayList<>(items) : mixItems(items);
             restoreDeck();
 
             pager = new MixPager(this);
@@ -1134,6 +1182,10 @@ public final class HomeView extends FrameLayout {
             String key = promoAsset(item);
             ImageView image = new ImageView(host);
             image.setScaleType(petal ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+            if (host.usesPersonalCatalog()) {
+                image.setImageDrawable(IosAssets.image(host, key, host.dp(slot.width), host.dp(slot.height)));
+                return image;
+            }
             Drawable original = HomeFixture.waveArtwork(host, item, host.dp(Math.max(slot.width, slot.height)));
             if (original == null) original = IosAssets.image(host, key, host.dp(slot.width), host.dp(slot.height));
             image.setImageDrawable(original);
@@ -1181,7 +1233,7 @@ public final class HomeView extends FrameLayout {
             boolean album = "album".equals(item.type) || "playlist".equals(item.type);
             boolean track = "track".equals(item.type);
             boolean station = "station".equals(item.type);
-            if (movie(item) || "book".equals(item.type)) {
+            if (movie(item) || "book".equals(item.type) || host.usesPersonalCatalog() && "audiobook".equals(item.type)) {
                 TextView synopsis = label(promoSynopsis(item), 13, TEXT, false);
                 synopsis.setMaxLines(3);
                 synopsis.setEllipsize(TextUtils.TruncateAt.END);
@@ -1216,7 +1268,7 @@ public final class HomeView extends FrameLayout {
                 promoIntroConsumed = true;
                 area.intro = true;
             }
-            if (album && !host.isDemoMode()) {
+            if (album && !host.isDemoMode() && !host.usesPersonalCatalog()) {
                 TextView badge = label("Новое", 13, TEXT, true);
                 badge.setId(R.id.promo_album_badge);
                 badge.setGravity(Gravity.CENTER);
@@ -1275,6 +1327,8 @@ public final class HomeView extends FrameLayout {
         }
 
         private float promoWidth(Catalog.Item item) {
+            if (host.usesPersonalCatalog() && item.isCinema()) return DeveloperMenuView.mediaWidth(host, "movie", viewportDp);
+            if (host.usesPersonalCatalog() && "audiobook".equals(item.type)) return DeveloperMenuView.mediaWidth(host, "album", viewportDp);
             return DeveloperMenuView.mediaWidth(host, item.type, viewportDp);
         }
 
@@ -1544,6 +1598,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private String promoSynopsis(Catalog.Item item) {
+        if (host.usesPersonalCatalog()) return item.description.isEmpty() ? item.title : item.description;
         switch (item.id) {
             case "kp-4540126":
                 return "Пол Атрейдес объединяется с фрименами и выбирает между любовью и судьбой целой вселенной.";
@@ -1557,7 +1612,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private boolean artistWave(Catalog.Item item) {
-        return item.id.startsWith("artist-wave-");
+        return !host.usesPersonalCatalog() && item.id.startsWith("artist-wave-");
     }
 
     private String promoAsset(Catalog.Item item) {
@@ -1640,7 +1695,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private boolean isPoster(Catalog.Item item) {
-        return "book".equals(item.type) || "movie".equals(item.type) || "series".equals(item.type);
+        return item.isCinema() || "book".equals(item.type);
     }
 
     private void suppressChildAccessibility(View... children) {

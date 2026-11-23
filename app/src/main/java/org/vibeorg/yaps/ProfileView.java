@@ -55,7 +55,7 @@ final class ProfileView extends FrameLayout {
                 new Runnable[]{host::showDeveloperMenu});
         addIsland(page, new String[]{"iconSubscriptions", "iconTvKinopoisk"},
                 new String[]{"Подписка", "Смотрите и слушайте на ТВ"},
-                new String[]{host.isDemoMode() ? "" : "Активна до 29 декабря 2026", ""}, new Runnable[]{null, null});
+                new String[]{(host.isDemoMode() || host.usesPersonalCatalog()) ? "" : "Активна до 29 декабря 2026", ""}, new Runnable[]{null, null});
         addIsland(page, new String[]{"iconSettings", "iconComment", "iconInfo", "iconExit"},
                 new String[]{"Настройки", "Чат с поддержкой", "О приложении", "Выйти"},
                 new String[]{"", "", "", ""}, new Runnable[]{settings, null, () -> SettingsMenuView.showAbout(host, back), null});
@@ -111,7 +111,7 @@ final class ProfileView extends FrameLayout {
         points.addView(bubble, new LayoutParams(host.dp(81), host.dp(80), Gravity.CENTER));
         LinearLayout balance = new LinearLayout(host);
         balance.setGravity(Gravity.CENTER);
-        balance.addView(text(host.isDemoMode() ? "0" : "617", 17.43f, Color.WHITE, true));
+        balance.addView(text((host.isDemoMode() || host.usesPersonalCatalog()) ? "0" : "617", 17.43f, Color.WHITE, true));
         ImageView pointsIcon = icon("iconPlusPoints");
         pointsIcon.setColorFilter(Color.WHITE);
         LinearLayout.LayoutParams pointsIconFrame = new LinearLayout.LayoutParams(host.dp(13), host.dp(13));
@@ -122,7 +122,7 @@ final class ProfileView extends FrameLayout {
         TextView pointsLabel = text("Баллы", 11, 0x66ffffff, false);
         pointsLabel.setGravity(Gravity.CENTER);
         place(hero, pointsLabel, 62, 14, -96, 100);
-        TextView name = text(host.isDemoMode() ? "Пользователь" : "Джет Ли Виноградов", 24, Color.WHITE, true);
+        TextView name = text(host.usesPersonalCatalog() ? host.personalName() : host.isDemoMode() ? "Пользователь" : "Джет Ли Виноградов", 24, Color.WHITE, true);
         name.setGravity(Gravity.CENTER);
         place(hero, name, 290, 29, 0, 142);
         return hero;

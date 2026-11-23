@@ -426,3 +426,15 @@ python3 qa/regression-matrix.py --apk distribution/ProtoPlus-Android-1.5.4.apk \
 ```
 
 Перед матрицей установите приложение и инструментальные тесты на выбранный эмулятор, как описано выше. Результаты выпуска содержат SHA-256 установленных файлов и размеры экрана. [Отчёт 1.5.4](RESULTS-1.5.4.md)
+
+### Личный каталог
+
+Для тестовой выгрузки UID `70000000000001` идентификатор приложения равен `org.vibeorg.yaps.personal.u888911f11be9c480`. После установки APK и instrumentation из одного результата сборки запустите матрицу с их путями.
+
+```sh
+python3 qa/regression-matrix.py --application-id org.vibeorg.yaps.personal.u888911f11be9c480 \
+  --apk "$PERSONAL_APK" --test-apk "$PERSONAL_CHECKS" --profiles reference compact \
+  --suites personal-catalog personal-wave --output build/reports/personal-fixture
+```
+
+`personal-catalog` сравнивает отображаемые карточки и их порядок с экспортом. Проверка охватывает короткие и пустые полки, локальные обложки, UTF-8 текст, открытие конкретной аудиокниги и запуск декодера. Отдельно проверяются пустой каталог и пакет другого владельца. Матрица сохраняет размеры экрана и сверяет SHA-256 обоих установленных APK.

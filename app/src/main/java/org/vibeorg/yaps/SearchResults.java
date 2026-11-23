@@ -96,7 +96,8 @@ final class SearchResults {
     static int domain(Catalog.Item item) {
         switch (item.type) {
             case "track": case "album": case "artist": case "playlist": case "station": return 1;
-            case "movie": case "series": case "episode": return 2;
+            case "ott-title": case "ott-channel": case "ott-collection": case "ott-showcase":
+            case "video": case "movie": case "series": case "episode": return 2;
             case "person":
                 String role = Catalog.normalize(item.subtitle);
                 return role.contains("писател") || role.contains("автор") ? 3 : 2;

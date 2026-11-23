@@ -27,7 +27,7 @@ final class SearchEntity {
         switch (item.type) {
             case "artist": case "playlist": return "";
             case "station": return "Моя волна";
-            case "movie": case "series": case "episode":
+            case "video": case "movie": case "series": case "episode":
                 Matcher year = YEAR.matcher(item.subtitle);
                 return year.find() ? year.group() : "";
             default: return item.subtitle;
@@ -35,6 +35,8 @@ final class SearchEntity {
     }
 
     static boolean canWatch(Catalog.Item item) {
+        if (item.isOtt()) return !item.media.isEmpty() || "ott-title".equals(item.type) && item.url.startsWith("https://hd.kinopoisk.ru/");
+        if ("video".equals(item.type)) return !item.media.isEmpty();
         if (!"movie".equals(item.type) && !"series".equals(item.type)) return false;
         // Kinopoisk metadata may contain an MP4 trailer even for an encyclopedia-only title.
         if (item.id.startsWith("kp-")) return item.watchableOnKino || item.media.startsWith("asset:///media/open/videos/");

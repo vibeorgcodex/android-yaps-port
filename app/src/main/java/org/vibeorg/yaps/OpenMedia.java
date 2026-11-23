@@ -82,18 +82,27 @@ final class OpenMedia {
                 + " · Blender";
     }
 
+    private static String personalText(Catalog.Item book) {
+        String text = PersonalCatalog.path(book.text);
+        if (text.endsWith(".txt")) return text;
+        String media = PersonalCatalog.path(book.media);
+        return media.endsWith(".txt") ? media : "";
+    }
+
     static boolean hasBook(Catalog.Item book) {
-        return book != null && "book".equals(book.type) && BOOK_ID.matcher(book.id).matches();
+        return book != null && "book".equals(book.type) && (BOOK_ID.matcher(book.id).matches() || !personalText(book).isEmpty());
     }
 
     static String bookText(Context context, Catalog.Item book) {
-        return hasBook(book) ? readBookAsset(context, book.id) : "";
+        if (!hasBook(book)) return "";
+        String personal = personalText(book);
+        return personal.isEmpty() ? readBookAsset(context, book.id) : readText(context, personal);
     }
 
     static String synopsisExcerpt(Context context, Catalog.Item book) {
         if (!hasBook(book)) return "";
         try (InputStreamReader input = new InputStreamReader(
-                context.getAssets().open("media/open/books/" + book.id + ".txt"), StandardCharsets.UTF_8)) {
+                context.getAssets().open(personalText(book).isEmpty() ? "media/open/books/" + book.id + ".txt" : personalText(book)), StandardCharsets.UTF_8)) {
             char[] prefix = new char[4096];
             int length = input.read(prefix);
             return length <= 0 ? "" : new String(prefix, 0, length);
@@ -107,8 +116,12 @@ final class OpenMedia {
     }
 
     private static String readBookAsset(Context context, String file) {
+        return readText(context, "media/open/books/" + file + ".txt");
+    }
+
+    private static String readText(Context context, String path) {
         try (BufferedReader input = new BufferedReader(new InputStreamReader(
-                context.getAssets().open("media/open/books/" + file + ".txt"), StandardCharsets.UTF_8))) {
+                context.getAssets().open(path), StandardCharsets.UTF_8))) {
             StringBuilder text = new StringBuilder();
             String line;
             while ((line = input.readLine()) != null) {

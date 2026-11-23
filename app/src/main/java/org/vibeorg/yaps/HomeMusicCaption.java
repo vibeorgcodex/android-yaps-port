@@ -22,7 +22,7 @@ final class HomeMusicCaption extends LinearLayout {
         setPadding(0, 0, host.dp(8), 0);
         setMinimumHeight(host.dp(40));
         if (!item.subtitle.isEmpty() && !"playlist".equals(item.type) && !compilation(item)) {
-            Catalog.Item artist = artistFor(item, catalog);
+            Catalog.Item artist = host.usesPersonalCatalog() ? personalArtist(item, catalog) : artistFor(item, catalog);
             FrameLayout avatar = avatar(host, item.subtitle, artist, item.artistImage);
             LayoutParams lp = new LayoutParams(host.dp(40), host.dp(40));
             lp.rightMargin = host.dp(8);
@@ -67,6 +67,15 @@ final class HomeMusicCaption extends LinearLayout {
         return new Catalog.Item("dz-" + id, "artist", item.subtitle, "", "", picture, "", "https://www.deezer.com/artist/" + id);
     }
 
+    private static Catalog.Item personalArtist(Catalog.Item item, List<Catalog.Item> catalog) {
+        for (Catalog.Item candidate : catalog) {
+            if (!"artist".equals(candidate.type)) continue;
+            if (item.artistId.isEmpty() ? candidate.title.equalsIgnoreCase(item.subtitle) : item.artistId.equals(candidate.id))
+                return candidate;
+        }
+        return null;
+    }
+
     static boolean compilation(Catalog.Item item) {
         if (!"album".equals(item.type) || !item.artistId.isEmpty() || !item.relatedId.isEmpty()) return false;
         String artist = Catalog.normalize(item.subtitle);
@@ -88,6 +97,11 @@ final class HomeMusicCaption extends LinearLayout {
         image.setContentDescription(name);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         frame.addView(image, new FrameLayout.LayoutParams(-1,-1));
+        if (host.usesPersonalCatalog()) {
+            String cover = !PersonalCatalog.path(portrait).isEmpty() ? portrait : artist == null ? "" : artist.image;
+            if (!PersonalCatalog.path(cover).isEmpty()) image.setImageDrawable(IosAssets.image(host, cover.substring(6), host.dp(40)));
+            return frame;
+        }
         Drawable local = artist == null ? null : IosAssets.image(host, IosAssets.artworkKey(artist), host.dp(40));
         if (local != null) image.setImageDrawable(local);
         else {

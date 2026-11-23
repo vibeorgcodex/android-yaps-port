@@ -48,6 +48,7 @@ public final class IosAssets {
     };
     private static final Map<String, Typeface> FONTS = new HashMap<>();
     private static volatile Map<String, Entry> index;
+    private static final Map<String, Entry> personalEntries = new java.util.concurrent.ConcurrentHashMap<>();
 
     private IosAssets() {}
 
@@ -63,7 +64,9 @@ public final class IosAssets {
     /** When both dimensions are supplied, keep enough source pixels for CENTER_CROP on either axis. */
     static Drawable image(Context context, String key, int width, int height) {
         if (key == null || key.isEmpty()) return null;
-        Entry entry = index(context).get(key);
+        String local = key.startsWith("///personal/assets/") ? PersonalCatalog.path("asset:" + key) : "";
+        Entry entry = local.isEmpty() ? index(context).get(key)
+                : personalEntries.computeIfAbsent(local, path -> new Entry(path, 0));
         if (entry == null) return null;
         int sample = width > 0 ? sampleSize(context, entry, width, height) : 1;
         String cacheKey = sample == 1 ? key : key + ":" + sample;
@@ -73,7 +76,7 @@ public final class IosAssets {
             options.inDensity = entry.density;
             options.inScaled = false;
             options.inSampleSize = sample;
-            try (InputStream buffer = context.getAssets().open(ROOT + entry.path)) {
+            try (InputStream buffer = context.getAssets().open(entry.assetPath())) {
                 bitmap = BitmapFactory.decodeStream(buffer, null, options);
             } catch (IOException ignored) {
                 return null;
@@ -131,7 +134,7 @@ public final class IosAssets {
         if (entry.width == 0) {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
-            try (InputStream buffer = context.getAssets().open(ROOT + entry.path)) {
+            try (InputStream buffer = context.getAssets().open(entry.assetPath())) {
                 BitmapFactory.decodeStream(buffer, null, bounds);
             } catch (IOException ignored) {
                 return 1;
@@ -310,6 +313,8 @@ public final class IosAssets {
         final int density;
         volatile int width;
         int height;
+
+        String assetPath() { return path.startsWith("personal/assets/") ? path : ROOT + path; }
 
         Entry(String path, int density) {
             this.path = path;

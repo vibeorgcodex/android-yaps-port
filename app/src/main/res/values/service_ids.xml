@@ -13,4 +13,8 @@
     <item type="id" name="service_vibe_selected"/>
     <item type="id" name="expanded_shelf"/>
     <item type="id" name="artist_portrait_source"/>
+    <item type="id" name="wave_artist_name"/>
+    <item type="id" name="wave_artist_photo"/>
+    <item type="id" name="wave_reply"/>
+    <item type="id" name="wave_contexts"/>
 </resources>

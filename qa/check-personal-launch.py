@@ -6,6 +6,7 @@ import re
 import hashlib
 import json
 import subprocess
+import sys
 import time
 from pathlib import Path
 from zipfile import ZipFile
@@ -13,20 +14,22 @@ from zipfile import ZipFile
 from android_smoke import Device, bounds
 from preset_checks import digest, labels, screenshot, ui
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from personal_music import normalize as normalize_music
+
 OWNER = "70000000000001"
 PACKAGE = "org.vibeorg.yaps.personal.u" + hashlib.sha256(OWNER.encode()).hexdigest()[:16]
 
 
-def expected(fixture):
+def expected(fixture, music_source):
     def data(provider):
         return json.loads((fixture / (provider + ".json")).read_text())
-    kino, books, music = data("kinopoisk"), data("bookmate"), data("music")
-    assert {row["ownerUid"] for row in (kino, books, music)} == {OWNER}, "This check uses only the synthetic fixture"
-    entities = {kind + ":" + row["id"]: row for plural,kind in
-                (("tracks","track"),("artists","artist"),("albums","album"),("playlists","playlist"))
-                for row in music.get(plural, [])}
-    groups = {"cinema": kino["shelves"], "books": books["books"], "audiobooks": books["audiobooks"],
-              "music": [{"title":r["title"],"items":[entities[k] for k in r["items"]]} for r in music["shelves"]]}
+    kino, books = data("kinopoisk"), data("bookmate")
+    assert {row["ownerUid"] for row in (kino, books)} == {OWNER}, "This check uses only the synthetic fixture"
+    path = music_source or fixture / "music.json"
+    music = normalize_music(json.loads(path.read_text()), OWNER, source_dir=path.parent,
+                            defer_media_validation=True)
+    groups = {"cinema": kino["shelves"], "books": books["books"], "audiobooks": books["audiobooks"], "music": music["music"]}
     return {kind:[(row["title"], [i["title"] for i in row["items"]]) for row in shelves]
             for kind,shelves in groups.items()}, music
 
@@ -135,9 +138,8 @@ def offline(device, enabled):
             device.shell("svc",service,"enable" if value in ("1","2","3") else "disable")
 
 
-def check_media(device, pack, fixture, output):
+def check_media(device, pack, fixture, output, record, save):
     shelves = pack["shelves"]
-    record = {}
     def first(service, playable=True):
         return next(i for r in shelves[service] for i in r["items"] if bool(i.get("media"))==playable)
     print_book, audio = first("books"), first("audiobooks")
@@ -148,6 +150,7 @@ def check_media(device, pack, fixture, output):
     ui(device,lambda ns:any(marker in n.get("text","") for n in ns), "Exact exported text is present in the reader")
     screenshot(device,output,"reader")
     record["reader"]={"title":print_book["title"],"first_line":marker}
+    save()
     device.shell("input","keyevent",4)
     ui(device,lambda ns:target(ns,"Читать") is not None, "Reader returns to its edition")
     device.shell("input","keyevent",4)
@@ -160,6 +163,7 @@ def check_media(device, pack, fixture, output):
     screenshot(device,output,"audiobook-playing")
     select(device,"Свернуть")
     record["audiobook_mini"]=check_tag(device,audio["title"])
+    save()
     device.shell("input","keyevent",4)
     films=[entry for shelf in shelves["cinema"] for entry in shelf["items"]]
     playable=next((v for v in films if v.get("media")),None)
@@ -178,12 +182,57 @@ def check_media(device, pack, fixture, output):
        "System tap starts video player")
     screenshot(device,output,"film-playing")
     record["film"]={"playable":playable["title"],"unavailable":unplayable["title"]}
+    save()
     device.shell("input","keyevent",4)
-    return record
+
+
+def check_music(device, music, report, output, save):
+    # Play a recommendation from its vertical track list.
+    open_tab(device,"tab_music")
+    select(device,"Для вас")
+    track_shelf = next(row for row in music["music"] if row["items"] and
+                       all(item["type"] == "track" for item in row["items"]))
+    _, heading = ensure_shelf(device,track_shelf["title"])
+    device.tap_node(heading)
+    track_title = track_shelf["items"][0]["title"]
+    select(device,"Слушать "+track_title)
+    report["playback"].append(check_tag(device,track_title))
+    save()
+    device.shell("input","keyevent",4)
+    select(device,"Моя волна")
+    first_station = music["stations"][0]
+    def station_track_title(station):
+        return music["children"]["station:"+station["id"]][0]["title"]
+    station_track = station_track_title(first_station)
+    nodes = ui(device,lambda ns: target(ns,first_station["title"]) is not None and
+                 control(ns,"service_my_vibe_play") is not None,"Personal station controls")
+    device.tap_node(control(nodes,"service_my_vibe_play"))
+    ui(device,lambda ns: control(ns,"service_my_vibe_play") is not None and
+       control(ns,"service_my_vibe_play").get("content-desc")=="Пауза","Station audio actually playing")
+    report["playback"].append(check_tag(device,station_track))
+    report["stations"]=[first_station["title"]]
+    save()
+    if len(music["stations"]) > 1:
+        next_station = music["stations"][1]
+        next_track = station_track_title(next_station)
+        nodes = ui(device,lambda ns: target(ns,next_station["title"]) is not None, "Neighbour station petal")
+        petals = [n for n in nodes if n.get("content-desc")==next_station["title"] and n.get("clickable")=="true"]
+        assert petals, "Missing clickable station"
+        device.tap_node(max(petals,key=lambda n: bounds(n)[2]-bounds(n)[0]))
+        nodes = ui(device,lambda ns: "Открыть плеер · "+next_track in labels(ns) and
+                   control(ns,"service_my_vibe_play").get("content-desc")=="Слушать Мою волну",
+                   "Station selection must update the track before playback")
+        device.tap_node(control(nodes,"service_my_vibe_play"))
+        ui(device,lambda ns: any(n.get("content-desc")=="Пауза" and
+                                  n.get("resource-id","").endswith(":id/service_my_vibe_play") for n in ns),
+           "Second station is playing")
+        report["playback"].append(check_tag(device,next_track))
+        report["stations"].append(next_station["title"])
+    screenshot(device,output,"station-playing")
 
 
 def run(args, output, device):
-    groups, music = expected(args.fixture)
+    groups, music = expected(args.fixture, args.music_source)
     with ZipFile(args.apk) as apk:
         pack = json.loads(apk.read("assets/personal/catalog.json"))
     assert pack.get("ownerUid") == OWNER
@@ -213,7 +262,9 @@ def run(args, output, device):
     device.viewport = (max(bounds(n)[2] for n in home), max(bounds(n)[3] for n in home))
     report["logical_size"] = list(device.viewport)
     if args.media_only:
-        report["media"] = check_media(device,pack,args.fixture,output)
+        report["media"] = {}
+        check_media(device,pack,args.fixture,output,report["media"],save)
+        check_music(device,music,report,output,save)
         report["status"]="passed"
         save()
         return
@@ -227,47 +278,12 @@ def run(args, output, device):
         if pill: select(device,pill)
         ui(device,lambda ns: target(ns,groups[service][0][0]) is not None,"Open personal "+service)
         for title,items in groups[service]:
-            style = "tracks" if service=="music" and title==groups["music"][0][0] else "posters"
+            shelf = next((r for r in music["music"] if r["title"] == title), {})
+            style = "tracks" if service=="music" and all(i["type"]=="track" for i in shelf["items"]) else "posters"
             expanded(device,title,items,style)
             report["expanded"].append({"title":title,"items":items})
             save()
-    # Play a recommendation from its vertical track list.
-    select(device,"Для вас")
-    open_tab(device,"tab_music")
-    ensure_shelf(device,groups["music"][0][0])
-    select(device,groups["music"][0][0])
-    track_title = groups["music"][0][1][0]
-    select(device,"Слушать "+track_title)
-    report["playback"].append(check_tag(device,track_title))
-    device.shell("input","keyevent",4)
-    select(device,"Моя волна")
-    first_station = music["stations"][0]
-    tracks = {t["id"]:t["title"] for t in music["tracks"]}
-    station_track = tracks[first_station["trackIds"][0]]
-    nodes = ui(device,lambda ns: target(ns,first_station["title"]) is not None and
-                 control(ns,"service_my_vibe_play") is not None,"Personal station controls")
-    device.tap_node(control(nodes,"service_my_vibe_play"))
-    ui(device,lambda ns: control(ns,"service_my_vibe_play") is not None and
-       control(ns,"service_my_vibe_play").get("content-desc")=="Пауза","Station audio actually playing")
-    report["playback"].append(check_tag(device,station_track))
-    report["stations"]=[first_station["title"]]
-    if len(music["stations"]) > 1:
-        next_station = music["stations"][1]
-        next_track = tracks[next_station["trackIds"][0]]
-        nodes = ui(device,lambda ns: target(ns,next_station["title"]) is not None, "Neighbour station petal")
-        petals = [n for n in nodes if n.get("content-desc")==next_station["title"] and n.get("clickable")=="true"]
-        assert petals, "Missing clickable station"
-        device.tap_node(max(petals,key=lambda n: bounds(n)[2]-bounds(n)[0]))
-        nodes = ui(device,lambda ns: "Открыть плеер · "+next_track in labels(ns) and
-                   control(ns,"service_my_vibe_play").get("content-desc")=="Слушать Мою волну",
-                   "Station selection must update the track before playback")
-        device.tap_node(control(nodes,"service_my_vibe_play"))
-        ui(device,lambda ns: any(n.get("content-desc")=="Пауза" and
-                                  n.get("resource-id","").endswith(":id/service_my_vibe_play") for n in ns),
-           "Second station is playing")
-        report["playback"].append(check_tag(device,next_track))
-        report["stations"].append(next_station["title"])
-    screenshot(device,output,"station-playing")
+    check_music(device, music, report, output, save)
     report["status"]="passed"
     save()
 
@@ -276,6 +292,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apk", type=Path, required=True)
     parser.add_argument("--fixture", type=Path, required=True)
+    parser.add_argument("--music-source",type=Path,help="alternate synthetic music kit registry or content-pack.json")
     parser.add_argument("--serial", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--adb", default="adb")

@@ -25,6 +25,20 @@ final class WaveStation {
         this.rim = rim;
     }
 
+    static WaveStation personal(Catalog.Item item, int index) {
+        WaveStation template = WHEEL[Math.floorMod(index, WHEEL.length)];
+        int tint = item.waveBucket.isEmpty() ? template.fill : android.graphics.Color.parseColor(item.waveBucket);
+        int rim = item.waveRim.isEmpty() ? PersonalWaveHero.artistInk(tint) : android.graphics.Color.parseColor(item.waveRim);
+        return new WaveStation(item, template.agent, tint, rim);
+    }
+
+    private WaveStation(Catalog.Item item, String agent, int fill, int rim) {
+        this.item = item;
+        this.agent = agent;
+        this.fill = fill;
+        this.rim = rim;
+    }
+
     static Catalog.Item named(String title, String artwork) {
         for (WaveStation station : WHEEL) {
             if (title.equals(station.item.title)) return station.item;
