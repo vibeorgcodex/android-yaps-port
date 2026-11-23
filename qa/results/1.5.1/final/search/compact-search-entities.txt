@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS search-entities 2 checks; viewport_dp=320x640
+workload_cpu_ms=14973 elapsed_ms=38986 initial_pss_kib=47725 final_pss_kib=63036
+Home is attached and accepts input
+Mosaic cover and row actions, 2+1 captions, neutral fill/9, actual audio decoder and pause, album/track identity, scroll and highlight, restored query, watchable and encyclopedia cinema.
+
+INSTRUMENTATION_CODE: -1

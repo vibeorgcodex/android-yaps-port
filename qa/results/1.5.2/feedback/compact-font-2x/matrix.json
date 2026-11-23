@@ -7,6 +7,45 @@
   ],
   "settings_backdrop": false,
   "repeat_demo": false,
-  "tests": [],
-  "status": "running"
+  "tests": [
+    {
+      "name": "compact-feedback-like",
+      "transcript": "compact-feedback-like.txt",
+      "screenshots": [
+        "compact-feedback-like-feedback-expanded.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 2645,
+        "elapsed_ms": 5950,
+        "cpu_percent_of_one_core": 44.5,
+        "pss_start_kib": 33260,
+        "pss_end_kib": 35641
+      },
+      "pass": true,
+      "elapsed_s": 22.64
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "52a14881cb29654b3f3d87971b186c36e7c29fef78659979d5c8abfb502bbcb6",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5aa35537a945a3d918f7321364d794b72caf100b59774357539ce6f660ee6e5a",
+      "compared_with": "build/qa152/shipping/checks.apk"
+    }
+  ]
 }

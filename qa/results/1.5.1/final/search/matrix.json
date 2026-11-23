@@ -1,0 +1,82 @@
+{
+  "suites": [
+    "search-target",
+    "search-entities"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-search-target",
+      "pass": false,
+      "error": "search-target failed, see reference-search-target.txt",
+      "focused_window_after_failure": "Window{f162df3 u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 117.63
+    },
+    {
+      "name": "reference-search-entities",
+      "transcript": "reference-search-entities.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 14202,
+        "elapsed_ms": 34509,
+        "cpu_percent_of_one_core": 41.2,
+        "pss_start_kib": 50319,
+        "pss_end_kib": 71488
+      },
+      "pass": true,
+      "elapsed_s": 53.54
+    },
+    {
+      "name": "compact-search-target",
+      "pass": false,
+      "error": "search-target failed, see compact-search-target.txt",
+      "focused_window_after_failure": "Window{eff9f2a u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 95.74
+    },
+    {
+      "name": "compact-search-entities",
+      "transcript": "compact-search-entities.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 14973,
+        "elapsed_ms": 38986,
+        "cpu_percent_of_one_core": 38.4,
+        "pss_start_kib": 47725,
+        "pss_end_kib": 63036
+      },
+      "pass": true,
+      "elapsed_s": 69.27
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5b2754cff6786eabb3c55deae390832e83bbfc04c4040f7f02138d23ce77e623",
+      "compared_with": "build/qa151/final-drop/checks.apk"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "suites": [
+    "details",
+    "design",
+    "services",
+    "mix-art"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-details",
+      "transcript": "reference-details.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 84,
+      "instrumented_process": {
+        "cpu_ms": 25646,
+        "elapsed_ms": 39929,
+        "cpu_percent_of_one_core": 64.2,
+        "pss_start_kib": 48182,
+        "pss_end_kib": 103375
+      },
+      "pass": true,
+      "elapsed_s": 266.18
+    },
+    {
+      "name": "reference-design",
+      "pass": false,
+      "error": "design failed, see reference-design.txt",
+      "focused_window_after_failure": "Window{3fee4b u0 com.android.launcher3/com.android.launcher3.Launcher}",
+      "elapsed_s": 154.02
+    },
+    {
+      "name": "reference-services",
+      "transcript": "reference-services.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 10779,
+        "elapsed_ms": 14931,
+        "cpu_percent_of_one_core": 72.2,
+        "pss_start_kib": 47817,
+        "pss_end_kib": 97023
+      },
+      "pass": true,
+      "elapsed_s": 30.33
+    },
+    {
+      "name": "reference-mix-art",
+      "transcript": "reference-mix-art.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13486,
+        "elapsed_ms": 22593,
+        "cpu_percent_of_one_core": 59.7,
+        "pss_start_kib": 47187,
+        "pss_end_kib": 87390
+      },
+      "pass": true,
+      "elapsed_s": 39.42
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "52a14881cb29654b3f3d87971b186c36e7c29fef78659979d5c8abfb502bbcb6",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.2.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5aa35537a945a3d918f7321364d794b72caf100b59774357539ce6f660ee6e5a",
+      "compared_with": "build/qa152/shipping/checks.apk"
+    }
+  ]
+}

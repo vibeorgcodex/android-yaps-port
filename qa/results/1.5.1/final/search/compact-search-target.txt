@@ -1,0 +1,30 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL search-target
+java.lang.AssertionError: Completed 13 checks
+Home is attached and accepts input
+measured tap target search_button
+one tap opens global search
+one page contains film, soundtrack and the Disney edition
+search control has screen bounds: Книги
+Books shows a real Disney Press edition
+refining a query keeps the selected service
+search control has screen bounds: Назад
+back from a service filter returns straight to Home
+measured tap target tab_books
+measured tap target search_button
+global search preserves the query across tabs
+search control has screen bounds: Стереть запрос
+QA_FAILURE_FRAME=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-failed-search-target-7062257.png
+
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:124)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:87)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.AssertionError: timed out: clear empties and focuses the field
+	at org.vibeorg.yaps.UiRegressionChecks.await(UiRegressionChecks.java:1242)
+	at org.vibeorg.yaps.UiRegressionChecks.await(UiRegressionChecks.java:1233)
+	at org.vibeorg.yaps.UiRegressionChecks.searchTarget(UiRegressionChecks.java:323)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:75)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

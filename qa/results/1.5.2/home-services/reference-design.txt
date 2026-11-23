@@ -1,0 +1,22 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL design
+java.lang.AssertionError: Completed 2 checks
+Home is attached and accepts input
+Header receives blank-space taps, its controls remain active, and its gradient tail passes input to content.
+Home: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Music: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Cinema: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Books: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Collection: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+QA_FAILURE_FRAME=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-failed-design-8870581.png
+
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:132)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:87)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.AssertionError: No intermediate reaction alpha on an animation-enabled device: UI vsync samples=3, first sample to observed removal=1133 ms, intermediate attached alpha=null [1.0, 1.0, 0.0]
+	at org.vibeorg.yaps.HomeFeedbackChecks.run(HomeFeedbackChecks.java:72)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:95)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

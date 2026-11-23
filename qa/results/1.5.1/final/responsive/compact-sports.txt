@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS sports 2 checks; viewport_dp=320x640
+workload_cpu_ms=21629 elapsed_ms=23810 initial_pss_kib=62484 final_pss_kib=83074
+Home is attached and accepts input
+964 published fixtures; 4 populated rails; dates, team marks, detail, tournament and back
+
+INSTRUMENTATION_CODE: -1

@@ -113,6 +113,10 @@ def caption_scores(sample, apk):
     # Match the photographed strokes to the shipped YS Text font, allowing for Android's
     # hinting and subpixel alignment. This also distinguishes the two real Russian strings
     # when Android excludes the child TextView from the accessibility tree.
+    # The label fills the capsule's height. Discard its top/bottom edge, where the artwork
+    # can produce bright single-pixel highlights even though the letters are centered.
+    margin = sample.height // 12
+    sample = sample.crop((0, margin, sample.width, sample.height - margin))
     median = ImageStat.Stat(sample).median[0]
     ink = sample.point(lambda value: max(0, min(255, (value - median - 15) * 255 / max(1, 235 - median))))
     box = ink.point(lambda value: 255 if value > 100 else 0).getbbox()

@@ -1,0 +1,83 @@
+{
+  "suites": [
+    "sports",
+    "components"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet",
+    "landscape"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-sports",
+      "transcript": "reference-sports.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 5758,
+        "elapsed_ms": 20396,
+        "cpu_percent_of_one_core": 28.2,
+        "pss_start_kib": 66811,
+        "pss_end_kib": 95293
+      },
+      "pass": true,
+      "elapsed_s": 76.97
+    },
+    {
+      "name": "reference-components",
+      "pass": false,
+      "error": "components failed, see reference-components.txt",
+      "elapsed_s": 148.2
+    },
+    {
+      "name": "compact-sports",
+      "transcript": "compact-sports.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 21629,
+        "elapsed_ms": 23810,
+        "cpu_percent_of_one_core": 90.8,
+        "pss_start_kib": 62484,
+        "pss_end_kib": 83074
+      },
+      "pass": true,
+      "elapsed_s": 86.89
+    },
+    {
+      "name": "compact-components",
+      "elapsed_s": 100.64,
+      "status": "interrupted",
+      "reason": "Run stopped after the reference instrumentation touch failure; fixed-window test scheduled with 1.5.2."
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "31",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "3bd3f518d6d12c319912c5e4eee14a1406d9e7d4673a8e0d8cc95b314e9b21ad",
+      "compared_with": "build/qa151/verified-3bd3/ProtoPlus-Android-1.5.1.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "5b2754cff6786eabb3c55deae390832e83bbfc04c4040f7f02138d23ce77e623",
+      "compared_with": "build/qa151/verified-3bd3/checks.apk"
+    }
+  ],
+  "error": "KeyboardInterrupt"
+}

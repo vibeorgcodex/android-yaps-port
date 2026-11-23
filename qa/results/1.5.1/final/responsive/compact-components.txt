@@ -1,0 +1,1 @@
+Interrupted before instrumentation returned. The preceding reference-components run recorded the touch injection failure.
