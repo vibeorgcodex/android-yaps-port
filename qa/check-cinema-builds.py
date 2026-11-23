@@ -2,6 +2,7 @@
 """Compare the inputs and compiled renderer behind recorded cinema promo frames across two APKs."""
 import argparse
 import csv
+from apk_artwork import asset_aliases
 import hashlib
 import json
 import tempfile
@@ -17,6 +18,7 @@ def digest(data):
 
 def apk_inputs(path):
     with zipfile.ZipFile(path) as apk:
+        aliases = asset_aliases(apk)
         table = apk.read('assets/cinema-promo.tsv').decode().splitlines()
         promos = list(csv.reader(table, delimiter='\t'))
         ids = {film for film, _, _, _ in promos}
@@ -29,13 +31,13 @@ def apk_inputs(path):
         for _, scene, logo, _ in promos:
             for key in (scene, logo):
                 file, density = index[key]
-                inputs[key] = [file, density, digest(apk.read('assets/ios_visual/' + file))]
+                inputs[key] = [file, density, digest(apk.read('assets/' + aliases.get('ios_visual/' + file, 'ios_visual/' + file)))]
         for name in ('assets/cinema-promo.tsv', 'assets/cinema-shelves.json', 'assets/discovery.json',
                      'assets/ios_visual/fonts/ys_text_bold.ttf', 'assets/ios_visual/fonts/ys_text_medium.ttf'):
             inputs[name] = digest(apk.read(name))
         for name in ('iconPlay', 'iconBookmark', 'iconBookmarkFilled'):
             file, density = index[name]
-            inputs[name] = [file, density, digest(apk.read('assets/ios_visual/' + file))]
+            inputs[name] = [file, density, digest(apk.read('assets/' + aliases.get('ios_visual/' + file, 'ios_visual/' + file)))]
         films = [item for item in json.loads(apk.read('assets/catalog.json'))['items'] if item['id'] in ids]
         inputs['catalog promo entries'] = digest(json.dumps(films, ensure_ascii=False, sort_keys=True).encode())
         return inputs

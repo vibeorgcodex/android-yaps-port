@@ -10,6 +10,8 @@ import subprocess
 import sys
 import zipfile
 
+from PIL import Image
+
 from personal_music_kit_fixture import OWNER, create
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +47,8 @@ def run(work):
     shutil.copytree(snapshot / "assets", copied / "assets", dirs_exist_ok=True)
     portable = [*builder, "--folder", copied, "--output", work / "rebuilt"]
     verified = json.loads(subprocess.check_output([*portable, "--prepare-only"], text=True))
-    if verified["catalog_sha256"] != digest or verified["asset_files"] != generated["asset_files"]:
+    if (verified["catalog_sha256"] != digest or verified["asset_files"] != generated["asset_files"]
+            or generated["artwork"] != verified.get("artwork")):
         raise ValueError("Portable import changed the generated catalog or asset set")
     target = Path(verified["snapshot"])
     document = (target / "assets/personal/catalog.json").read_bytes()
@@ -54,11 +57,13 @@ def run(work):
     if (film != repeat or film["type"] != "ott-title" or second.get("media")
             or (film["title"], second["title"]) != ("Кварц — видео", "Маяк — без видео")):
         raise ValueError("Rebuilding personal OTT metadata changed a repeated title or attached the wrong file")
-    if len({film["image"], film["cinemaBackdrop"], film["cinemaLogo"]}) != 3 or not all(
-        (target / "assets" / film[field].removeprefix("asset:///")).read_bytes() == (sources / "downloads" / name).read_bytes()
-        for field, name in (("cinemaBackdrop", "quartz-scene.png"), ("cinemaLogo", "quartz-logo.png"))
-    ):
-        raise ValueError("Shipping pack lost the distinct movie scene or transparent lettering")
+    if len({film["image"], film["cinemaBackdrop"], film["cinemaLogo"]}) != 3:
+        raise ValueError("The title's three distinct visual sources became one")
+    for field, name in (("cinemaBackdrop", "quartz-scene.png"), ("cinemaLogo", "quartz-logo.png")):
+        encoded = target / "assets" / film[field].removeprefix("asset:///")
+        with Image.open(encoded) as actual, Image.open(sources / "downloads" / name) as source:
+            if actual.size != source.size or actual.convert("RGBA").tobytes() != source.convert("RGBA").tobytes():
+                raise ValueError("Movie scene or transparent lettering lost source pixels")
     video = target / "assets" / film["media"].removeprefix("asset:///")
     duration = float(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
                            "-show_entries", "stream=duration", "-of", "csv=p=0", video], text=True).strip())
@@ -81,8 +86,13 @@ def run(work):
         raise ValueError("Incomplete music presentation in portable catalog")
     first = wave["contexts"][wave["contextIds"][0]]
     for prop in ("shapeAsset", "artworkAsset"):
-        if not first[prop].startswith("asset:///personal/assets/") or not first[prop].endswith(".png"):
-            raise ValueError("Music shape was not materialized as a PNG")
+        if not first[prop].startswith("asset:///personal/assets/"):
+            raise ValueError("Music shape or artwork is not a local asset")
+        with Image.open(target / "assets" / first[prop].removeprefix("asset:///")) as image:
+            if image.format not in ("PNG", "WEBP") or min(image.size) < 1:
+                raise ValueError("The Android shape or artwork cannot be decoded")
+            if prop == "shapeAsset" and (max(image.size) < 600 or image.convert("RGBA").getextrema()[3][0] != 0):
+                raise ValueError("The rendered shape lost its resolution or transparent background")
     subprocess.run([*portable, "--with-tests"], check=True)
     apks = list(target.glob("*.apk"))
     if len(apks) != 1:

@@ -314,7 +314,11 @@ def normalize(payload, uid, *, source_dir=None, allow_temporary_media=False, def
             for plural, heading in HEADINGS.items()
             if grouped[plural]
         ]
-    return {"music": shelves, "stations": grouped["stations"], "children": children}
+    # Artist and album links can point to exported entities outside the owner's shelves.
+    exposed = {entry["type"] + ":" + entry["id"] for shelf in shelves for entry in shelf["items"]}
+    exposed.update(entry["type"] + ":" + entry["id"] for entries in children.values() for entry in entries)
+    extra = [entry for key, entry in indexed.items() if entry["type"] != "station" and key not in exposed]
+    return {"music": shelves, "stations": grouped["stations"], "children": children, **({"items": extra} if extra else {})}
 
 
 def load_music_export(path, expected_uid):

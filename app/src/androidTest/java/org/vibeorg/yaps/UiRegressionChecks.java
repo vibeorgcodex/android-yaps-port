@@ -59,7 +59,8 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             }
         }
         boolean intro = "feedback-save".equals(scope) || "feedback-like".equals(scope);
-        if (intro || "discovery-shelves".equals(scope)) new AppSession(target, false, true).switchMode(true);
+        boolean publicDemo = "public-book-showcase".equals(scope) && target.getResources().getBoolean(R.bool.initial_demo_mode);
+        if (intro || publicDemo || "discovery-shelves".equals(scope)) new AppSession(target, false, true).switchMode(true);
         if (intro) {
             new AppSession(target, false, true).preferences("developer").edit()
                     .putBoolean(DeveloperMenuView.DEMO_PLUS_REACTIONS, "feedback-save".equals(scope)).commit();
@@ -90,7 +91,10 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 case "feedback-save": case "feedback-like":
                     passed.add(HomeFeedbackChecks.intro(runner, host, "feedback-save".equals(scope))); break;
                 case "mix-art": passed.add(HomeMixChecks.run(runner, () -> host)); break;
+                case "artwork-codecs": passed.add(ArtworkCodecChecks.run(runner,host)); break;
+                case "public-book-navigation": passed.add(PublicBookNavigationChecks.run(runner, host)); break;
                 case "public-book-showcase": passed.add(PublicBookChecks.run(runner, host)); break;
+                case "personal-storefront": passed.add(PersonalStorefrontChecks.run(runner, host)); break;
                 case "personal-catalog": passed.add(PersonalCatalogChecks.run(runner, host)); break;
                 case "book-editions": passed.add(BookEditionChecks.run(runner, host)); break;
                 case "book-reading": passed.add(BookReadingChecks.run(runner, host)); break;

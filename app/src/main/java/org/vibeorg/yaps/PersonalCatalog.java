@@ -24,14 +24,17 @@ final class PersonalCatalog {
     private final Map<String, List<Catalog.Shelf>> shelves = new LinkedHashMap<>();
     private final Map<String, List<Catalog.Item>> children = new LinkedHashMap<>();
     private final Map<String, Catalog.Item> items = new LinkedHashMap<>();
+    private final Map<String,JSONObject> editions = new LinkedHashMap<>();
+    JSONObject edition(Catalog.Item item) { return editions.get(item.key()); }
     private JSONObject contexts = new JSONObject();
     private final Map<String,List<Catalog.Item>> nested = new LinkedHashMap<>();
     private List<Catalog.Item> stations = Collections.emptyList();
     PublicBookShowcase publicBooks = new PublicBookShowcase();
+    final PersonalStorefront storefront;
     final boolean enabled;
     final String name;
 
-    private PersonalCatalog() { enabled = false; name = ""; }
+    private PersonalCatalog() { enabled = false; name = ""; storefront = new PersonalStorefront(null, this); }
 
     static PersonalCatalog load(Context context) {
         try (InputStream stream = context.getAssets().open("personal/catalog.json");
@@ -97,6 +100,9 @@ final class PersonalCatalog {
                 children.put(parent, readItems(members.getJSONArray(parent)));
             }
         }
+        JSONArray additional = pack.optJSONArray("items");
+        if (additional != null) readItems(additional);
+        storefront = new PersonalStorefront(pack.optJSONObject("storefront"), this);
         enabled = true;
     }
 
@@ -106,6 +112,9 @@ final class PersonalCatalog {
             Catalog.Item item = Catalog.Item.fromJson(source.getJSONObject(i));
             if (item.id.isEmpty() || item.title.isEmpty()) throw new JSONException("Missing catalog identity");
             items.putIfAbsent(item.key(), item);
+            JSONObject book=source.getJSONObject(i).optJSONObject("bookDetails");
+            if (book!=null) editions.putIfAbsent(item.key(),book);
+            publicBooks.addOwned(item,book);
             list.add(item);
         }
         return Collections.unmodifiableList(list);

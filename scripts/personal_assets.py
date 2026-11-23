@@ -20,6 +20,7 @@ from urllib.request import getproxies, proxy_bypass
 
 from PIL import Image, ImageOps, ImageSequence, UnidentifiedImageError
 
+from android_artwork import optimize_image
 from personal_shape import ShapeError, rasterize_shape
 from personal_ebook import EPUB_TYPES, FB2_TYPES, EbookError, convert as convert_ebook
 
@@ -291,6 +292,7 @@ def _android26_image(path):
     with Image.open(path) as original:
         frames, durations = [], []
         loop = original.info.get('loop', 0)
+        color = {'icc_profile': original.info['icc_profile']} if original.info.get('icc_profile') else {}
         for frame in ImageSequence.Iterator(original):
             pixels = ImageOps.exif_transpose(frame).convert('RGBA')
             pixels.info.clear()
@@ -298,13 +300,13 @@ def _android26_image(path):
             durations.append(frame.info.get('duration', 0))
     # The first APNG frame is also a regular transparent PNG on older Android.
     if len(frames) > 1:
-        frames[0].save(path, format='PNG', save_all=True, append_images=frames[1:], duration=durations, loop=loop)
+        frames[0].save(path, format='PNG', save_all=True, append_images=frames[1:], duration=durations, loop=loop, **color)
         return 'png'
     pixels = frames[0]
     if pixels.getextrema()[3][0] < 255:
-        pixels.save(path, format='PNG')
+        pixels.save(path, format='PNG', **color)
         return 'png'
-    pixels.convert('RGB').save(path, format='JPEG', quality=94, subsampling=0)
+    pixels.convert('RGB').save(path, format='JPEG', quality=94, subsampling=0, **color)
     return 'jpg'
 
 
@@ -319,7 +321,7 @@ class PersonalAssets:
             raise AssetError('max_bytes must be a positive number of bytes per asset')
         self.max_bytes = max_bytes
         self._sizes = {}
-        self._shape_uris = {}
+        self._image_sources = {}
         self._lock = threading.Lock()
 
     @property
@@ -332,7 +334,16 @@ class PersonalAssets:
         with self._lock:
             return sum(self._sizes.values())
 
-    def materialize(self, ref, kind, base_dir):
+    @property
+    def artwork_report(self):
+        with self._lock:
+            rows = list(self._image_sources.values())
+        return {'unique_inputs': len(rows), 'optimized': sum(row[2].optimized for row in rows),
+                'source_bytes': sum(row[3] for row in rows),
+                'encoder_input_bytes': sum(row[2].source_bytes for row in rows),
+                'encoder_output_bytes': sum(row[2].output_bytes for row in rows)}
+
+    def materialize(self, ref, kind, base_dir, *, expected_sha256=None):
         if kind not in ('shape', 'image', 'audio', 'video', 'text') or not isinstance(ref, str) or not ref:
             raise AssetError('A nonempty media reference and valid asset kind are required')
         temporary = None
@@ -356,6 +367,10 @@ class PersonalAssets:
                         output.write(chunk)
                 if not size or expected is not None and expected != size:
                     raise AssetError('Empty or incomplete personal asset')
+            source_hash = checksum.hexdigest()
+            original_size = size
+            if expected_sha256 is not None and expected_sha256 != source_hash:
+                raise AssetError('Source asset hash mismatch (SHA-256)')
             if kind == 'text':
                 converted = convert_ebook(temporary, self.max_bytes)
                 source_format = converted[0] if converted else 'txt'
@@ -367,24 +382,25 @@ class PersonalAssets:
                     text = converted[1]
                     temporary.write_bytes(text)
                     size, checksum = len(text), hashlib.sha256(text)
-            raw_shape_hash = None
             if kind == 'image':
                 with temporary.open('rb') as data:
                     xml = data.read(1024).removeprefix(codecs.BOM_UTF8).lstrip().startswith(b'<')
+                if xml and not local:
+                    raise AssetError('Only local export files may supply SVG shapes')
+                with self._lock:
+                    cached = self._image_sources.get(source_hash)
+                if cached:
+                    raw_extension, uri, _, _ = cached
+                    if mime in _DECLARED_EXTENSIONS and raw_extension not in _DECLARED_EXTENSIONS[mime]:
+                        raise AssetError('Decoded media does not match the declared HTTP type')
+                    return uri
                 if xml:
-                    if not local:
-                        raise AssetError('Only local export files may supply SVG shapes')
-                    raw_shape_hash = checksum.hexdigest()
-                    with self._lock:
-                        if raw_shape_hash in self._shape_uris:
-                            return self._shape_uris[raw_shape_hash]
                     rasterize_shape(temporary)
                     size = temporary.stat().st_size
                     if self.max_bytes is not None and size > self.max_bytes:
                         raise AssetError('Rendered SVG exceeds the configured per-asset byte limit')
-                    with temporary.open('rb') as data:
-                        checksum = hashlib.file_digest(data, 'sha256')
             extension = _extension(temporary, kind)
+            raw_extension = extension
             if mime in _DECLARED_EXTENSIONS and extension not in _DECLARED_EXTENSIONS[mime]:
                 raise AssetError('Decoded media does not match the declared HTTP type')
             if extension in ('avif', 'heif'):
@@ -392,16 +408,21 @@ class PersonalAssets:
                 size = temporary.stat().st_size
                 if self.max_bytes is not None and size > self.max_bytes:
                     raise AssetError('Android-compatible image exceeds the configured per-asset byte limit')
-                with temporary.open('rb') as data:
-                    checksum = hashlib.file_digest(data, 'sha256')
+            if kind == 'image':
+                artwork = optimize_image(temporary, temporary)
+                extension = artwork.ext
+                size = artwork.output_bytes
+                if xml or raw_extension in ('avif', 'heif') or artwork.optimized:
+                    with temporary.open('rb') as data:
+                        checksum = hashlib.file_digest(data, 'sha256')
             digest = checksum.hexdigest()
             name = digest + '.' + extension
             os.replace(temporary, self.directory / name)
             uri = 'asset:///personal/assets/' + name
             with self._lock:
                 self._sizes[digest] = size
-                if raw_shape_hash:
-                    self._shape_uris[raw_shape_hash] = uri
+                if kind == 'image':
+                    self._image_sources[source_hash] = (raw_extension, uri, artwork, original_size)
             return uri
         except (FileNotFoundError, ConnectionError, TimeoutError, socket.gaierror):
             raise AssetUnavailable('Requested media file or service is unavailable') from None

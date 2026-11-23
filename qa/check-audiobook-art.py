@@ -16,6 +16,8 @@ import zipfile
 import numpy as np
 from PIL import Image, ImageFilter
 
+from apk_artwork import asset_aliases
+
 
 def require(passed, reason):
     if not passed:
@@ -23,7 +25,7 @@ def require(passed, reason):
 
 
 def read_art(apk, index, edition):
-    return apk.read("assets/ios_visual/" + index[edition["image"].removeprefix("asset:")])
+    return apk.read("assets/" + index[edition["image"].removeprefix("asset:")])
 
 
 def register(picture, artwork):
@@ -120,10 +122,12 @@ def main():
         print_titles = {r["id"]: r for r in catalog + json.loads(apk.read("assets/discovery.json"))["books"] if r["type"] == "book"}
         audio_titles = {r["id"]: r for r in catalog if r["type"] == "audiobook"}
         index = {}
+        aliases = asset_aliases(apk)
         for table in ("open", "poetry"):
             for line in apk.read(f"assets/ios_visual/{table}.tsv").decode().splitlines():
                 key, path, _ = line.split("\t")
-                index[key] = path
+                logical = "ios_visual/" + path
+                index[key] = aliases.get(logical, logical)
         files = {}
         for key, row in audio_titles.items():
             raw = read_art(apk, index, row)

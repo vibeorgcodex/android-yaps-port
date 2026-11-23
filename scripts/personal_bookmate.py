@@ -115,11 +115,30 @@ def _edition(entry, expected):
     media_location = _location(media, download=True)
     if (cover and not image_location) or (media and not media_location):
         raise BookmateExportError("Bookmate media or cover needs a download URL or a relative file path")
+    details = {}
+    if entry.get("uuid") or (public and host in {"books.yandex.ru","bookmate.com","www.bookmate.com","bookmate.ru"}):
+        details["uuid"] = slug
+    def names(raw):
+        if isinstance(raw,str):
+            return [raw.strip()] if raw.strip() else []
+        return [name.strip() for member in raw if isinstance(name := member.get("name") if isinstance(member,dict)
+                else member,str) and name.strip()] if isinstance(raw,list) else []
+    for key, raw in (("authors", entry.get("authors_objects") or entry.get("authors") or entry.get("author")),
+                     ("readers", entry.get("narrators") or entry.get("readers"))):
+        people=names(raw)
+        if people: details[key]=people
+    if details.get("authors"): subtitle=", ".join(details["authors"])
+    for key, options in {"publisher":("publisher_name","publisher"),"isbn":("isbn",),"pages":("pages","page_count"),
+                         "age":("age_restriction","age_rating"),"duration":("duration",),"language":("language",),
+                         "publicationDate":("publication_date","published_at")}.items():
+        val=next((entry[k] for k in options if k in entry),None)
+        if isinstance(val,str) and val.strip() or isinstance(val,int) and not isinstance(val,bool):
+            details[key]=str(val).strip()
     return {"id": "yb-" + slug, "type": kind, "title": title.strip(),
             "subtitle": subtitle.strip() if isinstance(subtitle, str) else "",
             "description": description.strip() if isinstance(description, str) else "",
             "image": image_location, "media": media_location,
-            "url": url}
+            "url": url, **({"bookDetails":details} if details else {})}
 
 
 def _ranked(items):

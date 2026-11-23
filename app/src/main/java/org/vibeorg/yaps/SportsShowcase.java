@@ -441,7 +441,7 @@ final class SportsShowcase {
     private ImageView image(String asset, ImageView.ScaleType scale) {
         Bitmap bitmap = ART.get(asset);
         if (bitmap == null) {
-            try (InputStream input = host.getAssets().open("sports/" + asset)) {
+            try (InputStream input = StockArtwork.open(host, "sports/" + asset)) {
                 bitmap = BitmapFactory.decodeStream(input);
                 if (bitmap != null) ART.put(asset, bitmap);
             } catch (IOException ignored) { /* The schedule and the team names remain available. */ }

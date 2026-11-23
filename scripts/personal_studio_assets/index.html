@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Студия Прото Плюса</title><link rel="stylesheet" href="/ui/studio.css"><script src="/ui/studio.js" defer></script></head>
+<body>
+<header><div class="frame brand"><span class="brand-icon" aria-hidden="true"></span><span>Прото Плюс</span><span class="brand-divider"></span><span class="brand-app">Студия сборки</span></div></header>
+<main class="frame"><h1>Персональная сборка</h1>
+<div class="workspace">
+<aside><form id="account" class="panel account"><h2>Аккаунт</h2>
+<label for="uid">UID владельца</label><input id="uid" name="uid" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" required autocomplete="off" placeholder="Введите UID">
+<label class="check"><input id="partial" type="checkbox">Разрешить пропуски медиа</label>
+<div id="enrichment"><label class="check"><input id="enrich" type="checkbox">Дополнить метаданные по ID</label>
+<div id="budget-row" hidden><label for="budget">Лимит запросов к API</label><input type="number" min="0" step="1" id="budget" value="32"></div></div>
+<button class="primary" id="prepare" disabled>Подготовить каталог</button>
+</form><section class="panel connections"><h2>Источники</h2><div id="sources"></div></section>
+</aside>
+<section class="mainpanel"><nav aria-label="Разделы студии"><button class="nav selected" data-view="catalog">Каталог</button><button class="nav" data-view="home">Главная</button><button class="nav" data-view="build">Сборка APK</button></nav>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<div id="body" aria-live="polite"></div></section></div>
+</main><dialog id="detail"><button id="close" aria-label="Закрыть">×</button><div id="detail-body"></div></dialog>
+</body></html>

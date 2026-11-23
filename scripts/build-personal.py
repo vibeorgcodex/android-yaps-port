@@ -18,8 +18,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 import personal_bookmate
 import personal_kinopoisk
 import personal_music
+from personal_sources import source_locations
 from personal_attachments import Attachments, inventory_items
-from personal_assets import AssetUnavailable, PersonalAssets
+from personal_assets import AssetError, AssetUnavailable, PersonalAssets
 from personal_snapshot import verify_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,13 +61,19 @@ def read_source(location, service):
         raise ValueError(f"{service}: expected a JSON export of the signed-in account") from None
 
 
-def localize_item(item, materialize, overrides):
+def localize_item(item, materialize, overrides, optional_art=(), enrichment=None):
     def apply(field, kind):
         if field in overrides:
             directory, value = overrides[field]
             item[field] = materialize(value, kind, directory)
         elif item.get(field):
-            item[field] = materialize(item[field], kind)
+            try:
+                item[field] = materialize(item[field], kind)
+            except AssetError:
+                if field not in optional_art:
+                    raise
+                item.pop(field,None)
+                enrichment.stats["artUnavailable"] += 1
 
     for field in PICTURES:
         apply(field, "image")
@@ -86,9 +93,13 @@ def localize_item(item, materialize, overrides):
 
 
 def normalized_source(name, location, uid, defer_music_files=False):
-    location = str(location)
+    location = str(location).replace("{uid}", uid)
+    from personal_storefront import collect_evidence
     if name == "kinopoisk" and not urlsplit(location).scheme and Path(location).suffix.lower() in {".htm", ".html"}:
-        return personal_kinopoisk.load_ott_html(Path(location), uid), Path(location).resolve(strict=True).parent
+        base = Path(location).resolve(strict=True).parent
+        normalized = personal_kinopoisk.load_ott_html(Path(location), uid)
+        normalized["_storefrontEvidence"] = collect_evidence(name, None, normalized, uid, source_dir=base)
+        return normalized, base
     payload, base = read_source(location, name)
     if name == "kinopoisk":
         normalized = personal_kinopoisk.normalize(payload, uid, asset_root=base, allow_temporary_media=True, defer_media_validation=True)
@@ -97,12 +108,15 @@ def normalized_source(name, location, uid, defer_music_files=False):
     else:
         normalized = personal_music.normalize(payload, uid, source_dir=base, allow_temporary_media=True,
                                               defer_media_validation=defer_music_files)
+    normalized["_storefrontEvidence"] = collect_evidence(name, payload, normalized, uid, source_dir=base)
     return normalized, base
 
 
-def ingest(name, location, uid, catalog, store, allow_missing_media, attachments):
+def ingest(name, location, uid, catalog, store, allow_missing_media, attachments, enrichment=None):
     location = str(location)
     normalized, base = normalized_source(name, location, uid, bool(attachments.entries) or allow_missing_media)
+    if enrichment is not None:
+        enrichment.apply(name, normalized)
     visited = set()
     resolved = {}
 
@@ -125,9 +139,20 @@ def ingest(name, location, uid, catalog, store, allow_missing_media, attachments
         for item in entries:
             # Providers can reuse a dictionary for a track in several shelves.
             if id(item) not in visited:
-                localize_item(item, materialize, attachments.find(name, item))
+                localize_item(item, materialize, attachments.find(name, item),
+                              enrichment.optional.get(id(item), ()) if enrichment else (), enrichment)
                 visited.add(id(item))
 
+    extra = normalized.get("items", [])
+    if extra:
+        known = {(i["type"], i["id"]) for i in catalog.get("items", [])}
+        for item in extra:
+            key = (item["type"], item["id"])
+            if key in known:
+                continue
+            collect([item])
+            catalog.setdefault("items", []).append(item)
+            known.add(key)
     for service in SHELVES:
         if service in normalized:
             for shelf in normalized[service]:
@@ -150,6 +175,7 @@ def ingest(name, location, uid, catalog, store, allow_missing_media, attachments
                 if context.get(field):
                     context[field] = materialize(context[field], "image")
         catalog["musicWave"] = wave
+    return normalized.get("_storefrontEvidence", {})
 
 
 def locate_folder(folder, uid, explicit=()):
@@ -172,7 +198,16 @@ def locate_folder(folder, uid, explicit=()):
     return found
 
 
-def prepare(uid, locations, output, allow_missing_media=False, source_folder=None, public_books=None):
+def load_bindings(location, uid):
+    if location is None:
+        return None
+    data = json.loads(Path(location).read_text(encoding="utf-8-sig"), object_pairs_hook=personal_kinopoisk.distinct_keys)
+    if not isinstance(data, dict) or data.get("ownerUid") != uid:
+        raise ValueError("Storefront bindings belong to a different owner")
+    return data
+
+
+def prepare(uid, locations, output, allow_missing_media=False, source_folder=None, public_books=None, bindings_path=None, *, enrich_metadata=False, enrichment_budget=32):
     dest = Path(output)
     dest.mkdir(parents=True, exist_ok=True, mode=0o700)
     with tempfile.TemporaryDirectory(prefix=".prepare-", dir=dest) as temporary:
@@ -185,14 +220,20 @@ def prepare(uid, locations, output, allow_missing_media=False, source_folder=Non
         if not active and public_books is None:
             raise ValueError("Нет экспорта владельца. Укажите --kinopoisk, --bookmate или --music либо настройте YAPS_*_EXPORT. APK не создан.")
         attachments = Attachments(uid, locations, source_folder)
+        evidence = []
+        from personal_enrichment import Enricher
+        enrichment = Enricher(enrichment_budget) if enrich_metadata else None
         for name in active:
-            ingest(name, locations[name], uid, catalog, store, allow_missing_media, attachments)
+            evidence.append(ingest(name, locations[name], uid, catalog, store, allow_missing_media, attachments, enrichment))
         attachments.check_all_used()
         if public_books is not None:
             from personal_public_books import embed
             catalog["publicBookShowcase"], missing = embed(public_books, store, allow_missing_media)
             if missing:
                 catalog.setdefault("availability", {}).setdefault("missingMedia", {})["publicBooks"] = {"image": missing}
+        from personal_storefront import compose
+        catalog["storefront"] = compose(catalog, bindings=load_bindings(bindings_path, uid), evidence=evidence)
+        catalog["artwork"] = store.artwork_report
         encoded = (json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
         (staged / "personal/catalog.json").write_bytes(encoded)
         digest = hashlib.sha256(encoded).hexdigest()
@@ -216,6 +257,8 @@ def prepare(uid, locations, output, allow_missing_media=False, source_folder=Non
                   for key, v in catalog["shelves"].items()}
         return folder, {"sources": active, "shelves": counts, "stations": len(catalog["stations"]),
                         "asset_files": store.count, "asset_bytes": store.bytes, "catalog_sha256": digest,
+                        "artwork": catalog["artwork"],
+                        **({"enrichment": dict(enrichment.stats)} if enrichment else {}),
                         **({"availability": catalog["availability"]} if "availability" in catalog else {})}
 
 
@@ -297,9 +340,11 @@ def main():
     parser.add_argument("--uid", required=True)
     parser.add_argument("--folder", type=Path, help="owner's source folder or portable offline snapshot")
     for name in PROVIDERS:
-        parser.add_argument("--" + name, default=os.environ.get("YAPS_" + name.upper() + "_EXPORT"),
-                            help="owner-bound JSON file or an authorized account export HTTPS URL")
+        parser.add_argument("--" + name, help="owner-bound JSON file or an authorized account export HTTPS URL")
     parser.add_argument("--output", type=Path, default=ROOT / "build/personal", help="private output directory")
+    parser.add_argument("--storefront", type=Path, help="private mapping of actual source shelves, mix candidates and history")
+    parser.add_argument("--enrich-metadata",action="store_true",help="Fill missing data for exact public Kinopoisk/Deezer IDs while preparing raw exports")
+    parser.add_argument("--enrichment-budget",type=int,default=32,help="Maximum public metadata requests for this import")
     parser.add_argument("--public-books", type=Path, help="add the supplied anonymous public_books storefront separately from personal recommendations")
     parser.add_argument("--inventory", action="store_true", help="list normalized type, id and title without fetching referenced media or assembling an APK")
     parser.add_argument("--prepare-only", action="store_true", help="validate and package the catalog without Gradle")
@@ -310,6 +355,8 @@ def main():
     os.umask(0o077)
     try:
         uid = args.uid
+        if args.enrichment_budget < 0:
+            raise ValueError("The metadata request budget must be nonnegative")
         if not re.fullmatch(r"[0-9]{1,20}", uid):
             raise ValueError("UID must contain 1 to 20 ASCII digits")
         out = args.output.resolve()
@@ -320,6 +367,8 @@ def main():
             raise ValueError("Select the actual input directory or ZIP without symlinks")
         is_zip = raw and raw.is_file() and raw.suffix.lower() == ".zip"
         if is_zip or (raw and any((raw / manifest).is_file() for manifest in ("assets/personal/catalog.json", "personal/catalog.json"))):
+            if args.enrich_metadata:
+                raise ValueError("--enrich-metadata applies only to raw exports; an offline snapshot is already sealed")
             from personal_snapshot import import_snapshot
             if any(getattr(args, name) for name in PROVIDERS):
                 raise ValueError("Choose either a complete offline snapshot or new source exports")
@@ -329,27 +378,32 @@ def main():
                     folder, report = import_snapshot(unpack_bundle(raw, Path(stage), uid), uid, out)
             else:
                 folder, report = import_snapshot(raw, uid, out)
-            if args.public_books:
+            manifest = json.loads((folder / "assets/personal/catalog.json").read_bytes())
+            if args.public_books or args.storefront or "storefront" not in manifest:
                 from personal_public_books import add_to_snapshot
-                folder, report = add_to_snapshot(folder, uid, out, args.public_books, args.allow_missing_media)
+                folder, report = add_to_snapshot(folder, uid, out, args.public_books, args.allow_missing_media,
+                                                 bindings=load_bindings(args.storefront, uid))
         else:
             if raw and not raw.is_dir():
                 raise ValueError("--folder expects a directory or a prepared ZIP")
             explicit = {name: getattr(args, name) for name in PROVIDERS if getattr(args, name)}
             locations = locate_folder(raw, uid, explicit) if raw else {}
             locations.update(explicit)
-            if args.inventory:
-                if not locations:
-                    raise ValueError("Select an owner export for the inventory")
-                found = []
-                for name, location in locations.items():
-                    found.extend(inventory_items(normalized_source(name, location, uid, True)[0]))
-                print(json.dumps(found, ensure_ascii=False, indent=2))
-                return 0
             public_books = args.public_books
             if public_books is None and raw and (raw / "public_books/catalog.json").is_file():
                 public_books = raw / "public_books"
-            folder, report = prepare(uid, locations, out, args.allow_missing_media, source_folder=raw, public_books=public_books)
+            bindings = args.storefront or (raw / "storefront.json" if raw and (raw / "storefront.json").is_file() else None)
+            with source_locations(uid, locations, out) as collected:
+                if args.inventory:
+                    if not collected:
+                        raise ValueError("Select an owner export for the inventory")
+                    found = []
+                    for name, location in collected.items():
+                        found.extend(inventory_items(normalized_source(name, location, uid, True)[0]))
+                    print(json.dumps(found, ensure_ascii=False, indent=2))
+                    return 0
+                folder, report = prepare(uid, collected, out, args.allow_missing_media, source_folder=raw, public_books=public_books, bindings_path=bindings,
+                                         enrich_metadata=args.enrich_metadata, enrichment_budget=args.enrichment_budget)
         if args.inventory:
             catalog = json.loads((folder / "assets/personal/catalog.json").read_bytes())
             print(json.dumps(list(inventory_items({**catalog, **catalog["shelves"]})), ensure_ascii=False, indent=2))
@@ -364,6 +418,10 @@ def main():
             report["bundle"] = str(create_bundle(folder / "assets", bundle, uid))
         catalog = json.loads((folder / "assets/personal/catalog.json").read_bytes())
         report["offline_content"] = coverage(catalog)
+        if "storefront" in catalog:
+            front = catalog["storefront"]
+            report["home"] = {"mix": len(front["mix"]), "recently": len(front["recently"]),
+                              "sections": [{"id": row["id"], "items": len(row["items"])} for row in front["home"]]}
         if "publicBookShowcase" in catalog:
             from personal_public_books import metrics
             report["public_book_showcase"] = metrics(catalog["publicBookShowcase"])

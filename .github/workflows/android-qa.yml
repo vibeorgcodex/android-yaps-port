@@ -48,12 +48,24 @@ jobs:
           python3 qa/test-personal-music.py
       - name: Build and verify the synthetic personal APK from a portable snapshot
         run: python3 qa/check-personal-ci.py --work build/ci-personal
+      - name: Verify anonymous book covers in the signed demo
+        run: |
+          public_fixture=build/ci-public-books
+          python3 qa/personal_showcase_fixture.py --output "$public_fixture/books.har"
+          python3 scripts/fetch-book-showcases.py --offline --har "$public_fixture/books.har" --output "$public_fixture/export"
+          python3 scripts/public_book_har.py --har "$public_fixture/books.har" --resources "$public_fixture/export/resources.json" --output "$public_fixture/covers/map.json"
+          python3 scripts/import-public-books.py --export "$public_fixture/export" --cover-map "$public_fixture/covers/map.json" --output "$public_fixture/assets"
+          public_assets="$GITHUB_WORKSPACE/$public_fixture/assets"
+          ./gradlew --max-workers=2 "-PpublicBooksAssets=$public_assets" :app:assembleDemoPlusRelease
+          catalog_hash=$(sha256sum "$public_assets/public_books/catalog.json" | cut -d' ' -f1)
+          python3 qa/verify-release.py "app/build/public-books/$catalog_hash/outputs/apk/demoPlus/release/app-demoPlus-release.apk" --package org.vibeorg.yaps.demo.plus --public-books-assets "$public_assets" --tools "$ANDROID_HOME/build-tools/36.0.0"
       - name: Build and lint
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleStandardRelease :app:assembleDemoPlusRelease :app:assembleDemoLikesRelease :app:assembleStandardDebugAndroidTest :app:lintStandardDebug
       - name: Decode and measure every bundled preview
         run: |
           python3 qa/music-shader.py --apk app/build/outputs/apk/standard/release/app-standard-release.apk
           python3 qa/check-cover-resolution.py --apk app/build/outputs/apk/standard/release/app-standard-release.apk
+          python3 qa/check-packaged-artwork.py app/build/outputs/apk/standard/release/app-standard-release.apk --aapt2 "$ANDROID_HOME/build-tools/36.0.0/aapt2" --require-mapping
           python3 qa/check-open-media.py --apk app/build/outputs/apk/standard/release/app-standard-release.apk --output open-media.json
       - name: Verify and publish all three signed applications
         run: |
@@ -185,3 +197,88 @@ jobs:
         with:
           name: Android-QA-demo-updates-API-31
           path: evidence/
+
+  personal-storefront:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      STOREFRONT_WORK: build/ci-storefront
+      FIXTURE_UID: '70000000000001'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow numpy
+      - name: Install FFmpeg for the synthetic media
+        run: |
+          if ! command -v ffprobe >/dev/null || ! ffmpeg -hide_banner -encoders 2>/dev/null | grep -w libx264 >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+            install -d "$RUNNER_TEMP/storefront-media-bin"
+            ln -sf /usr/bin/ffmpeg /usr/bin/ffprobe "$RUNNER_TEMP/storefront-media-bin/"
+            echo "$RUNNER_TEMP/storefront-media-bin" >> "$GITHUB_PATH"
+          fi
+      - name: Combine owner recommendations with an offline public editorial capture
+        run: |
+          python qa/create-storefront-fixture.py --output "$STOREFRONT_WORK/owner"
+          python qa/personal_showcase_fixture.py --editorial --output "$STOREFRONT_WORK/editorial.har"
+          python scripts/fetch-book-showcases.py --offline --har "$STOREFRONT_WORK/editorial.har" --output "$STOREFRONT_WORK/public-export"
+          python scripts/public_book_har.py --har "$STOREFRONT_WORK/editorial.har" --resources "$STOREFRONT_WORK/public-export/resources.json" --output "$STOREFRONT_WORK/covers/map.json"
+          python scripts/import-public-books.py --export "$STOREFRONT_WORK/public-export" --cover-map "$STOREFRONT_WORK/covers/map.json" --output "$STOREFRONT_WORK/public-assets"
+          python scripts/build-personal.py --uid "$FIXTURE_UID" --folder "$STOREFRONT_WORK/owner" --public-books "$STOREFRONT_WORK/public-assets" --output "$STOREFRONT_WORK/prepared" --prepare-only --bundle "$STOREFRONT_WORK/owner.zip" > "$STOREFRONT_WORK/prepare.json"
+      - name: Build and verify the signed personal APK and its instrumentation from the portable ZIP
+        run: |
+          python scripts/build-personal.py --uid "$FIXTURE_UID" --folder "$STOREFRONT_WORK/owner.zip" --output "$STOREFRONT_WORK/installed" --with-tests
+          python - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+
+          work = Path(os.environ["STOREFRONT_WORK"])
+          digest = json.loads((work / "prepare.json").read_text())["catalog_sha256"]
+          (apk,) = (work / "installed" / digest).glob("*.apk")
+          (outputs,) = Path("app/build/personal-variants").glob(f"*/{digest}/outputs/apk")
+          app = json.loads((outputs / "personal/release/output-metadata.json").read_text())
+          checks = outputs / "androidTest/personal/debug"
+          test = json.loads((checks / "output-metadata.json").read_text())
+          (artifact,) = test["elements"]
+          test_apk = checks / artifact["outputFile"]
+          if not test_apk.is_file() or test["applicationId"] != app["applicationId"] + ".test":
+              raise ValueError("Personal application and instrumentation packages do not match")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print(f"STOREFRONT_APP={apk.resolve()}", file=env)
+              print(f"STOREFRONT_TEST={test_apk.resolve()}", file=env)
+              print(f"STOREFRONT_PACKAGE={app['applicationId']}", file=env)
+          PYTHON
+      - name: Enable KVM for Android 8
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          target: default
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r -t "$STOREFRONT_APP"
+            adb install -r -t "$STOREFRONT_TEST"
+            adb shell svc wifi disable
+            adb shell svc data disable
+            python qa/regression-matrix.py --serial "$(adb get-serialno)" --application-id "$STOREFRONT_PACKAGE" --apk "$STOREFRONT_APP" --test-apk "$STOREFRONT_TEST" --profiles reference compact --suites personal-storefront public-book-navigation artwork-codecs --output evidence/owner-storefront
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-QA-personal-storefront-API-26
+          path: |
+            evidence/owner-storefront/
+            build/ci-storefront/prepare.json

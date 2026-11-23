@@ -34,7 +34,8 @@ class PersonalShapeTests(unittest.TestCase):
           <rect width="100" height="50" fill="url(#shade)" mask="url(#oval)"/></svg>""")
         uri = self.store.materialize(svg.name, 'image', self.base)
         output = self.store.directory / uri.rsplit('/', 1)[1]
-        self.assertEqual(uri, 'asset:///personal/assets/' + hashlib.sha256(output.read_bytes()).hexdigest() + '.png')
+        self.assertEqual(uri, 'asset:///personal/assets/' + hashlib.sha256(output.read_bytes()).hexdigest() + output.suffix)
+        self.assertIn(output.suffix, ('.png', '.webp'))
         with Image.open(output) as image:
             self.assertEqual((image.mode, image.size), ('RGBA', (640, 320)))
             self.assertEqual(image.getpixel((2, 2))[3], 0)

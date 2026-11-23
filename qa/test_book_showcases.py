@@ -61,6 +61,21 @@ class PublicShowcases(unittest.TestCase):
     def output(self, name):
         return json.loads((self.out / (name + ".json")).read_text())
 
+    def test_inline_collection_keeps_typed_members_and_self_reference_without_fetch(self):
+        import collections
+        crawl=object.__new__(collector.Crawl)
+        crawl.resources={}
+        crawl.unknown=collections.Counter()
+        crawl.reasons=set()
+        nested={"type":"bookshelf","uuid":"shelf","title":"Shelf","objects":[
+            {"type":"comic","uuid":"first","title":"Comic"},
+            {"type":"bookshelf","uuid":"shelf","title":"Shelf"},
+            {"type":"book","uuid":"first","title":"Book"},{"type":"comic","uuid":"first","title":"Comic"}]}
+        crawl.resource(nested)
+        self.assertEqual(crawl.resources[("bookshelf","shelf")]["members"],
+                         [{"type":r["type"],"uuid":r["uuid"]} for r in nested["objects"]])
+        self.assertEqual(len(crawl.resources),3)
+
     def test_navigation_cycles_section_order_duplicates_promo_children_and_commit_hash_cache(self):
         first = item("one")
         wrapped = {"object_type": "post_v6", "object": {"uuid": "promo", "resource": item("two-audio", "audiobook")}}

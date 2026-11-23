@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from zipfile import ZipFile
+from apk_artwork import verify_images
 import xml.etree.ElementTree as ET
 
 from PIL import Image, ImageChops, ImageStat
@@ -186,5 +188,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path, nargs="?")
     parser.add_argument("--archive", type=Path, help="extracted first iOS design-reference archive")
+    parser.add_argument("--apk", type=Path, help="verify delivered derivatives against the stock manifest")
     args = parser.parse_args()
     check(args.reference, args.archive)
+    if args.apk:
+        with ZipFile(args.apk) as archive:
+            print(json.dumps(verify_images(archive),sort_keys=True))

@@ -69,7 +69,7 @@ final class EntityHeaderView extends FrameLayout {
         if (movie) {
             FrameLayout.LayoutParams barFrame = (FrameLayout.LayoutParams) toolbar.getLayoutParams();
             String logo = scroll instanceof MovieDetailView ? ((MovieDetailView) scroll).titleLogo() : "";
-            boolean hasLogo = logo.startsWith("https://");
+            boolean hasLogo = logo.startsWith("https://") || !PersonalCatalog.path(logo).isEmpty();
             barFrame.height = Math.max(hasLogo ? host.dp(88) : button, caption.getLineHeight() * 2);
             toolbar.setLayoutParams(barFrame);
             int availableWidth = Math.min(host.dp(1100), host.getResources().getDisplayMetrics().widthPixels);
@@ -160,7 +160,7 @@ final class EntityHeaderView extends FrameLayout {
         String imageKey = artworkKey(item);
         if (movie) {
             Catalog.Item hero = item;
-            if (facts != null && facts.backdrop.startsWith("https://")) {
+            if (facts != null && (facts.backdrop.startsWith("https://") || !PersonalCatalog.path(facts.backdrop).isEmpty())) {
                 hero = new Catalog.Item("still-" + item.id, item.type, item.title, "", "", facts.backdrop, "", "");
                 imageKey = "";
             }

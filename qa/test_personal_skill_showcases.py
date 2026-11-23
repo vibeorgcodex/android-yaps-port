@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
+from PIL import Image
 from personal_showcase_fixture import create
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,7 +97,12 @@ class SkillShowcases(unittest.TestCase):
         self.assertFalse(self.net.exists())
         catalog = json.loads((self.out / 'public_books/catalog.json').read_bytes())
         image = catalog['items'][0]['image'].removeprefix('asset:///public_books/')
-        self.assertTrue((self.out / 'public_books' / image).read_bytes().startswith(b'\x89PNG'))
+        with Image.open(self.out / 'public_books' / image) as cover:
+            self.assertIn(cover.format, ('PNG', 'WEBP'))
+            self.assertEqual(cover.width, cover.height)
+            pixels = cover.convert('RGBA')
+            self.assertEqual(pixels.getpixel((0, 0))[3], 0)
+            self.assertEqual(pixels.getpixel((cover.width // 2, cover.height // 2)), (146, 116, 188, 255))
 
     def test_partial_har_an_authenticated_image_response_is_never_used(self):
         doc = json.loads(self.har.read_bytes())

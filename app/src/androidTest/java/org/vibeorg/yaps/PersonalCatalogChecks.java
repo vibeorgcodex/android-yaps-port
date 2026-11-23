@@ -20,7 +20,9 @@ final class PersonalCatalogChecks {
     static String run(Instrumentation runner, MainActivity host) {
         Catalog catalog = new Catalog(host);
         check(host.usesPersonalCatalog() && host.isPersonalMode(), "UID-specific pack loaded");
-        check(catalog.initialRecents().isEmpty() && catalog.initialCollection().isEmpty(), "new personal account starts clean");
+        check(catalog.initialRecents().size() == catalog.personal.storefront.recent.size()
+                && catalog.initialCollection().size() == catalog.personal.storefront.items(PersonalStorefront.Section.FAVORITES).size(),
+                "personal defaults come only from this account's storefront");
         try {
             JSONObject empty = new JSONObject("{\"schemaVersion\":1,\"ownerUid\":\"70000000000001\","
                     + "\"shelves\":{\"music\":[],\"books\":[],\"audiobooks\":[],\"cinema\":[]},\"stations\":[]}");
@@ -176,12 +178,12 @@ final class PersonalCatalogChecks {
                 ancestor = (View)ancestor.getParent();
             check(ancestor instanceof android.widget.ScrollView, "mix and shelves share the vertical home scroll");
             android.widget.ScrollView page = (android.widget.ScrollView)ancestor;
-            View firstShelf = find(page, catalog.discoveryRows(2).get(0).title);
-            check(firstShelf != null, "first original shelf is still on Home");
+            View firstShelf = page.findViewWithTag("home-shelf:favorites");
+            check(firstShelf != null, "first semantic shelf is on Home");
             android.graphics.Rect bounds = new android.graphics.Rect(0, 0, firstShelf.getWidth(), firstShelf.getHeight());
             page.offsetDescendantRectToMyCoords(firstShelf, bounds);
             page.scrollTo(0, bounds.top - host.dp(96));
-            check(page.getScrollY() > 0 && firstShelf.getGlobalVisibleRect(bounds), "source shelf reachable below mix");
+            check(page.getScrollY() > 0 && firstShelf.getGlobalVisibleRect(bounds), "favorites reachable below mix");
         });
     }
 

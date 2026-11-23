@@ -203,6 +203,15 @@ final class BookReadingChecks {
         throw new AssertionError("Modal frame did not settle: " + name);
     }
 
+    private static long[] decoderClock(Instrumentation runner,android.media.MediaPlayer player) {
+        return onUi(runner,() -> {
+            long before=SystemClock.elapsedRealtime();
+            long position=player.getCurrentPosition();
+            long after=SystemClock.elapsedRealtime();
+            return new long[]{before+(after-before)/2,position};
+        });
+    }
+
     private static int progress(Instrumentation runner) {
         AccessibilityNodeInfo seek = node(runner, "Положение в аудиокниге");
         return seek == null || !seek.isEnabled() || seek.getRangeInfo() == null ? -1 : Math.round(seek.getRangeInfo().getCurrent());
@@ -263,12 +272,25 @@ final class BookReadingChecks {
         await(() -> node(runner, "1,5×") != null && node(runner, "Воспроизвести") != null, "speed change preserved pause");
         tap(runner, "Воспроизвести");
         await(() -> node(runner,"Пауза") != null, "resume at chosen speed");
-        long begin = SystemClock.elapsedRealtime();
-        int initial = progress(runner);
+        // Read the decoder and its monotonic clock together. Accessibility queries and the
+        // 1,000-step visual timeline have independent delays, which distort a short rate sample.
+        android.media.MediaPlayer decoder = onUi(runner, () -> {
+            try {
+                java.lang.reflect.Field manager = MainActivity.class.getDeclaredField("media");
+                manager.setAccessible(true);
+                java.lang.reflect.Field nativePlayer = MediaController.class.getDeclaredField("player");
+                nativePlayer.setAccessible(true);
+                return (android.media.MediaPlayer)nativePlayer.get(manager.get(host));
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
+        float configured = onUi(runner, () -> decoder.getPlaybackParams().getSpeed());
+        check(Math.abs(configured-1.5f)<.01f,"speed applied to actual Android decoder");
+        long[] initial = decoderClock(runner,decoder);
         SystemClock.sleep(4500);
-        int end = progress(runner);
-        float actualRate = (end-initial)*firstSeconds / (float)(SystemClock.elapsedRealtime()-begin);
-        check(actualRate > 1.12f && actualRate < 1.98f, "measured decoder rate 1.5x, got " + actualRate);
+        long[] end = decoderClock(runner,decoder);
+        float actualRate = (end[1]-initial[1])/(float)(end[0]-initial[0]);
+        check(actualRate > 1.12f && actualRate < 1.98f, "measured decoder rate 1.5x, got " + actualRate
+                + " from " + (end[1]-initial[1]) + "ms over " + (end[0]-initial[0]) + "ms");
         tap(runner, "Пауза");
         tap(runner, "Скорость воспроизведения");
         tap(runner, "Скорость 1×");

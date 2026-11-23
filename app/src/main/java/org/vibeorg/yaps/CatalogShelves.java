@@ -134,7 +134,7 @@ final class CatalogShelves {
     void media(LinearLayout feed, String title, List<Catalog.Item> items, int service, boolean ranked) {
         if (items.isEmpty()) return;
         List<Catalog.Item> shown = ranked && !host.usesPersonalCatalog() ? items.subList(0, Math.min(10, items.size())) : items;
-        heading(feed, title, !ranked, ranked, () -> open(title, shown, service));
+        heading(feed, title, !ranked, ranked, service == 0 ? () -> host.showTab(4) : () -> open(title, shown, service));
         feed.addView(ui.rail(16, 8, (row, viewport) -> {
             boolean albums = host.usesPersonalCatalog() && service == MUSIC && shown.stream().allMatch(item -> "album".equals(item.type));
             float width = albums ? IosContentLayout.albumShelfWidth(viewport) : IosContentLayout.shelfCard(viewport, 2, 8, 224);
@@ -148,6 +148,7 @@ final class CatalogShelves {
     }
 
     private View card(Catalog.Item item, List<Catalog.Item> items, float width, int service, int rank) {
+        if (service == 0) service = SearchResults.domain(item);
         View tile;
         if (service == MUSIC) {
             View art = ui.artwork(item, Math.round(width), Math.round(width));

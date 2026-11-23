@@ -2,6 +2,7 @@
 """Compare the shipped Home reaction renderer with an APK that passed its four screen checks."""
 import argparse
 import csv
+from apk_artwork import asset_aliases
 import hashlib
 import json
 import re
@@ -40,10 +41,11 @@ def inputs(apk, output, classpath):
     icons = {'iconAdd', 'iconCross', 'promoLike', 'promoLikeFilled', 'promoDislike', 'promoSaveBook',
              'promoSaveMovie', 'promoSaveMovieFilled', 'promoSaveMusic', 'promoSaveMusicFilled'}
     with zipfile.ZipFile(apk) as z:
+        aliases = asset_aliases(z)
         for table in ('index', 'reference', 'collection', 'home-albums', 'films', 'promo', 'open', 'poetry'):
             for key, file, density in csv.reader(z.read(f'assets/ios_visual/{table}.tsv').decode().splitlines(), delimiter='\t'):
                 if key in icons:
-                    result.setdefault(f'icon/{key}', [file, density, digest(z.read('assets/ios_visual/' + file))])
+                    result.setdefault(f'icon/{key}', [file, density, digest(z.read('assets/' + aliases.get('ios_visual/' + file, 'ios_visual/' + file)))])
         for key in icons:
             if 'icon/' + key not in result:
                 raise ValueError(f'Missing icon {key}')

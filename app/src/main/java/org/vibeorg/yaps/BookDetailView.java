@@ -105,6 +105,7 @@ final class BookDetailView extends ScrollView {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (host.usesPersonalCatalog()) return;
         int ticket = ++generation;
         Catalog.Item item = print.item;
         if (!item.subtitle.isEmpty() || printComplete) startAudio(ticket, item);
@@ -229,7 +230,10 @@ final class BookDetailView extends ScrollView {
     private void renderVersion() {
         stats.removeAllViews();
         boolean actualRecording = !BookVersions.usesExample(audio, print.item);
-        if (audioSelected) {
+        if (host.usesPersonalCatalog()) {
+            JSONObject fields=catalog.personal.edition(selected);
+            if (!audioSelected && fields!=null && !fields.optString("pages").isEmpty()) addStat(fields.optString("pages"),"Страницы");
+        } else if (audioSelected) {
             addStat(BookVersions.statHours(metrics.duration(actualRecording ? audio.duration : 0, print.pages)), "Часов");
             addStat(BookVersions.statCount(metrics.listeners(actualRecording ? audio.listens : -1)), "Прослушивания");
         } else {
@@ -241,6 +245,10 @@ final class BookDetailView extends ScrollView {
             if (audioSelected) covers.settle(0);
             else host.read(print.item);
         });
+        if (host.usesPersonalCatalog() && (!"book".equals(print.item.type) || print.item.media.isEmpty() && print.item.text.isEmpty())) {
+            read.setEnabled(false);
+            read.setAlpha(.42f);
+        }
         actions.addView(read, new LinearLayout.LayoutParams(-2, ui.dp(48)));
         View listen = host.detailButton("Слушать", "iconHeadphones", "Слушать", 52, audioSelected, () -> {
             if (!audioSelected) covers.settle(1);
@@ -277,7 +285,7 @@ final class BookDetailView extends ScrollView {
         body.setPadding(ui.dp(16), 0, ui.dp(16), 0);
         sections.addView(body);
         boolean realAudio = audioSelected && audio.album != null && !BookVersions.usesExample(audio, print.item);
-        String synopsis = BookDescriptions.synopsis(print.item, bundledText);
+        String synopsis = host.usesPersonalCatalog() ? selected.description : BookDescriptions.synopsis(print.item, bundledText);
         if (!synopsis.isEmpty()) {
             TextView description = ui.text(Catalog.bindShortWords(synopsis), 16, Color.WHITE, false);
             description.setLineSpacing(ui.dp(3), 1);
@@ -285,6 +293,25 @@ final class BookDetailView extends ScrollView {
             body.addView(description);
         }
         LinearLayout details = ui.column();
+        if (host.usesPersonalCatalog()) {
+            Catalog.Item edition=currentEdition();
+            JSONObject info=catalog.personal.edition(edition);
+            addDetail(details,"Автор",edition.subtitle);
+            if (info != null) {
+                org.json.JSONArray narrators=info.optJSONArray("readers");
+                if (narrators!=null) {
+                    List<String> people=new ArrayList<>();
+                    for (int i=0;i<narrators.length();i++) people.add(narrators.optString(i));
+                    addDetail(details,"Читают",String.join(", ",people));
+                }
+                for (String[] fact : new String[][]{{"publisher","Издательство"},{"isbn","ISBN"},{"pages","Страницы"},
+                        {"age","Возраст"},{"publicationDate","Дата издания"},{"language","Язык"}}) addDetail(details,fact[1],info.optString(fact[0]));
+            }
+            if (details.getChildCount()>0) { body.addView(ui.headline("Детали",24,Color.WHITE)); body.addView(details); }
+            if (!edition.url.isEmpty()) body.addView(host.detailButton("Открыть в Яндекс Книгах","iconChevronRight","Открыть в Яндекс Книгах",48,true,
+                    () -> host.openSource(edition.url)));
+            return;
+        }
         addDetail(details, "Автор", print.item.subtitle);
         addDetail(details, "Формат", audioSelected ? "Аудиокнига" : "Электронная книга");
         if (realAudio && audio.chapterCount > 0) {

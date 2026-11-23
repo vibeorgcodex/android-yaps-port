@@ -6,7 +6,7 @@ optional id, and an items array. Each item identifies a Kinopoisk movie or serie
 normalize(payload, uid) returns {"cinema": [...]}. This is an interchange contract
 for the personal build, independent of the private viewer's implementation.
 """
-from kinopoisk_ott import TYPES as OTT_TYPES, load_ott_html, ott_identity
+from kinopoisk_ott import TYPES as OTT_TYPES, load_ott_html, ott_identity, canonical_film_url
 
 import argparse
 import json
@@ -122,19 +122,88 @@ def asset_reference(value, path, root, temporary, video, defer_media_validation=
     return local_asset(raw, path, root, video, defer_media_validation)
 
 
+def film_facts(row):
+    def names(field, alternate):
+        result = []
+        values = row.get(field)
+        for value in values if isinstance(values, list) else []:
+            name = (value.get('name') or value.get(alternate)) if isinstance(value, dict) else value
+            if isinstance(name, str) and name.strip() and name.strip() not in result:
+                result.append(name.strip())
+        return ', '.join(result)
+
+    rating = row.get('rating')
+    score = rating.get('kp') if isinstance(rating, dict) else row.get('ratingKinopoisk')
+    age = row.get('ageRating')
+    if age is None and re.fullmatch(r'age[0-9]{1,2}', str(row.get('ratingAgeLimits', ''))):
+        age = int(row['ratingAgeLimits'][3:])
+    fields = {'genre': names('genres', 'genre'), 'country': names('countries', 'country')}
+    if type(age) is int and 0 <= age <= 21:
+        fields['age'] = f'{age}+'
+    if type(score) in (int, float) and 0 < score <= 10:
+        fields['rating'] = f'{score:.1f}'.replace('.', ',')
+    return {key: value for key, value in fields.items() if value}
+
+
+def film_seconds(row, series):
+    duration = row.get('duration')
+    if type(duration) is int and 0 < duration < 86400:
+        return duration
+    minutes = row.get('seriesLength' if series else 'movieLength') or row.get('filmLength')
+    return minutes * 60 if type(minutes) is int and 0 < minutes < 1440 else 0
+
+
+def copy_film_metadata(raw, result, path, series):
+    facts = film_facts(raw)
+    if 'filmDetails' in raw:
+        explicit = raw['filmDetails']
+        if not isinstance(explicit, dict) or set(explicit) - {'genre', 'country', 'age', 'rating'}:
+            raise ValueError(f'{path}: invalid film details')
+        facts.update({key: label(value, f'{path}.filmDetails.{key}') for key, value in explicit.items()})
+    if facts:
+        result['filmDetails'] = facts
+    duration = film_seconds(raw, series)
+    if duration:
+        result['duration'] = duration
+
+
 def item(raw, path, root, temporary, defer_media_validation=False):
     if not isinstance(raw, dict):
         raise ValueError(f'{path}: expected a film object')
     if raw.get('type') in OTT_TYPES:
         kind = raw['type']
+        destination = raw.get('url')
+        catalog_url = ''
+        if kind == 'ott-title':
+            direct = canonical_film_url(destination)
+            if direct:
+                public_url(destination, path + '.url')
+                if not re.fullmatch(r'hd-[a-f0-9]{32}', str(raw.get('id', ''))):
+                    raise ValueError(f'{path}: invalid OTT film identity')
+                destination = 'https://hd.kinopoisk.ru/film/' + raw['id'][3:]
+            links = [direct] if direct else []
+            for field in ('kinopoiskUrl', 'canonicalUrl', 'webUrl'):
+                if raw.get(field):
+                    explicit = public_url(raw[field], f'{path}.{field}')
+                    candidate = canonical_film_url(explicit)
+                    if candidate:
+                        links.append(candidate)
+            if len(set(links)) > 1:
+                raise ValueError(f'{path}: conflicting public Kinopoisk catalog identities')
+            catalog_url = links[0] if links else ''
         if kind == 'ott-collection':
             if raw.get('url') or not re.fullmatch(r'ott-collection-[a-f0-9]{24}', str(raw.get('id', ''))):
                 raise ValueError(f'{path}: invalid local OTT collection')
-        elif ott_identity(label(raw.get('url'), path + '.url')) != (kind, raw.get('id')):
+        elif ott_identity(label(destination, path + '.url')) != (kind, raw.get('id')):
             raise ValueError(f'{path}: OTT destination and identity disagree')
         result = {'id': raw['id'], 'type': kind, 'title': label(raw.get('title'), path + '.title')}
-        if raw.get('url'):
-            result['url'] = raw['url']
+        if destination:
+            result['url'] = destination
+        if catalog_url:
+            result['kinopoiskUrl'] = catalog_url
+            copy_film_metadata(raw, result, path, '/series/' in catalog_url)
+            if raw.get('altTitle'):
+                result['altTitle'] = label(raw['altTitle'], path + '.altTitle')
         for field in ('subtitle', 'description'):
             if raw.get(field):
                 result[field] = label(raw[field], f'{path}.{field}')
@@ -185,6 +254,7 @@ def item(raw, path, root, temporary, defer_media_validation=False):
         value = first(raw, *aliases)
         if value is not None:
             result[name] = asset_reference(value, f'{path}.{name}', root, temporary, name == 'media', defer_media_validation)
+    copy_film_metadata(raw, result, path, kind == 'series')
     if 'watchableOnKino' in raw:
         if type(raw['watchableOnKino']) is not bool:
             raise ValueError(f'{path}.watchableOnKino: expected boolean')

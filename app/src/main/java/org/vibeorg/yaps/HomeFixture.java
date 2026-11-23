@@ -124,7 +124,7 @@ final class HomeFixture {
     private static Drawable readImage(Context context, String name) {
         Bitmap bitmap = BITMAPS.get(name);
         if (bitmap == null) {
-            try (InputStream file = context.getAssets().open(ROOT + name)) {
+            try (InputStream file = StockArtwork.open(context, ROOT + name)) {
                 bitmap = BitmapFactory.decodeStream(file);
             } catch (IOException error) {
                 return null;

@@ -8,6 +8,7 @@ import json
 import statistics
 from pathlib import Path
 from zipfile import ZipFile
+from apk_artwork import asset_aliases
 
 from PIL import Image
 
@@ -33,10 +34,23 @@ def main():
     ratios = []
     archive = ZipFile(args.apk) if args.apk else None
 
+    aliases = asset_aliases(archive) if archive else {}
+    approved = {}
+    if aliases:
+        record = json.loads((ROOT/"app/stock-artwork/manifest.json").read_text())["items"]
+        approved = {r["logical"]:r for r in record}
+
     def read_asset(name):
         data = (ASSETS / name).read_bytes()
         if archive:
-            assert archive.read("assets/ios_visual/" + name) == data, name
+            logical = "ios_visual/"+name
+            delivered = archive.read("assets/"+aliases.get(logical,logical))
+            if delivered != data:
+                row = approved["assets/"+logical]
+                assert hashlib.sha256(data).hexdigest() == row["source_sha256"], name
+                assert hashlib.sha256(delivered).hexdigest() == row["output_sha256"], name
+                with Image.open(io.BytesIO(delivered)) as result, Image.open(io.BytesIO(data)) as source:
+                    assert result.size == source.size, name
         return data
 
     try:

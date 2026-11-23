@@ -39,11 +39,26 @@ final class PublicBookDetail {
         }
         String age=edition.optString("age");
         if (!age.isEmpty()) body.addView(ui.text(age,14,IosShelfUi.SUBTITLE,false));
+        for (String[] field : new String[][]{{"publisher","Издательство"},{"publicationDate","Дата публикации"},{"isbn","ISBN"},
+                {"pages","Страницы"},{"language","Язык"}}) {
+            String value=edition.optString(field[0]);
+            if (!value.isEmpty()) body.addView(ui.text(field[1]+" · "+value,15,IosShelfUi.SUBTITLE,false));
+        }
         if (!item.description.isEmpty()) {
             TextView summary=ui.text(item.description,16,Color.WHITE,false);
             summary.setPadding(0,ui.dp(16),0,ui.dp(16));
             body.addView(summary);
         }
+        Catalog.Item own=host.publicBooks().ownedEdition(item);
+        if (own!=null) {
+            String action=audio ? "Слушать" : "Читать";
+            body.addView(host.detailButton(action,audio?"iconHeadphones":"iconRead",action,48,true,() -> host.openRecent(own)));
+        }
+        Catalog.Item target=host.publicBooks().resource(edition.optString("target"));
+        if (target!=null && !target.key().equals(item.key()))
+            body.addView(host.detailButton(target.title,"iconChevronRight",target.title,48,true,() -> host.open(target)));
+        List<Catalog.Item> members=host.publicBooks().placements(edition.optJSONArray("members"),!host.isPersonalMode());
+        if (!members.isEmpty()) new CatalogShelves(host).media(body,"В подборке",members,3,false);
         if (!item.url.isEmpty()) body.addView(host.detailButton("Открыть в Яндекс Книгах","iconChevronRight","Открыть в Яндекс Книгах",48,true,
                 () -> host.openSource(item.url)));
         return page;

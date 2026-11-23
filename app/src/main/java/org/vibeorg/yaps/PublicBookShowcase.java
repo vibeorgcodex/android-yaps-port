@@ -23,6 +23,10 @@ final class PublicBookShowcase {
     private final Map<String, Catalog.Item> items = new LinkedHashMap<>();
     private final List<Catalog.Shelf> sections = new ArrayList<>();
 
+    private final Map<String, JSONObject> groups = new LinkedHashMap<>();
+    private final List<String> roots = new ArrayList<>();
+    private final Map<String,Catalog.Item> owned = new LinkedHashMap<>();
+
     static PublicBookShowcase stock(Context context) {
         try (InputStream input = context.getAssets().open("public_books/catalog.json");
              ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
@@ -37,13 +41,26 @@ final class PublicBookShowcase {
         if (data == null) return result;
         if (data.getInt("schemaVersion") != 1 || !"anonymous".equals(data.getString("mode")) ||
                 !"ru".equals(data.getString("language")) || data.has("ownerUid")) throw new JSONException("Invalid public showcase");
+        JSONObject editorial=data.optJSONObject("editorial");
         JSONArray resources = data.getJSONArray("items");
+        Map<String,String> names=new LinkedHashMap<>();
+        for (int i=0;i<resources.length();i++) {
+            JSONObject record=resources.getJSONObject(i);
+            names.put(record.getString("type")+":"+record.getString("id"),record.optString("title"));
+        }
         for (int i=0; i<resources.length(); i++) {
             JSONObject resource = resources.getJSONObject(i);
             String type = resource.getString("type");
-            if (!("book".equals(type) || "audiobook".equals(type)) || !resource.getString("id").startsWith("bookmate-"))
+            if (!(editorial != null && type.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") || "book".equals(type) || "audiobook".equals(type)) ||
+                    !resource.getString("id").matches("bookmate-[A-Za-z0-9_.-]{1,160}"))
                 throw new JSONException("Invalid public edition");
             JSONObject values = new JSONObject(resource.toString()).put("source", SOURCE);
+            if (values.optString("title").isEmpty()) {
+                String nested=names.get(resource.optString("target"));
+                values.put("title",nested!=null && !nested.isEmpty()? nested : kindName(type));
+            }
+            if (values.optString("subtitle").isEmpty() && !("book".equals(type) || "audiobook".equals(type)))
+                values.put("subtitle",kindName(type));
             values.remove("media");
             values.remove("text");
             values.remove("textAsset");
@@ -63,7 +80,98 @@ final class PublicBookShowcase {
             }
             result.sections.add(new Catalog.Shelf(shelf.getString("title"), TITLE, SOURCE, false, placements));
         }
+        if (editorial != null) {
+            JSONArray shows=editorial.getJSONArray("showcases"), rootKeys=editorial.getJSONArray("roots");
+            for (int i=0;i<shows.length();i++) {
+                JSONObject g=shows.getJSONObject(i);
+                result.groups.put(g.getJSONArray("key").toString(),g);
+            }
+            for (int i=0;i<rootKeys.length();i++) result.roots.add(rootKeys.getJSONArray(i).toString());
+        }
         return result;
+    }
+
+    static String kindName(String type) {
+        switch(type) {
+            case "book": return "Книга";
+            case "audiobook": return "Аудиокнига";
+            case "post_v6": return "Публикация";
+            case "series": case "serial": case "book_series": return "Серия";
+            case "bookshelf": case "shelf": return "Полка";
+            case "collection": return "Подборка";
+            case "comic": case "comicbook": return "Комикс";
+            case "author": return "Автор";
+            case "publisher": return "Издательство";
+            case "podcast": return "Подкаст";
+            case "podcast_episode": return "Эпизод подкаста";
+            default: return type;
+        }
+    }
+
+    List<String> roots() { return new ArrayList<>(roots); }
+    JSONObject group(String key) { return groups.get(key); }
+    String groupTitle(String key) {
+        JSONObject row=groups.get(key);
+        if (row==null) return "";
+        String title=row.optString("title");
+        return title.isEmpty()? row.optJSONArray("key").optString(1) : title;
+    }
+
+    Catalog.Item resource(String key) { return items.get(key); }
+
+    List<Catalog.Shelf> groupRows(String key, boolean general) {
+        List<Catalog.Shelf> rows=new ArrayList<>();
+        JSONObject group=groups.get(key);
+        JSONArray sections=group==null ? null : group.optJSONArray("sections");
+        if (sections==null) return rows;
+        for (int i=0;i<sections.length();i++) {
+            JSONObject section=sections.optJSONObject(i);
+            if (section == null) continue;
+            List<Catalog.Item> cards=placements(section.optJSONArray("items"),general);
+            String heading=section.optString("title");
+            if (!cards.isEmpty()) rows.add(new Catalog.Shelf(heading,TITLE,SOURCE,false,cards));
+        }
+        return rows;
+    }
+
+    List<Catalog.Item> placements(JSONArray refs, boolean general) {
+        List<Catalog.Item> cards=new ArrayList<>();
+        if (refs!=null) for (int j=0;j<refs.length();j++) {
+            Catalog.Item item=items.get(refs.optString(j));
+            if (item!=null && (!general || general(item))) cards.add(item);
+        }
+        return cards;
+    }
+
+    private boolean general(Catalog.Item item) {
+        return !edition(item).optString("age").matches(".*\\b18\\+?.*");
+    }
+
+    static String canonicalEdition(String url, String type) {
+        try {
+            java.net.URI value=new java.net.URI(url);
+            String host=value.getHost();
+            if (!"https".equalsIgnoreCase(value.getScheme()) || host==null || value.getUserInfo()!=null ||
+                    !host.matches("(?i)(?:www\\.)?bookmate\\.(?:com|ru)|books\\.yandex\\.ru")) return "";
+            java.util.regex.Matcher match=Pattern.compile("/(books|audiobooks)/([A-Za-z0-9_.-]{1,160})/?").matcher(value.getPath());
+            return match.matches() && match.group(1).equals(type+"s") ? match.group(2) : "";
+        } catch (java.net.URISyntaxException invalid) { return ""; }
+    }
+
+    void addOwned(Catalog.Item item, JSONObject info) {
+        if (!("book".equals(item.type)||"audiobook".equals(item.type)) ||
+                item.media.isEmpty() && !item.text.startsWith("asset:///personal/assets/")) return;
+        String uuid=info==null ? "" : info.optString("uuid");
+        String urlId=canonicalEdition(item.url,item.type);
+        if (!uuid.isEmpty() && !urlId.isEmpty() && !uuid.equals(urlId)) return;
+        if (uuid.isEmpty()) uuid=urlId;
+        if (!uuid.isEmpty()) owned.putIfAbsent(item.type+":"+uuid,item);
+    }
+
+    Catalog.Item ownedEdition(Catalog.Item item) {
+        if (!contains(item)) return null;
+        Catalog.Item copy=owned.get(item.type+":"+item.id.substring("bookmate-".length()));
+        return copy!=null ? copy : owned.get(item.type+":"+canonicalEdition(item.url,item.type));
     }
 
     List<Catalog.Shelf> rows(boolean audio, boolean general) {
@@ -72,8 +180,7 @@ final class PublicBookShowcase {
         for (Catalog.Shelf shelf : sections) {
             List<Catalog.Item> selected = new ArrayList<>();
             for (Catalog.Item item : shelf.items) {
-                String age=editions.get(item.key()).optString("age");
-                if (type.equals(item.type) && !(general && age.matches(".*\\b18\\+?.*"))) selected.add(item);
+                if (type.equals(item.type) && (!general || general(item))) selected.add(item);
             }
             if (!selected.isEmpty()) result.add(new Catalog.Shelf(shelf.title, TITLE, SOURCE, false, selected));
         }

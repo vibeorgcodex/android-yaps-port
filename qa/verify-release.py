@@ -5,6 +5,9 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
+import tempfile
+from apk_artwork import verify_images
 from pathlib import Path
 from zipfile import ZIP_STORED, ZipFile
 
@@ -44,8 +47,14 @@ report = inspect(args.apk)
 if not report["signature_v2"] or report["package"] != args.package:
     raise SystemExit("Unexpected signature scheme or package")
 subprocess.run([args.tools / "zipalign", "-c", "4", args.apk], check=True)
-assets = root / "app/src/main/assets"
-with ZipFile(args.apk) as z:
+with tempfile.TemporaryDirectory() as scratch, ZipFile(args.apk) as z:
+    if report["version_code"] >= 16:
+        staged = Path(scratch) / "stock"
+        subprocess.run([sys.executable,root / "scripts/stage-stock-artwork.py","--output",staged],check=True)
+        assets = staged / "assets"
+        report["stock_artwork"] = verify_images(z, args.tools / "aapt2")
+    else:
+        assets = root / "app/src/main/assets"
     report["dex_sha256"] = {name: hashlib.sha256(z.read(name)).hexdigest()
                             for name in z.namelist() if re.fullmatch(r"classes(?:[0-9]+)?\.dex", name)}
     if not report["dex_sha256"]:
@@ -57,7 +66,7 @@ with ZipFile(args.apk) as z:
             raise ValueError("Public preset and personal snapshot are separate build variants")
         public = args.public_books_assets / "public_books"
         meta = json.loads((public / "catalog.json").read_bytes())
-        if meta.get("mode") != "anonymous" or not meta.get("shelves"):
+        if meta.get("mode") != "anonymous" or not (meta.get("shelves") or meta.get("editorial", {}).get("showcases")):
             raise ValueError("Missing anonymous public book shelves")
         source["public_books/catalog.json"] = public / "catalog.json"
         for item in meta["items"]:

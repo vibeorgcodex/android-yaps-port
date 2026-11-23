@@ -14,7 +14,7 @@ from pathlib import Path
 from android_smoke import Device, PACKAGE, PROFILES, measure
 
 PUBLIC_BOOK_SCOPE = 'public-book-showcase'
-PERSONAL_SCOPES = ('personal-catalog', 'personal-wave', PUBLIC_BOOK_SCOPE)
+PERSONAL_SCOPES = ('personal-storefront', 'personal-catalog', 'personal-wave', PUBLIC_BOOK_SCOPE, 'public-book-navigation', 'artwork-codecs')
 UI15 = ('discovery-shelves', 'search-target', 'search-entities', 'smart-downloads', 'collection-pages', 'music-controls', 'music-pages', 'services', 'sports', 'feedback-save', 'feedback-like', 'mix-art', 'book-editions', 'book-reading', 'overflow')
 SCOPES = UI15 + ('demo', 'details', 'components', 'design', 'material', 'music-feed', 'library', 'playback', 'import-ui', 'public-votes', 'load')
 
@@ -118,7 +118,7 @@ def main():
                         help='limit the timed load suite to one of the requested profiles')
     args = parser.parse_args()
     if args.application_id in (PACKAGE+'.demo.plus', PACKAGE+'.demo.likes'):
-        if args.suites != [PUBLIC_BOOK_SCOPE]:
+        if any(suite not in (PUBLIC_BOOK_SCOPE, 'artwork-codecs') for suite in args.suites):
             parser.error('For a selected demo APK use the public-book-showcase suite')
     elif args.application_id != PACKAGE:
         if not re.fullmatch(re.escape(PACKAGE) + r'\.personal\.u[0-9a-f]{16}', args.application_id):

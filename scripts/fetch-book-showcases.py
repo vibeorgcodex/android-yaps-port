@@ -342,6 +342,16 @@ class Crawl:
             if kind == "post_v6" and isinstance(wrapper.get("resource"), dict):
                 nested = wrapper["resource"]
                 record["resource"] = self.resource(nested, wrapper.get("resource_type"))
+            if kind in {"bookshelf","shelf","collection","series","book_series","serial"}:
+                # Relate only material actually embedded in this response. An external
+                # link or a total count does not establish a collection's membership.
+                arrays=[(None,wrapper[k]) for k in ("objects","resources","items") if isinstance(wrapper.get(k),list)]
+                if not arrays:
+                    arrays=[(ARRAY_TYPES[k],wrapper[k]) for k in ("books","audiobooks","comics","comicbooks") if isinstance(wrapper.get(k),list)]
+                if len(arrays)==1:
+                    inferred,members=arrays[0]
+                    record["members"]=[self.resource(m,inferred) for m in members if isinstance(m,dict)]
+
         return ref
 
     def continuation(self, doc, url, mode, continuation_page):

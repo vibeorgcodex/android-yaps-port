@@ -70,17 +70,17 @@ final class FilmFacts {
         synopsis = full.startsWith(lead) ? full.substring(lead.length()).trim() : full;
         String still = value(online, "coverUrl");
         JSONObject image = online.optJSONObject("backdrop");
-        backdrop = first(image == null ? "" : value(image, "url"), still);
+        backdrop = first(image == null ? "" : value(image, "url"), still, item.cinemaBackdrop);
         JSONObject titleImage = online.optJSONObject("logo");
-        logo = first(titleImage == null ? "" : value(titleImage, "url"), value(online, "logoUrl"));
+        logo = first(titleImage == null ? "" : value(titleImage, "url"), value(online, "logoUrl"), item.cinemaLogo);
         String original = first(item.altTitle, value(record, "original"));
         if (!original.equals(item.title)) put("Оригинал", original);
         String year = first(value(online, "year"), value(record, "year"),
                 item.subtitle.matches("[12][0-9]{3}") ? item.subtitle : "");
         put("Год", year);
         List<String> genres = names(online, "genres", "genre", record);
-        put("Жанр", join(genres, 3));
-        put("Страна", join(names(online, "countries", "country", record), 2));
+        put("Жанр", first(item.filmFact("genre"),join(genres, 3)));
+        put("Страна", first(item.filmFact("country"),join(names(online, "countries", "country", record), 2)));
         List<String> directors = credits(online, record);
         put("Режиссёр", join(directors, 2));
         int minutes = item.duration > 0 ? item.duration / 60 : record.optInt("minutes");
@@ -89,9 +89,9 @@ final class FilmFacts {
         double score = rating == null ? 0 : rating.optDouble("kp", 0);
         if (score <= 0) score = online.optDouble("ratingKinopoisk", 0);
         String rated = score > 0 && score <= 10 ? String.format(Locale.forLanguageTag("ru"), "%.1f", score) : "";
-        put("Оценка", rated);
+        put("Оценка", first(item.filmFact("rating"),rated));
         String age = first(value(online, "ageRating"), value(online, "ratingAgeLimits").replace("age", ""));
-        if (age.matches("[0-9]{1,2}")) put("Возраст", age + "+");
+        put("Возраст",first(item.filmFact("age"), age.matches("[0-9]{1,2}") ? age + "+" : ""));
         int rank = online.optInt("top250");
         accent = rank > 0 && rank <= 250 ? "№ " + rank + " в Топ-250 Кинопоиска"
                 : rated.isEmpty() ? "" : "Кинопоиск • " + rated;

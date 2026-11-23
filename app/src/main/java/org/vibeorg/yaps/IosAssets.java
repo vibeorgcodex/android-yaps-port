@@ -77,7 +77,7 @@ public final class IosAssets {
             options.inDensity = entry.density;
             options.inScaled = false;
             options.inSampleSize = sample;
-            try (InputStream buffer = context.getAssets().open(entry.assetPath())) {
+            try (InputStream buffer = StockArtwork.open(context, entry.assetPath())) {
                 bitmap = BitmapFactory.decodeStream(buffer, null, options);
             } catch (IOException ignored) {
                 return null;
@@ -135,7 +135,7 @@ public final class IosAssets {
         if (entry.width == 0) {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
-            try (InputStream buffer = context.getAssets().open(entry.assetPath())) {
+            try (InputStream buffer = StockArtwork.open(context, entry.assetPath())) {
                 BitmapFactory.decodeStream(buffer, null, bounds);
             } catch (IOException ignored) {
                 return 1;

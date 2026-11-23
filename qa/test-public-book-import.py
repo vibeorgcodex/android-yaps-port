@@ -42,7 +42,7 @@ class PublicBookImport(unittest.TestCase):
 
     def test_roles_order_identical_ids_and_coverage(self):
         result=package(self.export,self.output,self.cover_map)
-        self.assertEqual((result["items"],result["shelves"],result["coversDownloaded"]),(2,2,1))
+        self.assertEqual((result["items"],result["shelves"],result["coversDownloaded"]),(4,2,1))
         path=self.output/"public_books/catalog.json"
         data=json.loads(path.read_text())
         self.assertEqual([r["items"] for r in data["shelves"]],[["book:bookmate-same","audiobook:bookmate-same","book:bookmate-same"],["audiobook:bookmate-same"]])
@@ -50,7 +50,10 @@ class PublicBookImport(unittest.TestCase):
         self.assertEqual(data["items"][1]["readers"],["Чтец"])
         self.assertFalse(data["coverage"]["complete"])
         self.assertEqual(data["coverage"]["finishedAt"],"2026-11-23T12:00:00Z")
+        self.assertEqual(data["editorial"]["showcases"][0]["sections"][0]["items"],["book:bookmate-same","post_v6:bookmate-promo","series:bookmate-serial","book:bookmate-same"])
+        self.assertEqual(data["items"][2]["target"],"audiobook:bookmate-same")
         for row in data["items"]:
+            if not row["image"]: continue
             image=self.output/row["image"].removeprefix("asset:///")
             self.assertEqual(hashlib.sha256(image.read_bytes()).hexdigest(),image.stem)
             self.assertNotIn("media",row)

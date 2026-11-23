@@ -13,7 +13,7 @@ CONTENT = BASE + "/api/v6/showcases/ru/fixture/mixed/content"
 SECTIONS = BASE + "/api/v5/showcases/ru/fixture/mixed/sections/"
 
 
-def create(path):
+def create(path, editorial=False):
     records = []
     def add(url, body, mime="application/json"):
         content = {"mimeType": mime}
@@ -45,6 +45,19 @@ def create(path):
         out = io.BytesIO()
         image.save(out, format="PNG")
         add(image_url, out.getvalue(), "image/png")
+    if editorial:
+        # A public entry can legitimately describe a locally owned book or recording.
+        # The second print edition deliberately shares its title with the owned one only.
+        book={"resource_type":"book","uuid":"qa-print-ledger","title":"Тестовая книга Атлас","publisher_name":"Проверочный издатель",
+              "isbn":"9780000000002","pages":128,"cover":{"large":"https://covers.example.invalid/qa-wave-guide.png"}}
+        other={**book,"uuid":"qa-other-ledger","isbn":"9780000000003"}
+        audio={"resource_type":"audiobook","uuid":"qa-voice-amber","title":"Тестовая аудиокнига Янтарь","narrators":[{"name":"Тестовый чтец"}]}
+        promo={"resource_type":"post_v6","uuid":"qa-intro","title":"Интервью с автором","resource":book}
+        series={"resource_type":"book_series","uuid":"qa-cycle","title":"Городской цикл"}
+        ordered=[promo,series,audio,other,book,book]
+        shelves.append({"uuid":"mixed-feature","slug":"mixed-feature","title":"Редакторский выбор","objects_type":"mixed",
+                        "all_url":SECTIONS+"mixed-feature/resources","objects":ordered})
+        add(SECTIONS+"mixed-feature/resources",{"objects":ordered,"meta":{"next_page":None}})
     add(CONTENT, {"showcase": {"sections": shelves}, "meta": {"has_more": False}})
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"log": {"entries": records}}, ensure_ascii=False), encoding="utf-8")
@@ -53,4 +66,6 @@ def create(path):
 if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--output", required=True, type=Path)
-    create(args.parse_args().output)
+    args.add_argument("--editorial",action="store_true")
+    options=args.parse_args()
+    create(options.output, options.editorial)

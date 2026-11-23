@@ -1,0 +1,98 @@
+// Package Android-compatible derivatives while retaining the original iOS inputs for comparison.
+import groovy.json.JsonSlurper
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+def sourceRoot = file('src/main').toPath()
+def delivery = file('stock-artwork')
+def outputDir = layout.buildDirectory.dir('generated/stock-artwork')
+def inputsTree = fileTree(sourceRoot) { include 'assets/**', 'res/**' }
+
+tasks.register('stageStockArtwork') {
+    inputs.files(inputsTree).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(delivery).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file('gradle/stock-artwork.gradle'))
+    outputs.dir(outputDir)
+    doLast {
+        def sha256 = { Path file ->
+            def checksum = MessageDigest.getInstance('SHA-256')
+            new DigestInputStream(Files.newInputStream(file), checksum).withCloseable {
+                it.transferTo(OutputStream.nullOutputStream())
+            }
+            checksum.digest().encodeHex().toString()
+        }
+        def manifest = new JsonSlurper().parse(new File(delivery, 'manifest.json'))
+        def entries = manifest.items.collectEntries { [(it.logical): it] }
+        if (manifest.version != 1 || entries.size() != manifest.items.size()) {
+            throw new GradleException('Invalid stock artwork manifest')
+        }
+
+        Path output = outputDir.get().asFile.toPath()
+        Files.createDirectories(output.parent)
+        Path pending = Files.createTempDirectory(output.parent, 'stock-stage-')
+        def aliases = new TreeMap<String, String>()
+        def physicalHashes = [:]
+        def usedPayloads = [] as Set
+        try {
+            new ZipFile(new File(delivery, 'images.zip')).withCloseable { zip ->
+                inputsTree.files.each { source ->
+                    Path input = source.toPath()
+                    String logical = sourceRoot.relativize(input).toString().replace(File.separatorChar, '/' as char)
+                    def row = entries.remove(logical)
+                    String physical = row ? row.packaged : logical
+                    Path target = pending.resolve(physical).normalize()
+                    if (!target.startsWith(pending.resolve(logical.split('/')[0])) || physical.contains('\\') || physical.tokenize('/').contains('..')) {
+                        throw new GradleException("Invalid stock artwork path for ${logical}")
+                    }
+                    if (row) {
+                        if (Files.size(input) != row.source_bytes || sha256(input) != row.source_sha256) {
+                            throw new GradleException("Regenerate stock artwork for ${logical}")
+                        }
+                        if (physical != logical && logical.startsWith('assets/')) {
+                            aliases[logical.substring(7)] = physical.substring(7)
+                        }
+                    }
+                    if (Files.exists(target)) {
+                        if (!row || physicalHashes[physical] != row.output_sha256) {
+                            throw new GradleException("Conflicting packaged resource ${physical}")
+                        }
+                        return
+                    }
+                    Files.createDirectories(target.parent)
+                    if (row && row.encoding != 'original') {
+                        String name = row.output_sha256 + physical.substring(physical.lastIndexOf('.'))
+                        def member = zip.getEntry(name)
+                        if (!member) throw new GradleException("Missing compressed resource for ${logical}")
+                        zip.getInputStream(member).withCloseable { Files.copy(it, target) }
+                        usedPayloads.add(name)
+                    } else {
+                        Files.copy(input, target)
+                    }
+                    if (row) {
+                        if (Files.size(target) != row.output_bytes || sha256(target) != row.output_sha256) {
+                            throw new GradleException("Packaged image differs for ${logical}")
+                        }
+                        physicalHashes[physical] = row.output_sha256
+                    }
+                }
+                if (entries || usedPayloads != zip.entries().collect { it.name }.toSet()) {
+                    throw new GradleException('Stock artwork manifest or payload is stale')
+                }
+            }
+            Files.writeString(pending.resolve('assets/stock_artwork.tsv'), aliases.collect { k, v -> k + '\t' + v + '\n' }.join(''))
+            Files.createFile(pending.resolve('.stock-stage'))
+            if (Files.exists(output)) {
+                if (!Files.isRegularFile(output.resolve('.stock-stage')) && output.toFile().list().length) {
+                    throw new GradleException('Stock artwork output contains unrelated files')
+                }
+                project.delete(output.toFile())
+            }
+            Files.move(pending, output)
+        } finally {
+            project.delete(pending.toFile())
+        }
+    }
+}

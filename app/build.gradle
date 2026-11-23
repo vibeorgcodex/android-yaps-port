@@ -12,13 +12,13 @@ if (publicBooksAssets != null) {
     if (!catalogFile.isFile()) throw new GradleException('Expected public_books/catalog.json')
     def catalog = new groovy.json.JsonSlurper().parse(catalogFile)
     if (catalog.schemaVersion != 1 || catalog.mode != 'anonymous' || catalog.language != 'ru' ||
-            catalog.containsKey('ownerUid') || !(catalog.shelves instanceof List) || !catalog.shelves ||
+            catalog.containsKey('ownerUid') || !(catalog.shelves instanceof List) || (!catalog.shelves && !catalog.editorial?.showcases) ||
             !(catalog.items instanceof List) || !catalog.items) throw new GradleException('Invalid public book showcase')
     def selected = ['public_books/catalog.json'] as Set
     def keys = [] as Set
     catalog.items.each { item ->
-        if (!(item.type in ['book','audiobook']) || !(item.id ==~ /bookmate-[A-Za-z0-9_-]+/) ||
-                !item.title || !keys.add(item.type + ':' + item.id)) throw new GradleException('Invalid public book edition')
+        if ((!(item.type in ['book','audiobook']) && (!catalog.editorial || !(item.type ==~ /[A-Za-z][A-Za-z0-9_-]{0,63}/))) || !(item.id ==~ /bookmate-[A-Za-z0-9_.-]+/) ||
+                (item.type in ['book','audiobook'] && !item.title) || !keys.add(item.type + ':' + item.id)) throw new GradleException('Invalid public book edition')
         if (item.image?.startsWith('asset:')) {
             if (!(item.image ==~ /asset:\/\/\/public_books\/covers\/[0-9a-f]{64}\.(jpg|png|webp)/))
                 throw new GradleException('Invalid public cover path')
@@ -55,6 +55,10 @@ if (personalAssets != null) {
     layout.buildDirectory.set(file("build/personal-variants/${personalId}/${snapshotId}"))
 }
 
+apply from: rootProject.file('gradle/stock-artwork.gradle')
+def stockDir = layout.buildDirectory.dir('generated/stock-artwork')
+def stockStage = tasks.named('stageStockArtwork')
+
 android {
     namespace 'org.vibeorg.yaps'
     compileSdk 36
@@ -64,8 +68,8 @@ android {
         applicationId 'org.vibeorg.yaps'
         minSdk 26
         targetSdk 36
-        versionCode 15
-        versionName '1.5.5'
+        versionCode 16
+        versionName '1.5.6'
         resValue 'bool', 'personal_profile', 'false'
         testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
     }
@@ -102,6 +106,8 @@ android {
         }
     }
 
+    sourceSets.main.assets.setSrcDirs([stockDir.map { it.dir('assets') }])
+    sourceSets.main.res.setSrcDirs([stockDir.map { it.dir('res') }])
     if (personalAssets != null) sourceSets.personal.assets.srcDir(file(personalAssets))
     if (publicStage != null) {
         ['standard','demoPlus','demoLikes'].each { flavor ->
@@ -126,6 +132,7 @@ android {
     }
 }
 
+tasks.named('preBuild').configure { dependsOn(stockStage) }
 if (publicStage != null) {
     tasks.named('preBuild').configure { dependsOn(publicStage) }
 }

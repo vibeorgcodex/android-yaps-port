@@ -293,8 +293,15 @@ def run(args, output, device):
         save()
         return
     screenshot(device,output,"home")
-    report["home_shelves"] = visible_shelves(device, [title for service in ("cinema","books","audiobooks","music")
-                                                    for title,_ in groups[service]])
+    version = re.search(r"\bversionCode=(\d+)", device.shell("dumpsys", "package", PACKAGE))
+    if not version:
+        raise AssertionError("Missing Android package version")
+    if int(version[1]) >= 16:
+        home_titles = ["Моё избранное", "Музыка для вас", "Книги для вас", "Топ-10 за месяц Кинопоиска",
+                       "Популярная музыка", "Топ-10 за месяц книг"]
+    else:
+        home_titles = [title for service in ("cinema", "books", "audiobooks", "music") for title, _ in groups[service]]
+    report["home_shelves"] = visible_shelves(device, home_titles)
     save()
     for service,tab,pill in (("cinema","tab_cinema",None),("books","tab_books",None),
                              ("audiobooks","tab_books","Аудиокниги"),("music","tab_music","Для вас")):

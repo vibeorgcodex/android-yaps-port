@@ -29,6 +29,13 @@ public final class CatalogLogicCheck {
         equal("Original media after replacement", item.media, "");
         System.out.println("Catalog JVM assertions passed: 11");
 
+        org.json.JSONObject filmRecord = new org.json.JSONObject().put("type", "movie").put("id", "kp-42")
+                .put("title", "QA").put("filmDetails", new org.json.JSONObject().put("rating", "8,2").put("genre", "Драма"));
+        Catalog.Item film = Catalog.Item.fromJson(filmRecord);
+        equal("Offline rating survives playback", film.withMedia("asset:///clip.mp4").filmFact("rating"), "8,2");
+        equal("Offline genre survives persistence", Catalog.Item.fromJson(film.toJson()).filmFact("genre"), "Драма");
+        equal("Absent country remains absent", film.filmFact("country"), "");
+
         publicBookSnapshot();
         publicStorefront();
         discoveryShelves();

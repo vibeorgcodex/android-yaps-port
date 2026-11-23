@@ -96,8 +96,8 @@ public final class Catalog {
             discovery = null;
             bundledIndex = personal.index();
             local = personal.items();
-            collection = Collections.emptyList();
-            recents = Collections.emptyList();
+            collection = personal.storefront.items(PersonalStorefront.Section.FAVORITES);
+            recents = personal.storefront.recent;
             offlineCinema = Collections.emptyMap();
             cinema = CinemaFeed.personal(personal.rows(2, false));
             return;
@@ -170,7 +170,7 @@ public final class Catalog {
         public final boolean watchableOnKino;
         public final String cinemaLogo, cinemaBackdrop;
         public final String waveBucket, waveCutout, waveRim, reply, replyExpanded, replyLink;
-        private static final String[] WAVE_FIELDS = {"waveBucket","waveCutout","waveRim","reply","replyExpanded","replyLink","replyMeta"};
+        private static final String[] DETAIL_FIELDS = {"waveBucket","waveCutout","waveRim","reply","replyExpanded","replyLink","replyMeta","filmDetails","kinopoiskUrl"};
         private final JSONObject wave;
         /** Runtime and starting position in seconds. Zero means unknown or unset. */
         public final int duration, position;
@@ -226,7 +226,7 @@ public final class Catalog {
                 JSONObject details) {
             JSONObject values = null;
             try {
-                if (details != null) for (String key : WAVE_FIELDS) {
+                if (details != null) for (String key : DETAIL_FIELDS) {
                     if (!details.has(key) || details.isNull(key)) continue;
                     if (values == null) values = new JSONObject();
                     values.put(key,details.get(key));
@@ -262,6 +262,15 @@ public final class Catalog {
             this.authority = Double.isFinite(authority) ? Math.max(0, Math.min(1, authority)) : 0;
         }
 
+        String linkedFilmUrl() {
+            return waveValue("kinopoiskUrl");
+        }
+
+        String filmFact(String key) {
+            JSONObject facts = wave == null ? null : wave.optJSONObject("filmDetails");
+            return facts == null ? "" : facts.optString(key);
+        }
+
         private String waveValue(String key) {
             return wave == null ? "" : wave.optString(key);
         }
@@ -278,6 +287,12 @@ public final class Catalog {
 
         public String key() {
             return type + ":" + id;
+        }
+
+        Item withProgress(int seconds, int totalSeconds) {
+            return new Item(id, type, title, subtitle, description, image, media, url, altTitle,
+                    relatedId, source, text, totalSeconds, seconds, authority, artistId, artistImage, albumTitle,
+                    watchableOnKino, cinemaLogo, cinemaBackdrop, wave);
         }
 
         public Item withMedia(String uri) {
@@ -300,7 +315,7 @@ public final class Catalog {
                         .put("artistId", artistId).put("artistImage", artistImage)
                         .put("albumTitle", albumTitle).put("watchableOnKino", watchableOnKino)
                         .put("cinemaLogo", cinemaLogo).put("cinemaBackdrop", cinemaBackdrop);
-                if (wave != null) for (String key : WAVE_FIELDS) {
+                if (wave != null) for (String key : DETAIL_FIELDS) {
                     if (wave.has(key)) row.put(key,wave.get(key));
                 }
                 return row;

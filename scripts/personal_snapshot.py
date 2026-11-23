@@ -13,7 +13,7 @@ import zlib
 
 from personal_assets import _extension, _origin
 from personal_attachments import AUDIO_TYPES, VIDEO_TYPES
-from kinopoisk_ott import TYPES as OTT_TYPES, ott_identity
+from kinopoisk_ott import TYPES as OTT_TYPES, ott_identity, canonical_film_url
 from personal_kinopoisk import public_url
 
 
@@ -89,8 +89,31 @@ def _references(catalog, uid):
 
     def item(v):
         _object(v, _ITEM_STRINGS | _IMAGES | {'duration', 'durationSeconds', 'audioIsPreview', 'watchableOnKino',
-                                              'replyMeta', 'url', 'media', 'textAsset', 'audioSha256', 'mediaSha256'}, {'id', 'title', 'type'})
+                                              'replyMeta', 'url', 'media', 'textAsset', 'audioSha256', 'mediaSha256', 'bookDetails', 'filmDetails', 'kinopoiskUrl'}, {'id', 'title', 'type'})
         _fields(v, _ITEM_STRINGS, _string)
+        if 'kinopoiskUrl' in v:
+            _expect(v['type'] == 'ott-title' and canonical_film_url(v['kinopoiskUrl'])
+                    and canonical_film_url(v['kinopoiskUrl']) == v['kinopoiskUrl'], 'Invalid linked Kinopoisk catalog identity')
+        if 'filmDetails' in v:
+            _expect((v['type'] in {'movie','series'} or v.get('kinopoiskUrl')), 'Film facts must belong to a movie or series')
+            facts = _object(v['filmDetails'], {'genre','country','age','rating'})
+            for key,value in facts.items():
+                _expect(bool(_string(value).strip()), 'Missing film fact')
+            if 'age' in facts:
+                _expect(bool(re.fullmatch(r'(?:[0-9]|1[0-9]|2[01])\+',facts['age'])), 'Invalid age rating')
+            if 'rating' in facts:
+                _expect(bool(re.fullmatch(r'(?:[0-9][,.][0-9]|10[,.]0)',facts['rating'])), 'Invalid film rating')
+        if 'bookDetails' in v:
+            _expect(v['type'] in {'book','audiobook'}, 'Only a book edition may have book metadata')
+            book=_object(v['bookDetails'], {'uuid','authors','readers','publisher','isbn','pages','age','duration','language','publicationDate'})
+            for k,val in book.items():
+                if k in {'authors','readers'}:
+                    _expect(isinstance(val,list), 'Invalid book contributor list')
+                    for person in val:_string(person)
+                elif k == 'uuid':
+                    _expect(isinstance(val,str) and re.fullmatch(r'[A-Za-z0-9_.-]{1,160}',val), 'Invalid source edition UUID')
+                else:_string(val)
+
         _identifier(v['id'])
         _expect(v['title'].strip() and v['type'] in _ITEM_TYPES, 'Invalid catalog title or media type')
         _fields(v, _IMAGES, lambda x: asset(x, 'image'))
@@ -109,7 +132,9 @@ def _references(catalog, uid):
         if v['type'] in OTT_TYPES:
             fields = {'id', 'title', 'type', 'url', 'image', 'artistImage', 'subtitle', 'description'}
             if v['type'] == 'ott-title':
-                fields.update({'media', 'cinemaLogo', 'cinemaBackdrop', 'mediaSha256'})
+                fields.update({'media', 'cinemaLogo', 'cinemaBackdrop', 'mediaSha256', 'kinopoiskUrl'})
+                if v.get('kinopoiskUrl'):
+                    fields.update({'duration', 'altTitle', 'filmDetails'})
             _object(v, fields)
             if v['type'] == 'ott-collection':
                 _expect(not v.get('url') and re.fullmatch(r'ott-collection-[0-9a-f]{24}', v['id']),
@@ -141,10 +166,16 @@ def _references(catalog, uid):
             item(value['item'])
 
     required = {'schemaVersion', 'ownerUid', 'shelves', 'stations', 'children'}
-    _object(catalog, required | {'displayName', 'musicWave', 'availability', 'publicBookShowcase'}, required)
+    _object(catalog, required | {'displayName', 'musicWave', 'artwork', 'availability', 'publicBookShowcase', 'storefront', 'items'}, required)
     _expect(type(catalog['schemaVersion']) is int and catalog['schemaVersion'] == 1, 'Unsupported personal catalog schema')
     _expect(catalog['ownerUid'] == uid, 'The portable catalog belongs to a different owner')
     _fields(catalog, {'displayName'}, _string)
+    if 'artwork' in catalog:
+        fields = {'unique_inputs', 'optimized', 'source_bytes', 'encoder_input_bytes', 'encoder_output_bytes'}
+        stats = _object(catalog['artwork'], fields, fields)
+        _expect(all(type(n) is int and n >= 0 for n in stats.values()), 'Invalid artwork byte counters')
+        _expect(stats['optimized'] <= stats['unique_inputs'] and
+                stats['encoder_output_bytes'] <= stats['encoder_input_bytes'], 'Invalid artwork savings')
     if 'availability' in catalog:
         availability = _object(catalog['availability'], {'missingMedia'}, {'missingMedia'})
         missing = _object(availability['missingMedia'], {'kinopoisk', 'bookmate', 'music', 'publicBooks'})
@@ -152,6 +183,12 @@ def _references(catalog, uid):
             counts = _object(kinds, {'image', 'video', 'audio', 'text'})
             for count in counts.values():
                 _expect(type(count) is int and count > 0, 'Invalid unavailable asset count')
+    if 'items' in catalog:
+        for extra in _array(catalog['items']):
+            item(extra)
+    if 'storefront' in catalog:
+        from personal_storefront import validate
+        validate(catalog['storefront'], catalog)
     if 'publicBookShowcase' in catalog:
         from personal_public_books import validate
         validate(catalog['publicBookShowcase'], lambda ref: asset(ref, 'image'))
@@ -276,7 +313,8 @@ def _scan(path, uid, copy_to=None):
             total += size
     counts = {k: {'shelves': len(v), 'items': sum(len(s['items']) for s in v)} for k, v in catalog['shelves'].items()}
     return {'sources': ['snapshot'], 'shelves': counts, 'stations': len(catalog['stations']), 'asset_files': len(refs),
-            'asset_bytes': total, 'catalog_sha256': digest}
+            'asset_bytes': total, 'catalog_sha256': digest,
+            **({'artwork': catalog['artwork']} if 'artwork' in catalog else {})}
 
 
 def verify_snapshot(path, expected_uid):

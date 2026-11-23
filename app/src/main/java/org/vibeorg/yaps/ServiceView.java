@@ -316,9 +316,9 @@ final class ServiceView extends FrameLayout {
             shelfViews.personal(column, rows, tab);
             if (tab == BOOKS) {
                 List<Catalog.Shelf> publicRows = host.publicBookRows(filter == 1, false);
-                if (!publicRows.isEmpty()) {
-                    shelfViews.heading(column, PublicBookShowcase.TITLE, false, false, null);
-                    shelfViews.personal(column, publicRows, BOOKS);
+                if (!publicRows.isEmpty() || host.hasPublicBookNavigation()) {
+                    shelfViews.heading(column, PublicBookShowcase.TITLE, true, false, () -> host.openPublicBooks(filter == 1));
+                    if (!publicRows.isEmpty()) shelfViews.personal(column, publicRows, BOOKS);
                 }
             }
             return;
@@ -589,7 +589,7 @@ final class ServiceView extends FrameLayout {
 
         if (!discovery.isEmpty()) {
             CatalogShelves shelves = new CatalogShelves(host);
-            if (!host.publicBookRows(narration, true).isEmpty())
+            if (host.hasPublicBookNavigation() || !host.publicBookRows(narration, true).isEmpty())
                 shelves.heading(column, PublicBookShowcase.TITLE, true, false, () -> host.openPublicBooks(narration));
             for (Catalog.Shelf section : discovery) shelves.media(column, section.title, section.items, BOOKS, section.ranked);
             return;
@@ -1578,7 +1578,7 @@ final class ServiceView extends FrameLayout {
     private Bitmap referenceCover(String key) {
         Bitmap bitmap = REFERENCE_COVERS.get(key);
         if (bitmap != null) return bitmap;
-        try (InputStream input = host.getAssets().open("ios_service_reference/" + key + ".png")) {
+        try (InputStream input = StockArtwork.open(host, "ios_service_reference/" + key + ".png")) {
             bitmap = BitmapFactory.decodeStream(input);
             if (bitmap != null) REFERENCE_COVERS.put(key, bitmap);
             return bitmap;

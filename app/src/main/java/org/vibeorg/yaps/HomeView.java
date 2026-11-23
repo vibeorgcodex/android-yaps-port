@@ -136,17 +136,20 @@ public final class HomeView extends FrameLayout {
             if ("experiment".equals(recentlyMode)) recentStrip.setVisibility(GONE);
         }
         if (host.usesPersonalCatalog()) {
-            List<Catalog.Shelf> movies = host.discoveryRows(2);
-            List<Catalog.Shelf> books = host.discoveryRows(3);
-            List<Catalog.Shelf> audio = host.audiobookRows();
-            List<Catalog.Shelf> music = host.discoveryRows(1);
-            addPersonalMix(movies, books, audio, music);
-            if (movies.isEmpty() && books.isEmpty() && audio.isEmpty() && music.isEmpty()) shelves.personal(feed, movies, 2);
-            else {
-                if (!movies.isEmpty()) shelves.personal(feed, movies, 2);
-                if (!books.isEmpty()) shelves.personal(feed, books, 3);
-                if (!audio.isEmpty()) shelves.personal(feed, audio, 3);
-                if (!music.isEmpty()) shelves.personal(feed, music, 1);
+            PersonalStorefront storefront = host.personalStorefront();
+            if (storefront.supplied) {
+                if (!storefront.mix.isEmpty()) {
+                    mixSection = new MixSection(storefront.mix);
+                    feed.addView(mixSection, new LinearLayout.LayoutParams(MATCH, WRAP));
+                }
+            } else {
+                addPersonalMix(host.discoveryRows(2), host.discoveryRows(3), host.audiobookRows(), host.discoveryRows(1));
+            }
+            for (PersonalStorefront.Section section : PersonalStorefront.Section.values()) {
+                LinearLayout shelf = column();
+                shelf.setTag("home-shelf:" + section.id);
+                feed.addView(shelf, new LinearLayout.LayoutParams(MATCH, WRAP));
+                drawPersonalShelf(shelf, section);
             }
         } else if (host.isDemoMode()) {
             Catalog.Shelf films = host.discoveryShelf(2);
@@ -192,6 +195,19 @@ public final class HomeView extends FrameLayout {
             }
         }
         addHeader("experiment".equals(recentlyMode) && recentStrip != null, recent);
+    }
+
+    private void drawPersonalShelf(LinearLayout shelf, PersonalStorefront.Section section) {
+        List<Catalog.Item> cards = section == PersonalStorefront.Section.FAVORITES
+                ? host.personalSaved() : host.personalStorefront().items(section);
+        shelf.removeAllViews();
+        Catalog.Shelf row = new Catalog.Shelf(section.title, "", "", section.ranked(), cards);
+        shelves.personal(shelf, Collections.singletonList(row), section.service);
+    }
+
+    void updatePersonalFavorites() {
+        LinearLayout shelf = feed.findViewWithTag("home-shelf:favorites");
+        if (shelf != null) drawPersonalShelf(shelf, PersonalStorefront.Section.FAVORITES);
     }
 
     private void addPersonalMix(List<Catalog.Shelf> movies, List<Catalog.Shelf> books,
@@ -741,22 +757,21 @@ public final class HomeView extends FrameLayout {
         RecentCard(Catalog.Item item) {
             super(host);
             this.item = item;
-            String still = "yura".equals(item.id) ? "mockVideoStill"
-                    : "fallen-angels".equals(item.id) ? "mockFallenAngelsStill"
-                    : "recentStill" + item.id.replace("kp-", "");
-            Drawable source = HomeFixture.recentArtwork(host, item);
-            if (source == null && movie(item)) source = IosAssets.image(host, still, host.dp(168));
-            if (source == null && "station".equals(item.type)) {
-                source = IosAssets.image(host, IosAssets.artworkKey(item), host.dp(112));
+            Drawable source = null;
+            if (!host.usesPersonalCatalog()) {
+                String still = "yura".equals(item.id) ? "mockVideoStill"
+                        : "fallen-angels".equals(item.id) ? "mockFallenAngelsStill" : "recentStill" + item.id.replace("kp-", "");
+                source = HomeFixture.recentArtwork(host, item);
+                if (source == null && movie(item)) source = IosAssets.image(host, still, host.dp(168));
+                if (source == null && "station".equals(item.type))
+                    source = IosAssets.image(host, IosAssets.artworkKey(item), host.dp(112));
             }
             View image;
-            if (source == null) {
-                image = artTile(item, 0);
-            } else {
+            if (source == null) image = artTile(item, 0);
+            else {
                 ImageView local = new ImageView(host);
                 local.setImageDrawable(source);
-                local.setScaleType("station".equals(item.type)
-                        ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+                local.setScaleType("station".equals(item.type) ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 image = local;
             }
             boolean book = "book".equals(item.type);
@@ -878,7 +893,8 @@ public final class HomeView extends FrameLayout {
                     return;
                 }
             }
-            index = HomePolicy.firstPromo(kindsInDeck(), 0);
+            index = host.isPersonalMode() && host.personalStorefront().supplied
+                    ? 0 : HomePolicy.firstPromo(kindsInDeck(), 0);
             if (index == -1 && !deck.isEmpty()) index = 0;
         }
 
@@ -903,7 +919,7 @@ public final class HomeView extends FrameLayout {
 
         private void dismissCurrent() {
             Catalog.Item item = current();
-            if (removing || item == null || size() < 2) return;
+            if (removing || item == null) return;
             interact();
             removing = true;
             Set<String> dismissed = new HashSet<>(prefs.getStringSet("dismissed", Collections.emptySet()));
@@ -913,9 +929,10 @@ public final class HomeView extends FrameLayout {
             receipt.show(PromoFeedbackCopy.disliked());
             pager.fadeDismissed(() -> {
                 deck.remove(index);
-                index = Math.floorMod(index, deck.size());
+                index = deck.isEmpty() ? 0 : Math.floorMod(index, deck.size());
                 removing = false;
                 changed();
+                if (deck.isEmpty()) pager.requestLayout();
             });
         }
 
@@ -924,6 +941,7 @@ public final class HomeView extends FrameLayout {
             deck.clear();
             restoreDeck();
             changed();
+            pager.requestLayout();
         }
 
         private void like(View view) {
@@ -1206,6 +1224,19 @@ public final class HomeView extends FrameLayout {
             return host.art(item, 0);
         }
 
+        private TextView styleReference(Catalog.Item artist) {
+            TextView label = promoCaption("В стиле " + artist.title, MUTED, true);
+            label.setMaxLines(1);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+            label.setOnClickListener(v -> {
+                if (!dragging && settle == null) {
+                    area.interact();
+                    host.open(artist);
+                }
+            });
+            return label;
+        }
+
         private void fadeDismissed(Runnable advance) {
             for (PromoSlot slot : visibleCards) {
                 if (slot.offset != 0) continue;
@@ -1247,17 +1278,27 @@ public final class HomeView extends FrameLayout {
             } else if (album || track || artist || station) {
                 LayoutParams lp = new LayoutParams(host.dp(width), WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 lp.topMargin = bottom + host.dp(8);
+                Catalog.Item reference = host.personalMixArtist(item);
                 if (album || track) {
-                    detail.addView(new HomeMusicCaption(host, item, catalogItems, target -> {
+                    HomeMusicCaption metadata = new HomeMusicCaption(host, item, catalogItems, target -> {
                         if (settle == null && !dragging) {
                             area.interact();
                             host.open(target);
                         }
-                    }), lp);
+                    });
+                    if (reference == null) {
+                        detail.addView(metadata, lp);
+                    } else {
+                        LinearLayout caption = column();
+                        caption.addView(metadata);
+                        caption.addView(styleReference(reference));
+                        detail.addView(caption, lp);
+                    }
                 } else {
                     LinearLayout caption = column();
                     if (station && artistWave(item)) caption.addView(promoCaption("Моя волна в стиле", MUTED, true));
                     caption.addView(promoCaption(item.title, TEXT, true));
+                    if (artist && reference != null) caption.addView(styleReference(reference));
                     if (station && !artistWave(item)) caption.addView(promoCaption("Моя волна", MUTED, true));
                     detail.addView(caption, lp);
                 }
@@ -1616,6 +1657,18 @@ public final class HomeView extends FrameLayout {
     }
 
     private String promoAsset(Catalog.Item item) {
+        if (host.usesPersonalCatalog() && "station".equals(item.type)) {
+            org.json.JSONObject context = host.personalWaveContext(item);
+            String artwork = context.length() == 0 ? item.image : context.optString("artworkAsset");
+            if (artwork.isEmpty()) artwork = context.optString("shapeAsset");
+            if (!PersonalCatalog.path(artwork).isEmpty()) return artwork.substring(6);
+            List<Catalog.Item> stations = host.personalStations();
+            for (int i = 0; i < stations.size(); i++) {
+                if (stations.get(i).id.equals(item.id)) return WaveStation.personal(item, i).agent;
+            }
+            return "";
+        }
+        if (host.usesPersonalCatalog()) return PersonalCatalog.path(item.image).isEmpty() ? "" : item.image.substring(6);
         if (item.image.startsWith("asset:")) return item.image.substring(6);
         switch (item.id) {
             case "zamirovskaya-things": return "mockBookZamirovskaya";

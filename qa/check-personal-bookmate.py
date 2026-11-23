@@ -49,6 +49,16 @@ class BookmateChecks(unittest.TestCase):
             normalize({"ownerUid": 12, "books": [edition("x12","Ошибка",media="../private.txt")]},12)
         self.assertNotIn("private.txt", str(message.exception))
 
+    def test_verified_identity_and_actual_edition_facts(self):
+        work=edition("source-1","Книга",authors_objects=[{"name":"Первый"},{"name":"Второй"}],narrators=[{"name":"Чтец"}],
+                     publisher="Издатель",isbn="9780000000002",pages=128,age_restriction="12+")
+        row=normalize({"ownerUid":"12","books":[work]},"12")["books"][0]["items"][0]
+        self.assertEqual(row["subtitle"],"Первый, Второй")
+        self.assertEqual(row["bookDetails"],{"uuid":"source-1","authors":["Первый","Второй"],"readers":["Чтец"],
+                                             "publisher":"Издатель","isbn":"9780000000002","pages":"128","age":"12+"})
+        unverified=normalize({"ownerUid":"12","books":[{"id":"42","title":"Книга"}]},"12")["books"][0]["items"][0]
+        self.assertNotIn("uuid",unverified.get("bookDetails",{}))
+
     def test_request_response_capture(self):
         plain = call("книга", {"items": [edition("book13", "Текст")]}, "req1")
         audio = call("аудиокнига", {"shelves": [{"title": "Короткое аудио", "items": [

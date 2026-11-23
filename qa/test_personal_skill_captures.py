@@ -79,16 +79,26 @@ class SkillCapture(unittest.TestCase):
         git('tag',skill.RELEASE)
         (self.source/'books.json').write_text(json.dumps(self.book))
         response = subprocess.run([sys.executable,str(RUN),'prepare','--uid',self.uid,
-                                   '--checkout',str(checkout),'--folder',str(self.source),'--output',str(self.out)],
+                                   '--checkout',str(checkout),'--folder',str(self.source),'--output',str(self.out),
+                                   '--enrich-metadata','--enrichment-budget','0'],
                                   capture_output=True,text=True)
         self.assertEqual(response.returncode, 0, response.stderr)
         obj=json.loads(response.stdout)
         self.assertEqual(obj['viewer_capture']['counts']['bookmateItems'],1)
+        self.assertIn('enrichment',obj)
+        self.assertEqual(obj['enrichment'].get('requests',0),0)
         self.assertTrue((self.out/'personal-input.zip').is_file())
         from zipfile import ZipFile
         with ZipFile(self.out/'personal-input.zip') as archive:
             self.assertFalse(any(name.endswith(('.har','books.json','capture-owner.json')) for name in archive.namelist()))
             self.assertTrue(any(n.endswith('personal/catalog.json') for n in archive.namelist()))
+        offline = subprocess.run([sys.executable,str(RUN),'prepare','--uid',self.uid,
+                                  '--checkout',str(checkout),'--folder',str(self.out/'personal-input.zip'),
+                                  '--output',str(self.dir/'imported'),'--enrich-metadata','--enrichment-budget','0'],
+                                 capture_output=True,text=True)
+        self.assertEqual(offline.returncode,0,offline.stderr)
+        self.assertNotIn('enrichment',json.loads(offline.stdout))
+
 
 
 if __name__=='__main__':

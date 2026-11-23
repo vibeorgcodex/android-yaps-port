@@ -38,6 +38,7 @@ final class Library {
     private static final long FILE_LIMIT = 64L * 1024 * 1024;
     private static final long LIBRARY_LIMIT = 256L * 1024 * 1024;
     private static final String RECENT = "recent";
+    private static final String IMPORTED_STOREFRONT = "storefront.initial.v1";
     private static final String HEARD = "music.heard";
     private static final String SAVED = "saved";
     private static final String HAS_KINO_IMPORT = "kinopoisk.hasImports";
@@ -92,6 +93,31 @@ final class Library {
                 store(SAVED, initialLibrary ? initial(catalog.initialCollection(), false) : new ArrayList<>());
             }
         }
+    }
+
+    void importStorefront(PersonalStorefront storefront) {
+        if (!storefront.supplied) return;
+        synchronized (state) {
+            if (state.getBoolean(IMPORTED_STOREFRONT, false)) return;
+            SharedPreferences.Editor update = state.edit();
+            appendImported(update, RECENT, storefront.recent, true);
+            appendImported(update, SAVED, storefront.items(PersonalStorefront.Section.FAVORITES), false);
+            appendImported(update, HEARD, storefront.history("music"), false);
+            appendImported(update, STARTED_BOOKS, storefront.history("books"), false);
+            appendImported(update, STARTED_FILMS, storefront.history("cinema"), false);
+            update.putBoolean(IMPORTED_STOREFRONT, true).apply();
+        }
+    }
+
+    private void appendImported(SharedPreferences.Editor update, String field, List<Catalog.Item> imported, boolean recents) {
+        List<Entry> entries = load(field);
+        Set<String> known = new HashSet<>();
+        for (Entry entry : entries) known.add(entry.key);
+        for (Entry entry : initial(imported, recents)) {
+            if (recents && entries.size() >= RECENT_LIMIT) break;
+            if (known.add(entry.key)) entries.add(entry);
+        }
+        update.putString(field, encode(entries));
     }
 
     List<Catalog.Item> recent() {

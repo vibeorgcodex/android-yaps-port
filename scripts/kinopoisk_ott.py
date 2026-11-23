@@ -72,6 +72,17 @@ class Results(HTMLParser):
             self.stack[-1].parts.append(data)
 
 
+def canonical_film_url(link):
+    """Return the public numeric film identity explicitly attached to this one object."""
+    if not isinstance(link, str):
+        return ""
+    parts = urlsplit(link)
+    if parts.scheme != "https" or parts.netloc not in ("www.kinopoisk.ru", "kinopoisk.ru"):
+        return ""
+    match = re.fullmatch(r"/(film|series)/([1-9][0-9]{0,17})/?", parts.path)
+    return f"https://www.kinopoisk.ru/{match[1]}/{match[2]}/" if match else ""
+
+
 def ott_identity(link):
     parsed = urlsplit(link)
     if parsed.scheme != 'https' or parsed.netloc != HD_HOST or parsed.fragment:

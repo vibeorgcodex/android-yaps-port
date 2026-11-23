@@ -13,6 +13,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+from apk_artwork import asset_aliases
+
 ROOT = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 PREFIX = "asset:///media/open/"
 FRAME_BYTES = 64 * 36
@@ -181,9 +183,24 @@ def main():
             else:
                 paths.append(ROOT / "media/open/books" / (row["id"] + ".txt"))
         with zipfile.ZipFile(args.apk) as apk:
+            aliases = asset_aliases(apk)
+            approved = {}
+            if "assets/stock_artwork.tsv" in apk.namelist():
+                manifest = ROOT.parents[2] / "stock-artwork/manifest.json"
+                approved = {row["logical"]: row for row in json.loads(manifest.read_bytes())["items"]}
             for path in paths:
-                info = apk.getinfo("assets/" + path.relative_to(ROOT).as_posix())
-                require(apk.read(info) == path.read_bytes(), f"{path}: installed and verified bytes differ")
+                logical = path.relative_to(ROOT).as_posix()
+                info = apk.getinfo("assets/" + aliases.get(logical, logical))
+                source = path.read_bytes()
+                delivered = apk.read(info)
+                row = approved.get("assets/" + logical)
+                if row:
+                    require(row["packaged"] == info.filename
+                            and hashlib.sha256(source).hexdigest() == row["source_sha256"]
+                            and hashlib.sha256(delivered).hexdigest() == row["output_sha256"],
+                            f"{path}: artwork differs from its approved source or encoded bytes")
+                else:
+                    require(delivered == source, f"{path}: installed and verified bytes differ")
                 if path.suffix in (".m4a", ".mp4"):
                     require(info.compress_type == zipfile.ZIP_STORED, f"{path}: openFd needs an uncompressed asset")
         report["apk_sha256"] = hashlib.sha256(args.apk.read_bytes()).hexdigest()

@@ -30,60 +30,97 @@ def strings(values):
     return [s.strip() for s in values if isinstance(s,str) and s.strip()] if isinstance(values,list) else []
 
 
+def official_url(value):
+    link=https(value)
+    return link if urlsplit(link).hostname in {"books.yandex.ru","bookmate.ru","www.bookmate.ru","bookmate.com","www.bookmate.com"} else ""
+
+
 def rows(export):
     coverage = read(export / "coverage.json")
     if coverage.get("mode") != "anonymous" or coverage.get("language") != "ru":
         raise ValueError("Expected a Russian anonymous showcase export")
-    resources = {(r["type"],str(r["uuid"])): r for r in read(export / "resources.json")}
-    items, shelves = {}, []
+    source = read(export / "resources.json")
+    def key(row):
+        if not isinstance(row,dict) or not isinstance(row.get("type"),str) or row.get("uuid") is None:
+            return None
+        kind, uid = row["type"],str(row["uuid"])
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}",kind) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}",uid):
+            raise ValueError("Invalid Bookmate resource identity")
+        return kind+":bookmate-"+uid
+    items={}
+    for row in source:
+        identity=key(row)
+        if not identity: continue
+        kind=row["type"]
+        raw=row.get("raw") or {}
+        nested=next((raw[k] for k in ("object",kind,"resource") if isinstance(raw.get(k),dict) and
+                     (k!="resource" or kind!="post_v6" or not raw.get("uuid"))),raw)
+        authors=strings(row.get("authors"))
+        title=row.get("title") or ""
+        item={"type":kind,"id":identity.split(":",1)[1],"title":title,"authors":authors,
+              "readers":strings(row.get("readers")),"subtitle":", ".join(authors),
+              "description":row.get("description") or "","image":https(row.get("cover")),
+              "url":next((v for field in (nested,raw) for k in ("url","web_url","html_url") if (v:=official_url(field.get(k)))),"")}
+        for field in ("age","publisher","publicationDate","isbn","pages","duration","language"):
+            if row.get(field) is not None: item[field]=str(row[field])
+        for src,dst in (("isbn","isbn"),("publisher_name","publisher"),("publication_date","publicationDate"),("pages","pages"),
+                        ("duration","duration"),("language","language")):
+            value=nested.get(src)
+            if dst not in item and isinstance(value,(int,str)) and not isinstance(value,bool) and str(value).strip():
+                item[dst]=str(value)
+        target=key(row.get("resource"))
+        if target: item["target"]=target
+        members=row.get("members")
+        if isinstance(members,list):
+            item["members"]=[k for placement in members if (k:=key(placement))]
+        if identity in items:raise ValueError("Duplicate typed resource identity")
+        items[identity]=item
+    for item in items.values():
+        if item.get("target") not in items: item.pop("target",None)
+        if "members" in item:item["members"]=[k for k in item["members"] if k in items]
+    shows,roots,shelves={},[],[]
+    def show(identity,title=None):
+        if not isinstance(identity,(list,tuple)) or len(identity)!=3 or identity[0]!="ru" or not all(isinstance(k,str) and k for k in identity):
+            return None
+        return shows.setdefault(tuple(identity),{"key":list(identity),"title":title or "","children":[],"sections":[]})
+    navigation=read(export/"navigation.json") if (export/"navigation.json").is_file() else {}
+    for node in navigation.get("nodes",[]):show(node.get("showcase"),node.get("title"))
+    for edge in navigation.get("edges",[]):
+        child=show(edge.get("child"))
+        if child is None: continue
+        parent=show(edge.get("parent"))
+        links=parent["children"] if parent else roots
+        if child["key"] not in links:links.append(child["key"])
     for section in read(export / "sections.json"):
-        place = section.get("showcase")
-        if not isinstance(place,list) or len(place)!=3 or place[0]!="ru":
-            continue
-        keys = []
-        for placement in section["placements"]:
-            def ref(obj):
-                return resources.get((obj.get("type"),str(obj.get("uuid"))))
-            row = ref(placement)
-            if row and row["type"] == "post_v6":
-                row = ref(row.get("resource") or {})
-            if not row or row["type"] not in ("book","audiobook") or not row.get("title"):
-                continue
-            uid = str(row["uuid"])
-            if not re.fullmatch(r"[A-Za-z0-9_-]{1,160}",uid):
-                raise ValueError("Invalid Bookmate resource UUID")
-            kind = row["type"]
-            key = kind + ":bookmate-" + uid
-            keys.append(key)
-            if key in items:
-                continue
-            raw = row.get("raw") or {}
-            authors = strings(row.get("authors"))
-            url = https(raw.get("url")) or https(raw.get("web_url")) or https(raw.get("html_url"))
-            if url:
-                link = urlsplit(url)
-                url = (link._replace(query="", fragment="").geturl() if link.netloc in
-                       ("books.yandex.ru", "bookmate.ru", "www.bookmate.ru", "bookmate.com", "www.bookmate.com") else "")
-            item = {"type":kind, "id":"bookmate-"+uid, "title":row["title"], "authors":authors,
-                    "readers":strings(row.get("readers")), "subtitle":", ".join(authors),
-                    "description":row.get("description") or "", "image":https(row.get("cover")), "url":url}
-            if row.get("age") is not None:
-                item["age"]=str(row["age"])
-            items[key] = item
-        if keys and section.get("title"):
-            identifier=next((v for v in (section.get("uuid"),section.get("slug"),section.get("id")) if v is not None and str(v)),None)
-            if identifier is None:
-                raise ValueError("Section has no provider identity")
-            shelves.append({"title":section["title"],"showcase":place,"section":str(identifier),"items":keys})
-    if not shelves:
-        raise ValueError("No titled public book or audiobook shelf was captured")
+        place=section.get("showcase")
+        group=show(place)
+        if group is None: continue
+        identifier=next((v for v in (section.get("uuid"),section.get("slug"),section.get("id"))
+                         if v is not None and str(v)),None)
+        if identifier is None: raise ValueError("Section has no provider identity")
+        ordered=[k if k in items else None for placement in section["placements"] for k in [key(placement)]]
+        title=section.get("title") or ""
+        full={"section":str(identifier),"title":title,"items":ordered}
+        for k in ("slug","section_type","objects_type"):
+            if isinstance(section.get(k),str): full[k]=section[k]
+        group["sections"].append(full)
+        books=[]
+        for k in ordered:
+            row=items.get(k,{})
+            if row.get("type")=="post_v6":
+                k=row.get("target")
+                row=items.get(k,{})
+            if row.get("type") in ("book","audiobook") and row["title"]: books.append(k)
+        if books and title:shelves.append({"title":title,"showcase":place,"section":str(identifier),"items":books})
+    if not any(any(k for k in s["items"]) for g in shows.values() for s in g["sections"]):
+        raise ValueError("No public reading showcase placement was captured")
+    if not roots:roots=[g["key"] for g in shows.values()]
     status={"complete":coverage.get("complete") is True,
             "reasons":strings(coverage.get("reasons") or coverage.get("incomplete_reasons"))}
-    finished=coverage.get("finished") or coverage.get("finishedAt") or coverage.get("finished_at") or coverage.get("ended_at") or coverage.get("finished")
-    if isinstance(finished,str):
-        status["finishedAt"]=finished
-    return {"schemaVersion":1,"mode":"anonymous","language":"ru","coverage":status,
-            "items":list(items.values()),"shelves":shelves}
+    finished=coverage.get("finishedAt") or coverage.get("finished_at") or coverage.get("ended_at") or coverage.get("finished")
+    if isinstance(finished,str):status["finishedAt"]=finished
+    return {"schemaVersion":1,"mode":"anonymous","language":"ru","coverage":status,"items":list(items.values()),
+            "shelves":shelves,"editorial":{"roots":roots,"showcases":list(shows.values())}}
 
 
 def package(export, output, cover_map=None, fetch=False):

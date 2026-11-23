@@ -145,6 +145,10 @@ public final class MainActivity extends Activity {
         String libraryNamespace = session.name("library");
         boolean fresh = !getSharedPreferences(libraryNamespace, MODE_PRIVATE).contains("recent");
         library = new Library(this, catalog, libraryNamespace, !isDemoMode() && !usesPersonalCatalog());
+        if (isPersonalMode()) {
+            library.importStorefront(personalStorefront());
+            importPersonalPositions();
+        }
         smartDownloads = new TrackAutoDownloads(preferences, library, catalog, trackDownloads,
                 this::autoDownloadNetworkAvailable, () -> runOnUiThread(() -> {
                     if (switchingMode || isDestroyed()) return;
@@ -397,6 +401,41 @@ public final class MainActivity extends Activity {
 
     boolean usesPersonalCatalog() { return catalog != null && catalog.personal != null; }
     boolean isPersonalMode() { return usesPersonalCatalog() && catalog.personal.enabled; }
+    PersonalStorefront personalStorefront() { return catalog.personal.storefront; }
+    List<Catalog.Item> personalSaved() { return library.saved(); }
+    org.json.JSONObject personalMixEntry(Catalog.Item item) {
+        return isPersonalMode() ? personalStorefront().mixEntry(item) : null;
+    }
+    Catalog.Item personalMixArtist(Catalog.Item item) {
+        org.json.JSONObject ref = personalMixEntry(item);
+        return ref == null ? null : catalog.personal.index().get("artist:" + ref.optString("referenceArtistId"));
+    }
+
+    private void importPersonalPositions() {
+        PersonalStorefront storefront = personalStorefront();
+        if (!storefront.supplied || preferences.getBoolean("storefront.positions.v1", false)) return;
+        SharedPreferences reader = sessionPreferences("reader");
+        SharedPreferences media = sessionPreferences("media_positions");
+        SharedPreferences.Editor readerChanges = reader.edit(), mediaChanges = media.edit();
+        for (Catalog.Item item : catalog.local()) {
+            PersonalStorefront.Progress progress = storefront.progress(item);
+            if (progress == null) continue;
+            String key = item.key();
+            if ("book".equals(item.type)) {
+                String position = "position:" + key;
+                if (progress.fraction >= 0 && !reader.contains(position))
+                    readerChanges.putInt(position, (int)Math.round(1000 * progress.fraction));
+            } else {
+                if (progress.positionMs >= 0 && !media.contains(key)) mediaChanges.putInt(key, progress.positionMs);
+                if (progress.durationMs > 0 && !media.contains("duration:" + key))
+                    mediaChanges.putInt("duration:" + key, progress.durationMs);
+            }
+        }
+        readerChanges.apply();
+        mediaChanges.apply();
+        preferences.edit().putBoolean("storefront.positions.v1", true).apply();
+    }
+
     String personalName() { return isPersonalMode() && !catalog.personal.name.isEmpty() ? catalog.personal.name : "Пользователь"; }
     List<Catalog.Item> personalStations() { return isPersonalMode() ? catalog.personal.stations() : Collections.emptyList(); }
     org.json.JSONObject personalWaveContext(Catalog.Item station) {
@@ -419,14 +458,35 @@ public final class MainActivity extends Activity {
     Catalog.Shelf discoveryShelf(int service) { return catalog.discoveryShelf(service); }
     List<Catalog.Shelf> publicBookRows(boolean audio, boolean general) { return catalog.publicBooks.rows(audio, general); }
 
-    void openPublicBooks(boolean audio) {
+    boolean hasPublicBookNavigation() { return !catalog.publicBooks.roots().isEmpty(); }
+
+    void openPublicBooks(boolean audio) { openPublicBookGroup(null,audio); }
+
+    private void openPublicBookGroup(String key, boolean audio) {
+        PublicBookShowcase books=catalog.publicBooks;
         LinearLayout body = column();
         body.setPadding(0, dp(72), 0, chromeClearance()+dp(16));
         ScrollView page = scroll(body);
-        page.setTag(PublicBookShowcase.TITLE);
-        new CatalogShelves(this).personal(body, catalog.publicBooks.rows(audio, true), 3);
+        page.setTag(key==null ? PublicBookShowcase.TITLE : books.groupTitle(key));
+        CatalogShelves views=new CatalogShelves(this);
+        org.json.JSONObject group=key==null ? null : books.group(key);
+        List<String> links=new ArrayList<>();
+        if (key==null) links.addAll(books.roots());
+        else if (group != null) {
+            org.json.JSONArray children=group.optJSONArray("children");
+            if (children!=null) for (int i=0;i<children.length();i++) {
+                org.json.JSONArray child=children.optJSONArray(i);
+                if (child!=null && !key.equals(child.toString())) links.add(child.toString());
+            }
+        }
+        for (String child : links) views.heading(body,books.groupTitle(child),true,false,() -> openPublicBookGroup(child,audio));
+        boolean general=!isPersonalMode();
+        List<Catalog.Shelf> rows=key==null ? (links.isEmpty()? books.rows(audio,general) : Collections.emptyList()) : books.groupRows(key,general);
+        if (!rows.isEmpty()) views.personal(body,rows,3);
         push(page);
     }
+
+    PublicBookShowcase publicBooks() { return catalog.publicBooks; }
 
     List<Catalog.Shelf> discoveryRows(int service) { return catalog.discoveryRows(service); }
     List<Catalog.Shelf> audiobookRows() { return catalog.audiobookRows(); }
@@ -656,6 +716,7 @@ public final class MainActivity extends Activity {
 
     public boolean toggleSaved(Catalog.Item item) {
         boolean saved = library.toggleSaved(item);
+        if (isPersonalMode() && currentView instanceof HomeView) ((HomeView) currentView).updatePersonalFavorites();
         if (saved) smartDownloads.enqueue(item, true);
         collectionDirty = true;
         homeDirty = true;
@@ -680,6 +741,11 @@ public final class MainActivity extends Activity {
     }
 
     private View itemArtwork(Catalog.Item item, String key, float radius, String placeholder) {
+        if (usesPersonalCatalog()) {
+            String packaged = item == null || PersonalCatalog.path(item.image).isEmpty() ? "" : item.image.substring(6);
+            String monogram = item != null && "artist".equals(item.type) && !placeholder.isEmpty() ? item.title : "";
+            return makeArtwork(packaged, "", radius, placeholder, "", "", monogram);
+        }
         String artist = item != null && "artist".equals(item.type) && item.id.matches("dz-[0-9]+") ? item.id : "";
         String url = item == null ? "" : BookEditionArt.published(item.url) ? item.url : item.image;
         if (!artist.isEmpty() && url.isEmpty()) url = "https://api.deezer.com/artist/" + artist.substring(3) + "/image?size=big";
@@ -1147,7 +1213,7 @@ public final class MainActivity extends Activity {
 
     double bookFraction(Catalog.Item book) {
         double sample = 0;
-        if (!isDemoMode()) {
+        if (!isDemoMode() && !usesPersonalCatalog()) {
             if ("gb-wuiaEAAAQBAJ".equals(book.id)) sample = .35;
             if ("gb-8pCRDwAAQBAJ".equals(book.id)) sample = .12;
         }
@@ -1557,6 +1623,15 @@ public final class MainActivity extends Activity {
             }
             addDetailControl(controls, detailButton("", "iconShare", "Поделиться", 40, false,
                     () -> share(item)), 40, 6);
+        }
+        if (personalTv && !item.linkedFilmUrl().isEmpty()) {
+            FilmFacts facts = new FilmFacts(item, null, new org.json.JSONObject(), Collections.emptyList());
+            java.util.List<String> details = new java.util.ArrayList<>();
+            details.add(item.linkedFilmUrl().contains("/series/") ? "Сериал" : "Фильм");
+            for (java.util.Map.Entry<String,String> fact : facts.rows.entrySet()) {
+                details.add(fact.getKey() + " · " + fact.getValue());
+            }
+            body(content, String.join("\n", details));
         }
         if (!item.description.isEmpty()) body(content, item.description);
         if (!children.isEmpty()) {
