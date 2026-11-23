@@ -26,7 +26,7 @@ build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 jsoup=app/libs/jsoup-1.18.3.jar
 "$javac" --release 11 -cp "$platform:$jsoup" -d "$build_dir" \
-    app/src/main/java/org/vibeorg/yaps/{Catalog,CinemaRequests,CinemaFeed,DiscoveryCatalog,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,SearchResults,IosContentLayout}.java qa/CatalogLogicCheck.java qa/SearchResultsCheck.java qa/CinemaRequestsCheck.java
+    app/src/main/java/org/vibeorg/yaps/{Catalog,CinemaRequests,CinemaFeed,DiscoveryCatalog,DiscoveryShelves,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,SearchResults,IosContentLayout}.java qa/CatalogLogicCheck.java qa/SearchResultsCheck.java qa/CinemaRequestsCheck.java
 "$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.CatalogLogicCheck
 "$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.SearchResultsCheck
 "$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.CinemaRequestsCheck
@@ -122,17 +122,27 @@ for row in books.values():
     assert actual == row["asset_sha256"] and actual not in covers and row["author"], row
     covers.add(actual)
 film_art = {row['id'] for row in csv.DictReader(Path('qa/film-art-sources.tsv').open(), delimiter='\t')}
-titles = json.loads((assets / 'catalog.json').read_text())['items'] + data['editions'] + data['movies']
+titles = (json.loads((assets / 'catalog.json').read_text())['items'] + data['editions'] + data['movies']
+          + data['books'] + json.loads((assets / 'media/open/catalog.json').read_text()))
 index = {row['type'] + ':' + row['id']: row for row in titles}
 for shelf in data['shelves']:
     if shelf.get('featured') and shelf['tab'] == 3:
         assert not {'book:fedorova-35-july', 'book:graeber-truth'}.intersection(shelf['items'])
-    assert len(shelf['items']) == len(set(shelf['items'])) >= 2 and shelf['source'].startswith('https://')
+    assert len(shelf['items']) == len(set(shelf['items'])) >= 5 and shelf['source'].startswith('https://')
+    assert len({index[key]['title'].casefold().replace('ё', 'е') for key in shelf['items']}) == len(shelf['items']), shelf['title']
+    assert len({index[key]['type'] for key in shelf['items']}) == 1, shelf['title']
     for key in shelf['items']:
         item = index[key]
         if shelf['tab'] == 3:
-            proof = books[item['id']]
-            assert (item['title'], item['subtitle']) == (proof['title'], proof['author'])
+            if item['id'] in books:
+                proof = books[item['id']]
+                assert (item['title'], item['subtitle']) == (proof['title'], proof['author'])
+            else:
+                assert item['image'].startswith('asset:') and art[item['image'][6:]].is_file(), item
+                assert item.get('source', '').startswith('https://'), item['id']
+            assert item['id'] not in {'fedorova-35-july', 'graeber-truth'}
+            if item['type'] == 'audiobook':
+                assert item['duration'] >= 30 and (assets / item['media'][9:]).is_file(), item['id']
         else:
             assert item['id'] in film_art or item['id'] in {'kp-258687', 'kp-447301', 'local-shelf-project', 'kp-4540126', 'kp-5283168'}
 lion_books = [row for row in data['editions'] if row.get('isbn') in {'9781484751114', '9781484749500'}]
@@ -142,6 +152,14 @@ for row in lion_books:
     assert row['altTitle'].startswith('Король Лев') and row['subtitle'] == 'Disney Book Group'
     assert row['source'].endswith('package.opf') and row['coverSource'].endswith('images/001.jpg')
     assert (assets/'ios_visual'/open_art[row['image'][6:]]).is_file()
+originals = [i for i in data['editions'] if i.get('publisher') == 'Standard Ebooks']
+assert len(originals) == 5 and len({i['subtitle'] for i in originals}) == 5
+for book in originals:
+    words = (assets / 'media/open/books' / (book['id']+'.txt')).read_bytes()
+    assert hashlib.sha256(words).hexdigest() == book['textSha256'] and len(words.decode().split()) >= 25_000
+    assert book['textParts'] >= 10 and book['language'].startswith('en') and book['altTitle']
+    assert book['coverSource'].endswith('/src/epub/images/cover.svg') and 'английском' in book['description']
+print('Full English originals:', len(originals), 'with attributed publisher covers and verified complete local texts')
 assert index['movie:kp-2360']['description'].startswith('После гибели')
 assert all(row['description'].strip() for row in data['editions'] if row['type'] in {'movie','series'})
 album = index['album:ost-lion-king-2019']

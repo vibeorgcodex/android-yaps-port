@@ -289,9 +289,53 @@ def lifecycle(device, user, row, folder, preset, resume=False):
     row['lifecycle_passed'] = True
 
 
+def check_switch(device, user, release, folder, runs):
+    installed = installed_digest(device, user)
+    if installed != release['sha256']:
+        raise AssertionError('Install the same signed demo APK before measuring the switch')
+    folder.mkdir(parents=True, exist_ok=False)
+    report = {'release': release, 'installed_sha256': installed, 'sdk': device.shell('getprop', 'ro.build.version.sdk'),
+              'device': device.prefix[-1], 'runs': [], 'status': 'running'}
+
+    def anrs():
+        events = device.run('logcat', '-b', 'events', '-d', '-s', 'am_anr', timeout=90)
+        return {line for line in events.splitlines() if ',' + device.package + ',' in line}
+
+    try:
+        for index in range(runs):
+            row = {'run': index + 1}
+            report['runs'].append(row)
+            before = anrs()
+            try:
+                device.shell('am', 'force-stop', device.package)
+                launch(device, user)
+                nodes = menu(device)
+                control = button(nodes, EXIT)
+                if control is None:
+                    raise AssertionError('Cold launch did not begin in demo')
+                start = time.monotonic()
+                device.tap_node(control)
+                row['after_exit'] = profile(device, PERSONAL)
+                row['tap_to_verified_profile_ms'] = round((time.monotonic() - start) * 1000)
+                device.shell('am', 'force-stop', device.package)
+                launch(device, user)
+                row['after_relaunch'] = profile(device, ANONYMOUS)
+            finally:
+                row['new_app_not_responding_events'] = sorted(anrs() - before)
+            if row['new_app_not_responding_events']:
+                raise AssertionError('Android reported an ANR during the mode switch')
+        report['status'] = 'passed'
+    except (AssertionError, OSError, RuntimeError, subprocess.SubprocessError) as error:
+        report.update(status='failed', error=str(error))
+        screenshot(device, folder, 'failure')
+        raise
+    finally:
+        (folder / 'matrix.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('prepare', 'verify', 'installer'))
+    parser.add_argument('phase', choices=('prepare', 'verify', 'installer', 'switch'))
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--aapt2')
     parser.add_argument('--installer-uri', help='reuse a previously staged MediaStore Downloads entry after byte verification')
@@ -299,15 +343,26 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--only', choices=tuple(DEMOS), help='run just one preset and resume the other later')
     parser.add_argument('--resume', action='store_true', help='retry remaining checks on the recorded emulator')
+    parser.add_argument('--runs', type=int, default=2, help='number of full switch, stop and relaunch cycles')
     for key in DEMOS:
-        parser.add_argument('--' + key, type=Path, required=True, help='APK for the selected phase')
+        parser.add_argument('--' + key, type=Path, help='APK for the selected phase')
     args = parser.parse_args()
     control = Device(args.adb, args.serial)
     if not args.serial.startswith('emulator-') or control.run('shell', 'getprop', 'ro.kernel.qemu', timeout=100) != '1':
         raise RuntimeError('This test changes profile state. Select a dedicated emulator explicitly.')
     user = control.run('shell', 'am', 'get-current-user', timeout=100).strip()
     tool = package_tool(args.adb, args.aapt2)
+    if args.phase == 'switch':
+        selected = args.only or 'demo-likes'
+        apk = getattr(args, selected.replace('-', '_'))
+        if not apk or args.runs < 1:
+            parser.error('switch needs its matching demo APK and a positive number of runs')
+        package = DEMOS[selected]
+        check_switch(Device(args.adb, args.serial, package), user, manifest(tool, apk, package), args.output, args.runs)
+        return
     apks = {name: getattr(args, name.replace('-', '_')) for name in DEMOS}
+    if not all(apks.values()):
+        parser.error('provide both --demo-plus and --demo-likes')
     versions = {name: manifest(tool, apks[name], package) for name, package in DEMOS.items()}
     path = args.output / 'matrix.json'
     if args.phase == 'installer':

@@ -28,8 +28,9 @@ import java.util.function.Supplier;
 final class BookReadingChecks {
     static String run(Instrumentation runner, MainActivity host) {
         Catalog catalog = new Catalog(host);
-        Catalog.Item work = get(catalog, "technofeudalism");
-        Catalog.Item recording = BookVersions.exampleRecording(catalog);
+        Catalog.Item work = get(catalog, "local-shelf-atomic");
+        Catalog.Item recording = get(catalog, "open-reading-shark");
+        BookMetrics sharkStats = new BookMetrics(BookVersions.printEdition(catalog, recording));
         int titles = 0;
         for (Catalog.Item row : catalog.local()) {
             if (!row.type.equals("book") && !row.type.equals("audiobook")) continue;
@@ -52,31 +53,24 @@ final class BookReadingChecks {
         waitEdition(runner, host, true);
         clickEditionAction(runner, root, "Слушать");
         await(() -> node(runner, "Пауза") != null && node(runner, "Положение в аудиокниге") != null, "audiobook decoder started");
-        await(() -> node(runner, recording.title) != null, "actual recording title visible");
-        check(node(runner, "Пауза").performAction(AccessibilityNodeInfo.ACTION_CLICK), "pause audiobook");
-        await(() -> node(runner, "Воспроизвести") != null, "audiobook is paused");
-        check(node(runner, "Вперёд на 10 секунд").performAction(AccessibilityNodeInfo.ACTION_CLICK), "seek +10");
-        await(() -> {
-            AccessibilityNodeInfo elapsed = node(runner, "Положение в аудиокниге");
-            return elapsed != null && elapsed.getRangeInfo() != null && elapsed.getRangeInfo().getCurrent() >= 45;
-        }, "decoder seeks while paused");
-        check(node(runner, "Оглавление").performAction(AccessibilityNodeInfo.ACTION_CLICK), "open actual recording chapters");
-        await(() -> node(runner, "1. " + recording.title) != null, "contents names the audible chapter");
-        runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-        await(() -> node(runner, "Положение в аудиокниге") != null, "close chapters to audiobook player");
-        String audioFrame = saveScreenshot(host, "audio", runner.getUiAutomation().takeScreenshot());
-        runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-        await(() -> onUi(runner, host::hasWindowFocus), "returned to book detail");
+        String narrationFrames = checkNarration(runner, host, work, catalog);
         runner.runOnMainSync(() -> host.open(recording));
         waitEdition(runner, host, true);
         runner.waitForIdleSync();
         String audioDetail = saveScreenshot(host, "audio-detail", runner.getUiAutomation().takeScreenshot());
+        clickEditionAction(runner, root, "Слушать");
+        await(() -> node(runner, "Положение в аудиокниге") != null && node(runner, "Пауза") != null,
+                "single real recording opens independently after the fallback");
+        tap(runner, "Пауза");
+        String audioFrame = saveScreenshot(host, "audio", runner.getUiAutomation().takeScreenshot());
+        runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> onUi(runner, host::hasWindowFocus), "returned to audio edition");
         onUi(runner, () -> {
             check(findText(root, Catalog.bindShortWords(get(catalog, "open-tolstoy-shark").description)) != null,
                     "visible synopsis for the same work");
             check(findText(root, "1 глава") != null, "real chapter count uses singular noun in details");
-            ViewGroup audience = (ViewGroup) find(root, "— Прослушивания");
-            check(audience != null, "unknown audience is shown without fabricated counts");
+            ViewGroup audience = (ViewGroup) find(root, BookVersions.statCount(sharkStats.listeners(-1)) + " Прослушивания");
+            check(audience != null, "recording uses a stable prototype audience");
             TextView unit = (TextView) audience.getChildAt(1);
             check(unit.getLineCount() == 1 && unit.getPaint().measureText(unit.getText().toString()) <= unit.getWidth(),
                     "audience caption fits without wrapping or clipping");
@@ -111,8 +105,8 @@ final class BookReadingChecks {
         });
         clickEditionAction(runner, root, "Читать");
         waitEdition(runner, host, false);
-        check(onUi(runner, () -> find(root, "3 Страницы") != null && find(root, "— Читатели") != null),
-                "printed page range and unreported readership");
+        check(onUi(runner, () -> find(root, "3 Страницы") != null && find(root, BookVersions.statCount(sharkStats.readers(-1)) + " Читатели") != null),
+                "printed page range and stable prototype readership");
         String printDetail = capturePrintCover(runner, host, root);
         clickEditionAction(runner, root, "Читать");
         await(() -> node(runner, "Полный текст") != null, "second Read opens matching printed work");
@@ -159,9 +153,170 @@ final class BookReadingChecks {
             restore.apply();
         }
         return titles + " local print/audio entries have playable audio; print and audio edition routes, complete bundled «" + recording.title
-                + "», real playback and paused +10s seek, 20dp glyphs / 48dp hit areas, opaque paper behind the header and entire footer chapter label in both themes."
+                + "», real chapter switching, paused +95/−5s, actual 1.5× decoder advance, book identity in mini, 20dp glyphs / 48dp hit areas, opaque paper behind the header and entire footer chapter label in both themes."
                 + "\nQA_SCREEN_audio-storefront=" + storefront + "\nQA_SCREEN_audio-detail=" + audioDetail + "\nQA_SCREEN_print-detail=" + printDetail
-                + "\nQA_SCREEN_audio=" + audioFrame + "\nQA_SCREEN_reader=" + readerFrame + "\nQA_SCREEN_reader-light=" + lightFrame;
+                + narrationFrames + "\nQA_SCREEN_audio=" + audioFrame + "\nQA_SCREEN_reader=" + readerFrame + "\nQA_SCREEN_reader-light=" + lightFrame;
+    }
+
+    private static void tap(Instrumentation runner, String label) {
+        await(() -> node(runner, label) != null, "visible control: " + label);
+        check(node(runner,label).performAction(AccessibilityNodeInfo.ACTION_CLICK), "click " + label);
+    }
+
+    private static String captureModal(Instrumentation runner, MainActivity host, String name) {
+        // Accessibility has the final layout before SurfaceFlinger has presented the
+        // bottom sheet. Wait past the slide-in and compare two sets of actual panel pixels.
+        SystemClock.sleep(650);
+        long until = SystemClock.uptimeMillis() + 8000;
+        int[] previous = null;
+        int stable = 0;
+        do {
+            Bitmap frame = runner.getUiAutomation().takeScreenshot();
+            if (frame.getConfig() == Bitmap.Config.HARDWARE) {
+                Bitmap readable = frame.copy(Bitmap.Config.ARGB_8888, false);
+                frame.recycle();
+                frame = readable;
+            }
+            int[] current = new int[120];
+            for (int j=0; j<10; j++) for (int i=0; i<12; i++) {
+                current[j*12+i] = frame.getPixel(frame.getWidth()*(2+i)/16,
+                        frame.getHeight()*(10+j)/20);
+            }
+            int delta = 0;
+            if (previous != null) for (int i=0; i<current.length; i++) {
+                delta += Math.abs(Color.red(current[i])-Color.red(previous[i]))
+                        + Math.abs(Color.green(current[i])-Color.green(previous[i]))
+                        + Math.abs(Color.blue(current[i])-Color.blue(previous[i]));
+            }
+            stable = previous != null && delta < current.length*2 ? stable+1 : 0;
+            if (stable >= 2) return saveScreenshot(host, name, frame);
+            previous = current;
+            frame.recycle();
+            SystemClock.sleep(160);
+        } while (SystemClock.uptimeMillis() < until);
+        throw new AssertionError("Modal frame did not settle: " + name);
+    }
+
+    private static int progress(Instrumentation runner) {
+        AccessibilityNodeInfo seek = node(runner, "Положение в аудиокниге");
+        return seek == null || !seek.isEnabled() || seek.getRangeInfo() == null ? -1 : Math.round(seek.getRangeInfo().getCurrent());
+    }
+
+    private static String checkNarration(Instrumentation runner, MainActivity host, Catalog.Item work, Catalog catalog) {
+        BookVersions.Audio recording = BookVersions.availableAudio(catalog, work, work);
+        check(recording.chapters.size() == 6 && recording.duration >= 1800, "six real recorded chapters");
+        int firstSeconds = recording.chapters.get(0).duration;
+        await(() -> node(runner, work.title) != null && node(runner, "Глава 1 из 6") != null, "selected work identity");
+        check(node(runner, "Слушать на другом устройстве") != null, "devices action");
+        tap(runner, "Пауза");
+        tap(runner, "Оглавление");
+        await(() -> node(runner, "Запись «Кавказский пленник»") != null && node(runner, "6. Глава 6") != null,
+                "all recorded chapters and actual source in credits");
+        String chaptersFrame = captureModal(runner, host, "audio-chapters");
+        tap(runner, "1. Глава 1");
+        await(() -> progress(runner) >= 0 && progress(runner) <= 4, "first chapter rewound");
+        tap(runner, "Вперёд на 95 секунд");
+        await(() -> Math.abs(progress(runner)*firstSeconds/1000f - 95) < 2, "exact 95 second forward seek");
+        tap(runner, "Назад на 5 секунд");
+        await(() -> Math.abs(progress(runner)*firstSeconds/1000f - 90) < 2, "exact 5 second backward seek");
+        tap(runner, "Следующая глава");
+        await(() -> node(runner, "Глава 2 из 6") != null && progress(runner) == 0, "next actual file");
+        tap(runner, "Предыдущая глава");
+        await(() -> node(runner, "Глава 1 из 6") != null && progress(runner)>0, "previous chapter with saved position");
+        tap(runner, "Скорость воспроизведения");
+        tap(runner, "Скорость 1,5×");
+        await(() -> {
+            AccessibilityNodeInfo selected = node(runner, "Скорость 1,5×");
+            if (selected == null || !selected.isSelected()) return false;
+            android.graphics.Rect cell = new android.graphics.Rect(), picker = new android.graphics.Rect();
+            selected.getBoundsInScreen(cell);
+            node(runner,"Выбор скорости").getBoundsInScreen(picker);
+            return Math.abs(cell.centerX()-picker.centerX()) <= 2;
+        }, "tapped speed visibly centred after scroll");
+        String speedFrame = captureModal(runner, host, "audio-speed");
+        android.graphics.Rect strip = new android.graphics.Rect();
+        node(runner, "Выбор скорости").getBoundsInScreen(strip);
+        float start = strip.centerX() + host.dp(32), y = strip.centerY();
+        long down = SystemClock.uptimeMillis();
+        for (int i=0; i<=7; i++) {
+            int action = i==0 ? android.view.MotionEvent.ACTION_DOWN
+                    : i==7 ? android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE;
+            float x = start - Math.min(i, 5) * host.dp(68) / 5f;
+            android.view.MotionEvent event = android.view.MotionEvent.obtain(down, SystemClock.uptimeMillis(),
+                    action, x, y, 0);
+            runner.sendPointerSync(event);
+            event.recycle();
+            SystemClock.sleep(45);
+        }
+        await(() -> node(runner, "Скорость 1,75×") != null && node(runner, "Скорость 1,75×").isSelected(),
+                "horizontal finger gesture advances one speed");
+        node(runner, "Выбор скорости").performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        await(() -> node(runner, "Скорость 1,5×") != null && node(runner, "Скорость 1,5×").isSelected(),
+                "accessibility scroll returns to 1.5x");
+        tap(runner, "Готово");
+        await(() -> node(runner, "1,5×") != null && node(runner, "Воспроизвести") != null, "speed change preserved pause");
+        tap(runner, "Воспроизвести");
+        await(() -> node(runner,"Пауза") != null, "resume at chosen speed");
+        long begin = SystemClock.elapsedRealtime();
+        int initial = progress(runner);
+        SystemClock.sleep(4500);
+        int end = progress(runner);
+        float actualRate = (end-initial)*firstSeconds / (float)(SystemClock.elapsedRealtime()-begin);
+        check(actualRate > 1.12f && actualRate < 1.98f, "measured decoder rate 1.5x, got " + actualRate);
+        tap(runner, "Пауза");
+        tap(runner, "Скорость воспроизведения");
+        tap(runner, "Скорость 1×");
+        await(() -> node(runner,"Скорость 1×") != null && node(runner,"Скорость 1×").isSelected(), "restore speed");
+        tap(runner, "Готово");
+        tap(runner, "Воспроизвести");
+        await(() -> node(runner, "Пауза") != null, "playing before natural chapter transition");
+        android.graphics.Rect timeline = new android.graphics.Rect();
+        node(runner, "Положение в аудиокниге").getBoundsInScreen(timeline);
+        // The shared timeline has 6dp of padding. Landing two pixels inside its end
+        // leaves enough real audio for the decoder's onCompletion to advance the queue.
+        long tapTime = SystemClock.uptimeMillis();
+        float nearEnd = timeline.right - host.dp(6) - 2;
+        for (int action : new int[] {android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP}) {
+            android.view.MotionEvent event = android.view.MotionEvent.obtain(tapTime, SystemClock.uptimeMillis(),
+                    action, nearEnd, timeline.exactCenterY(), 0);
+            runner.sendPointerSync(event);
+            event.recycle();
+        }
+        await(() -> node(runner, "Глава 2 из 6") != null && progress(runner)>=0 && node(runner,"Пауза") != null,
+                "media completion started the next actual chapter");
+        tap(runner, "Пауза");
+        tap(runner, "Слушать на другом устройстве");
+        await(() -> {
+            AccessibilityNodeInfo window = runner.getUiAutomation().getRootInActiveWindow();
+            return window != null && "com.android.settings".contentEquals(window.getPackageName());
+        }, "system media destination settings");
+        long back = SystemClock.uptimeMillis();
+        for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            runner.getUiAutomation().injectInputEvent(new KeyEvent(back,SystemClock.uptimeMillis(),action,KeyEvent.KEYCODE_BACK,0),true);
+        }
+        await(() -> node(runner, "Положение в аудиокниге") != null && node(runner,work.title) != null,
+                "return from system Devices to same audiobook");
+        tap(runner, "Добавить в коллекцию");
+        await(() -> onUi(runner, () -> host.isSaved(work)), "save selected work");
+        tap(runner, "Убрать из коллекции");
+        tap(runner, "Свернуть");
+        await(() -> onUi(runner, () -> {
+            View mini = host.findViewById(R.id.mini_player);
+            Catalog.Item shown = host.chromeMusic();
+            return mini != null && ("Открыть плеер, " + work.title).contentEquals(mini.getContentDescription())
+                    && shown != null && shown.title.equals(work.title) && IosAssets.artworkKey(shown).equals(IosAssets.artworkKey(work));
+        }), "mini preserved book and cover");
+        String miniFrame = saveScreenshot(host, "audio-mini", runner.getUiAutomation().takeScreenshot());
+        onUi(runner, () -> host.findViewById(R.id.mini_player).performClick());
+        await(() -> node(runner, "Положение в аудиокниге") != null && node(runner, work.title) != null, "reopen correct audiobook");
+        String frame = saveScreenshot(host, "audio-fallback", runner.getUiAutomation().takeScreenshot());
+        tap(runner, "Читать");
+        await(() -> node(runner, work.title) != null && node(runner,"Положение в аудиокниге") == null,
+                "printed version of selected work");
+        runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> onUi(runner, host::hasWindowFocus), "returned from reader");
+        return "\nQA_SCREEN_audio-fallback=" + frame + "\nQA_SCREEN_audio-speed=" + speedFrame
+                + "\nQA_SCREEN_audio-chapters=" + chaptersFrame + "\nQA_SCREEN_audio-mini=" + miniFrame;
     }
 
     private static String checkStorefront(Instrumentation runner, MainActivity host, Catalog catalog) {

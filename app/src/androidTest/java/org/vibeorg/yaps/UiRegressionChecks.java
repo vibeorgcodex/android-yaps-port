@@ -59,8 +59,8 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             }
         }
         boolean intro = "feedback-save".equals(scope) || "feedback-like".equals(scope);
+        if (intro || "discovery-shelves".equals(scope)) new AppSession(target, false, true).switchMode(true);
         if (intro) {
-            new AppSession(target, false, true).switchMode(true);
             new AppSession(target, false, true).preferences("developer").edit()
                     .putBoolean(DeveloperMenuView.DEMO_PLUS_REACTIONS, "feedback-save".equals(scope)).commit();
         }
@@ -78,16 +78,19 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             long startWall = SystemClock.elapsedRealtime();
             long initialPss = android.os.Debug.getPss();
             switch (scope) {
+                case "discovery-shelves": discoveryShelves(); break;
                 case "search-target": searchTarget(); break;
                 case "search-entities": passed.add(SearchEntityChecks.run(runner, host)); break;
                 case "smart-downloads": passed.add(SmartDownloadChecks.run(runner, host)); break;
                 case "collection-pages": passed.add(CollectionNavigationChecks.run(runner, host)); break;
+                case "music-pages": passed.add(MusicControlChecks.pages(runner, host)); break;
                 case "music-controls": passed.add(MusicControlChecks.run(runner, host)); break;
                 case "services": passed.add(ServiceNavigationChecks.run(runner, host)); break;
                 case "sports": passed.add(SportsShowcaseChecks.run(runner, host)); break;
                 case "feedback-save": case "feedback-like":
                     passed.add(HomeFeedbackChecks.intro(runner, host, "feedback-save".equals(scope))); break;
                 case "mix-art": passed.add(HomeMixChecks.run(runner, () -> host)); break;
+                case "book-editions": passed.add(BookEditionChecks.run(runner, host)); break;
                 case "book-reading": passed.add(BookReadingChecks.run(runner, host)); break;
                 case "overflow": passed.add(OverflowSheetChecks.run(runner, host)); break;
                 case "design":
@@ -308,6 +311,95 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             byte[] data = new byte[256];
             while (result.read(data) != -1) { /* wait until both touch events have been dispatched */ }
         } catch (java.io.IOException error) { throw new AssertionError(error); }
+    }
+
+    private void discoveryShelves() {
+        require("new demo profile starts with empty personal history", () -> host.isDemoMode() && byId(R.id.recent_row) == null);
+        for (int tab = 1; tab <= 3; tab++) {
+            final int service = tab;
+            checkPublicShelf(read(() -> host.discoveryShelf(service)), false);
+        }
+        checkPromoTitles(R.id.promo_pager, R.id.promo_center_art, false);
+        tapId(R.id.tab_cinema);
+        checkPromoTitles(R.id.service_cinema_promo, R.id.service_movie_cover, true);
+        checkPublicRows(read(() -> host.discoveryRows(2)));
+        tapId(R.id.tab_books);
+        checkPromoTitles(R.id.service_books_promo, R.id.service_book_cover, false);
+        checkPublicRows(read(() -> host.discoveryRows(3)));
+        onMain(() -> {
+            View audio = text(byId(R.id.service_top_nav), "Аудиокниги");
+            if (!shown(audio) || !audio.isClickable() || !audio.performClick())
+                throw new AssertionError("Visible Books navigation has no working audiobook action");
+        });
+        await("audio filter is selected and its own playback action is visible", () -> {
+            View filter = text(byId(R.id.service_top_nav), "Аудиокниги");
+            return filter != null && filter.isSelected() && measured(text(activityRoot(), "Слушать"));
+        });
+        checkPromoTitles(R.id.service_books_promo, R.id.service_book_cover, false);
+        checkPublicRows(read(host::audiobookRows));
+    }
+
+    private void checkPromoTitles(int pagerId, int centerId, boolean captionOnParent) {
+        HashSet<String> titles = new HashSet<>();
+        for (int page = 0; page < DiscoveryShelves.MIN_TITLES; page++) {
+            if (page > 0) onMain(() -> byId(pagerId).performAccessibilityAction(
+                    android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+            await("promo shows distinct title " + (page + 1), () -> {
+                View cover = byId(centerId);
+                if (!measured(cover)) return false;
+                View labelled = captionOnParent ? (View) cover.getParent() : cover;
+                CharSequence label = labelled.getContentDescription();
+                return !TextUtils.isEmpty(label) && titles.add(label.toString());
+            });
+        }
+    }
+
+    private void checkPublicRows(List<Catalog.Shelf> shelves) {
+        if (shelves.isEmpty()) throw new AssertionError("Missing public shelves");
+        for (int i = 0; i < shelves.size(); i++) checkPublicShelf(shelves.get(i), i == 0);
+    }
+
+    private void checkPublicShelf(Catalog.Shelf shelf, boolean expand) {
+        HashSet<String> available = new HashSet<>();
+        for (Catalog.Item item : shelf.items) available.add(item.title);
+        await(shelf.title + ": five or more distinct titles from the shelf", () -> {
+            List<String> visible = railTitles(shelf.title);
+            return visible.size() >= DiscoveryShelves.MIN_TITLES && new HashSet<>(visible).size() == visible.size()
+                    && available.containsAll(visible);
+        });
+        if (!expand) return;
+        List<String> rail = read(() -> railTitles(shelf.title));
+        onMain(() -> clickable(text(activityRoot(), shelf.title)).performClick());
+        await(shelf.title + ": expanded page preserves titles and order", () -> {
+            View view = byId(R.id.expanded_shelf);
+            if (!(view instanceof ScrollView) || !shelf.title.equals(view.getTag())) return false;
+            ViewGroup grid = (ViewGroup) ((ScrollView) view).getChildAt(0);
+            List<String> shown = new ArrayList<>();
+            for (int i = 0; i < grid.getChildCount(); i++) {
+                addTileTitles((ViewGroup) grid.getChildAt(i), shown);
+            }
+            return rail.equals(shown);
+        });
+        onMain(host::onBackPressed);
+    }
+
+    private List<String> railTitles(String name) {
+        List<String> titles = new ArrayList<>();
+        View head = clickable(text(activityRoot(), name));
+        if (head == null || !(head.getParent() instanceof ViewGroup)) return titles;
+        ViewGroup feed = (ViewGroup) head.getParent();
+        View next = feed.getChildAt(feed.indexOfChild(head) + 1);
+        if (next instanceof android.widget.HorizontalScrollView) {
+            addTileTitles((ViewGroup) ((android.widget.HorizontalScrollView) next).getChildAt(0), titles);
+        }
+        return titles;
+    }
+
+    private static void addTileTitles(ViewGroup tiles, List<String> titles) {
+        for (int i = 0; i < tiles.getChildCount(); i++) {
+            CharSequence label = tiles.getChildAt(i).getContentDescription();
+            if (label != null) titles.add(label.toString().replaceFirst("^\\d+\\. ", ""));
+        }
     }
 
     private void searchTarget() {

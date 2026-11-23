@@ -57,7 +57,7 @@ public final class LibraryChecks extends Instrumentation {
             checkDownloads(library, context, catalog, namespace);
             checkDownloadGroups(library, context, catalog, namespace);
             checkConcurrentUpdates(library, context, catalog, namespace);
-            report.putString("stream", "\nPASS LibraryChecks: charts, freshness, ten offline books, history, collection, and downloads\n");
+            report.putString("stream", "\nPASS LibraryChecks: charts, freshness, full offline books, history, collection, and downloads\n");
         } catch (Throwable error) {
             resultCode = Activity.RESULT_CANCELED;
             report.putString("stream", "\nFAIL LibraryChecks\n" + android.util.Log.getStackTraceString(error));

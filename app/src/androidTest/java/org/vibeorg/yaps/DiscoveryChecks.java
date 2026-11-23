@@ -16,8 +16,8 @@ final class DiscoveryChecks {
     static void run(Context context, Catalog catalog) throws Exception {
         String name = "discovery-check-" + UUID.randomUUID();
         SharedPreferences prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE);
-        JSONArray films = new JSONArray().put(new JSONObject().put("id", "kp-42664").put("type", "movie")
-                .put("title", "Иван Васильевич меняет профессию"));
+        JSONArray films = new JSONArray();
+        for (Catalog.Item item : catalog.cinemaFeed().top) films.put(item.toJson());
         JSONArray open = new JSONArray().put(new JSONObject().put("id", "open-tolstoy-after-ball")
                 .put("type", "book").put("title", "После бала").put("subtitle", "Лев Толстой"));
         try {
@@ -47,16 +47,20 @@ final class DiscoveryChecks {
                     .put(new JSONObject().put("article", "Служебная:Поиск").put("rank", 1).put("views", 2000))
                     .put(new JSONObject().put("article", "После_бала_(Толстой)/Издание").put("rank", 12).put("views", 200)))));
             check(source.books(url -> views).items.get(0).title.equals("После бала"), "Monthly chart includes only a known literary work");
-            check(source.save(2, kino).size() == 2 && !source.needsRefresh(2), "Successful retrieval is dated and cached");
+            Catalog.Shelf empty = new Catalog.Shelf("Недоступная полка", "", "", false, java.util.Collections.emptyList());
+            Catalog.Shelf full = new Catalog.Shelf("Для всей семьи", "Кинопоиск", kino.url, false, source.shelf(2).items);
+            check(source.saveRows(2, java.util.Arrays.asList(empty, kino, full)).size() == films.length()
+                    && !source.needsRefresh(2), "A later full public section survives empty and undersized responses");
             DiscoveryCatalog restored = new DiscoveryCatalog(prefs, films, open, new LinkedHashMap<>());
-            check(restored.shelf(2).source.contains("получено") && restored.shelf(2).items.size() == 2,
-                    "Shelf survives process restart with a retrieval date");
+            check(restored.shelf(2).source.contains("получено") && restored.shelf(2).title.equals(full.title)
+                    && restored.shelf(2).items.size() == films.length(), "Complete section survives process restart with its own attribution");
+            check(restored.rows(2).stream().noneMatch(row -> row.title.equals(kino.title)), "A two-title chart cannot replace a showcase");
             JSONObject stale = new JSONObject(prefs.getString("shelf_2", "")).put("fetched", System.currentTimeMillis() - TimeUnit.DAYS.toMillis(8));
             prefs.edit().putString("shelf_2", stale.toString()).commit();
             DiscoveryCatalog expired = new DiscoveryCatalog(prefs, films, open, new LinkedHashMap<>());
             check(expired.shelf(2).source.startsWith("Редакционная") && expired.needsRefresh(2), "Expired snapshot cannot impersonate a current chart");
-            check(catalog.local().stream().filter(item -> item.id.startsWith("open-") && item.type.equals("book")).count() >= 10,
-                    "Packaged catalog provides ten offline books");
+            check(catalog.local().stream().filter(OpenMedia::hasBook).count() >= 17,
+                    "Packaged catalog provides seventeen complete offline books");
             for (Catalog.Item item : catalog.local()) {
                 if (!OpenMedia.hasBook(item)) continue;
                 check(OpenMedia.bookText(context, item).trim().split("\\s+").length >= 125, "Full text for " + item.id);

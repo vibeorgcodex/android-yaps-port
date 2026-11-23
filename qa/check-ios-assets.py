@@ -58,12 +58,28 @@ def check_collection_assets(directory, archive):
         sources = {row["key"]: row for row in csv.DictReader(stream, delimiter="\t")}
     with Path(__file__).with_name("collection-poster-sources.tsv").open(encoding="utf-8") as stream:
         posters = {row["image_key"]: row for row in csv.DictReader(stream, delimiter="\t")}
+    with Path(__file__).with_name("music-cover-sources.tsv").open(encoding="utf-8") as stream:
+        releases = {row["asset"]: row for row in csv.DictReader(stream, delimiter="\t")}
     index = (directory / "collection.tsv").read_text(encoding="utf-8").splitlines()
-    seen = set()
+    seen, release_keys = set(), set()
     for row in index:
         key, filename, density = row.split("\t")
-        assert key not in seen and density == "0" and filename.startswith("collection/"), key
+        assert key not in seen and density == "0", key
         seen.add(key)
+        if filename in releases:
+            expected_filename = "home_albums/6709163.webp" if key == "collectionSingles8698" else "collection/" + key.removeprefix("collection") + ".webp"
+            assert filename == expected_filename and (key in sources or key == "collectionSingles8698"), key
+            release = releases[filename]
+            assert digest(directory / filename).hex() == release["packaged_sha256"] and release["release"], key
+            if release["source"].startswith("https://"):
+                assert re.search(r"/blob/[0-9a-f]{40}/", release["source"]), key
+            else:
+                assert digest(Path(__file__).resolve().parents[1] / release["source"]).hex() == release["source_sha256"], key
+            with Image.open(directory / filename) as image:
+                assert image.size == (int(release["width"]), int(release["height"])), key
+            release_keys.add(key)
+            continue
+        assert filename.startswith("collection/"), key
         if key in posters:
             poster = posters[key]
             assert re.search(r"/blob/[0-9a-f]{40}/", poster["source"]), key
@@ -94,8 +110,8 @@ def check_collection_assets(directory, archive):
                     difference = ImageChops.difference(reproduced.convert("RGB"), image.convert("RGB"))
                 mean = ImageStat.Stat(difference, alpha.point(lambda a: 255 if a == 255 else 0)).mean
                 assert max(mean) < 2, f"{key} does not match its encoded iOS artwork: {mean}"
-    assert seen == set(sources) | set(posters), "collection indices and provenance differ"
-    print(f"Verified {len(posters)} title posters and {len(sources)} collection artwork crops" + (" against the supplied iOS archive." if archive else "."))
+    assert seen == set(sources) | set(posters) | release_keys and len(release_keys) == len(releases), "collection indices and provenance differ"
+    print(f"Verified {len(posters)} title posters, {len(release_keys)} full release covers and {len(set(sources) - release_keys)} collection artwork crops" + (" against the supplied iOS archive." if archive else "."))
 
 
 def check(reference, archive):

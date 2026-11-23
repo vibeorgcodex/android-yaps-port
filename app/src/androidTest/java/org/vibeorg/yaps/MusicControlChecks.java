@@ -43,6 +43,195 @@ final class MusicControlChecks {
         return new MusicControlChecks(runner, host).verify();
     }
 
+    static String pages(Instrumentation runner, MainActivity host) {
+        return new MusicControlChecks(runner, host).verifyPages();
+    }
+
+    private String verifyPages() {
+        List<Catalog.Item> local = new Catalog(host).local();
+        Catalog.Item first = local.stream().filter(t -> t.id.equals("open-macleod-outfoxing")).findFirst().get();
+        Catalog.Item second = local.stream().filter(t -> t.id.equals("open-holizna-funky")).findFirst().get();
+        Catalog.Item third = local.stream().filter(t -> t.type.equals("track") && t.media.startsWith("asset:")
+                && !t.key().equals(first.key()) && !t.key().equals(second.key())).findFirst().get();
+        MediaController media;
+        try {
+            java.lang.reflect.Field field = MainActivity.class.getDeclaredField("media");
+            field.setAccessible(true);
+            media = (MediaController) field.get(host);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
+        runner.runOnMainSync(() -> media.playQueue(Arrays.asList(first, second, third), 0));
+        await("first local file playing", media::isPlaying);
+        runner.runOnMainSync(media::toggle);
+        Dialog dialog = main(host::openChromePlayer);
+        try {
+            View root = dialog.getWindow().getDecorView();
+            TrackSwipeView pager = main(() -> (TrackSwipeView) find(root, v -> v instanceof TrackSwipeView));
+            PlayerBackdrop background = main(() -> (PlayerBackdrop) find(root, v -> v instanceof PlayerBackdrop));
+            View next = main(() -> find(root, v -> "Дальше".contentEquals(String.valueOf(v.getContentDescription()))));
+            View prev = main(() -> find(root, v -> "Предыдущий трек".contentEquals(String.valueOf(v.getContentDescription()))));
+            View scroll = main(() -> find(root, v -> v instanceof ScrollView));
+            await("original artwork drawn", () -> background.isSettled() && first.key().equals(background.activeArtwork()));
+            View retainedQueueTitle = main(() -> find(root, v -> v instanceof TextView && third.title.contentEquals(((TextView) v).getText())));
+            float forward = checkButtonTransition(root, pager, background, next, first, second, 1, true, false);
+            float back = checkButtonTransition(root, pager, background, prev, second, first, -1, false, false);
+            if (retainedQueueTitle == null || !main(retainedQueueTitle::isAttachedToWindow)) {
+                throw new AssertionError("Switching to/from the second track rebuilt the still-upcoming third track");
+            }
+            // All four taps land before the first page finishes. The complete order crosses both ends of the queue.
+            java.util.List<String> visited = new java.util.ArrayList<>();
+            ViewTreeObserver.OnPreDrawListener queueChanges = () -> {
+                String id = media.current().id;
+                if (visited.isEmpty() || !visited.get(visited.size() - 1).equals(id)) visited.add(id);
+                return true;
+            };
+            runner.runOnMainSync(() -> {
+                root.getViewTreeObserver().addOnPreDrawListener(queueChanges);
+                next.performClick(); next.performClick(); next.performClick(); prev.performClick();
+            });
+            await("all four quick taps commit in order", () -> visited.equals(Arrays.asList(
+                    first.id, second.id, third.id, first.id, third.id)));
+            runner.runOnMainSync(() -> root.getViewTreeObserver().removeOnPreDrawListener(queueChanges));
+            if (main(media::isPlaying)) throw new AssertionError("Paused queue resumed after button paging");
+            runner.runOnMainSync(media::toggle);
+            await("third file really resumes", media::isPlaying);
+            await("playing cover geometry settled", () -> {
+                View image = find(pager, v -> v instanceof ImageView && v.getTag(R.id.player_art_entry) == third);
+                return image != null && Math.abs(image.getScaleX() - 1) < .005f;
+            });
+            float playing = checkButtonTransition(root, pager, background, next, third, first, 1, false, true);
+            await("playing next wraps from last to first and decodes audio", () -> media.isPlaying()
+                    && first.key().equals(media.current().key()) && media.positionMs() > 0);
+            runner.runOnMainSync(() -> media.playQueue(java.util.Collections.singletonList(second), 0));
+            await("single-item queue really plays", () -> media.isPlaying() && second.key().equals(media.current().key()));
+            runner.runOnMainSync(() -> { media.toggle(); media.seek(2500); });
+            await("single track seek applied", () -> media.positionMs() > 1500);
+            runner.runOnMainSync(next::performClick);
+            if (main(media::positionMs) < 1500) throw new AssertionError("Next sought a singleton without a next track");
+            runner.runOnMainSync(prev::performClick);
+            await("single item Next stays and Previous seeks to start", () -> media.current().key().equals(second.key())
+                    && !media.isPlaying() && media.positionMs() < 500);
+            boolean retained = main(() -> pager.isAttachedToWindow() && background.isAttachedToWindow()
+                    && next.isAttachedToWindow() && scroll == find(root, v -> v instanceof ScrollView));
+            if (!retained) throw new AssertionError("Transport rebuilt the player's viewport or scroll container");
+            return "Incoming/outgoing sleeves presented on both real button presses, interior progress "
+                    + String.format(java.util.Locale.ROOT, "%.2f / %.2f (paused), %.2f (playing)", forward, back, playing) + "; rapid page order " + visited
+                    + "; same viewport, cover pager, buttons and background, paused/playing/single-item boundaries passed. "
+                    + backdropEvidence;
+        } finally {
+            runner.runOnMainSync(dialog::dismiss);
+        }
+    }
+
+    private float checkButtonTransition(View root, TrackSwipeView pager, PlayerBackdrop background, View button,
+                                        Catalog.Item from, Catalog.Item to, int direction, boolean verifyColor, boolean playing) {
+        ImageView[] leaves = main(() -> {
+            ImageView[] result = new ImageView[2];
+            for (int i = 0; i < pager.getChildCount(); i++) {
+                ImageView image = (ImageView) pager.getChildAt(i);
+                Catalog.Item shown = (Catalog.Item) image.getTag(R.id.player_art_entry);
+                if (shown != null && shown.key().equals(from.key()) && Math.abs(image.getTranslationX()) < 1) result[0] = image;
+                if (shown != null && shown.key().equals(to.key()) && direction * image.getTranslationX() > 0) result[1] = image;
+            }
+            if (result[0] == null || result[1] == null) throw new AssertionError("Missing adjacent rendered sleeves");
+            return result;
+        });
+        float initialDistance = main(() -> Math.abs(leaves[1].getTranslationX()));
+        float[] best = {0};
+        long started = SystemClock.uptimeMillis();
+        java.util.List<String> observed = new java.util.ArrayList<>();
+        Bitmap[] sleeves = new Bitmap[3];
+        if (verifyColor) sleeves[0] = main(() -> sleeveFrame(pager));
+        java.util.List<Bitmap> colors = new java.util.ArrayList<>();
+        if (verifyColor) colors.add(main(() -> backdropFrame(background)));
+        ViewTreeObserver.OnPreDrawListener frame = () -> {
+            float outgoing = -direction * leaves[0].getTranslationX();
+            float incoming = direction * leaves[1].getTranslationX();
+            if (observed.size() < 100) {
+                observed.add((SystemClock.uptimeMillis() - started) + "ms=" + Math.round(outgoing) + "/" + Math.round(incoming));
+            }
+            if (outgoing > host.dp(2) && incoming > host.dp(2) && Math.abs(outgoing + incoming - initialDistance) <= 2
+                    && leaves[0].getAlpha() > 0 && leaves[1].getAlpha() > 0) {
+                float progress = outgoing / initialDistance;
+                if ((best[0] == 0 || Math.abs(progress - .5f) < Math.abs(best[0] - .5f))
+                        && leaves[0].getGlobalVisibleRect(new Rect()) && leaves[1].getGlobalVisibleRect(new Rect())) {
+                    best[0] = progress;
+                    if (verifyColor) {
+                        if (sleeves[1] != null) sleeves[1].recycle();
+                        sleeves[1] = sleeveFrame(pager);
+                    }
+                }
+            }
+            if (verifyColor && colors.size() < 120) colors.add(backdropFrame(background));
+            return true;
+        };
+        runner.runOnMainSync(() -> root.getViewTreeObserver().addOnPreDrawListener(frame));
+        try {
+            // Dispatch the touch through the dialog's real hit test.
+            int[] hit = main(() -> {
+                Rect visible = new Rect();
+                if (!button.getGlobalVisibleRect(visible)) throw new AssertionError("Transport button is outside the viewport");
+                int[] screen = new int[2], window = new int[2];
+                root.getLocationOnScreen(screen);
+                root.getLocationInWindow(window);
+                return new int[]{visible.centerX() + screen[0] - window[0], visible.centerY() + screen[1] - window[1]};
+            });
+            long now = SystemClock.uptimeMillis();
+            MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, hit[0], hit[1], 0);
+            MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, hit[0], hit[1], 0);
+            try { runner.sendPointerSync(down); runner.sendPointerSync(up); }
+            finally { down.recycle(); up.recycle(); }
+            await("incoming sleeve becomes the same physical center ImageView", () ->
+                    to.key().equals(host.chromeMusic().key()) && playing == host.chromeMusicPlaying()
+                    && pager.isAttachedToWindow() && leaves[1].isAttachedToWindow()
+                    && Math.abs(leaves[1].getTranslationX()) < 1 && background.isSettled()
+                    && to.key().equals(background.activeArtwork()));
+            if (best[0] <= 0 && android.animation.ValueAnimator.areAnimatorsEnabled())
+                throw new AssertionError("No presented sliding frame for " + button.getContentDescription()
+                        + ", initial distance=" + initialDistance + ", pre-draw offsets=" + observed);
+            if (verifyColor) {
+                colors.add(main(() -> backdropFrame(background)));
+                backdropEvidence = checkIntermediateBackground(colors);
+                if (sleeves[1] != null) {
+                    sleeves[2] = main(() -> sleeveFrame(pager));
+                    backdropEvidence += "\nQA_SCREEN_next-sleeves=" + saveSleeves(sleeves).getAbsolutePath();
+                }
+            }
+            return best[0];
+        } finally {
+            runner.runOnMainSync(() -> root.getViewTreeObserver().removeOnPreDrawListener(frame));
+            for (Bitmap bitmap : colors) if (!bitmap.isRecycled()) bitmap.recycle();
+            for (Bitmap bitmap : sleeves) if (bitmap != null) bitmap.recycle();
+        }
+    }
+
+    private static Bitmap sleeveFrame(TrackSwipeView pager) {
+        int width = 192;
+        float scale = width / (float) pager.getWidth();
+        Bitmap frame = Bitmap.createBitmap(width, Math.max(1, Math.round(scale * pager.getHeight())), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(frame);
+        canvas.scale(scale, scale);
+        pager.draw(canvas);
+        return frame;
+    }
+
+    private File saveSleeves(Bitmap[] frames) {
+        int width = frames[0].getWidth(), height = frames[0].getHeight();
+        Bitmap strip = Bitmap.createBitmap(width * 3, height, Bitmap.Config.ARGB_8888);
+        File file = new File(host.getExternalFilesDir(null), "qa-next-sleeves.png");
+        try (FileOutputStream output = new FileOutputStream(file)) {
+            Canvas canvas = new Canvas(strip);
+            for (int i = 0; i < frames.length; i++) canvas.drawBitmap(frames[i], i * width, 0, null);
+            if (!strip.compress(Bitmap.CompressFormat.PNG, 100, output)) throw new AssertionError("Unable to capture sleeve positions");
+            return file;
+        } catch (java.io.IOException error) {
+            throw new AssertionError(error);
+        } finally {
+            strip.recycle();
+        }
+    }
+
     private String verify() {
         Catalog catalog = new Catalog(host);
         List<Catalog.Item> all = catalog.local();

@@ -39,6 +39,7 @@ jobs:
             sudo apt-get install -y ffmpeg
           fi
           python3 qa/music-shader.py --apk app/build/outputs/apk/standard/release/app-standard-release.apk
+          python3 qa/check-cover-resolution.py --apk app/build/outputs/apk/standard/release/app-standard-release.apk
           python3 qa/check-open-media.py --apk app/build/outputs/apk/standard/release/app-standard-release.apk --output open-media.json
       - name: Verify and publish all three signed applications
         run: |
@@ -50,6 +51,20 @@ jobs:
         with:
           name: Android-APKs
           path: apks/
+      - name: Prepare archived 1.5.2 demo APKs for an in-place update on CI
+        run: |
+          (cd distribution && sha256sum -c ProtoPlus-Android-1.5.2-Demo-{Plus,Likes}.apk.sha256)
+          mkdir previous-demos
+          # The current CI applications use this runner's temporary development certificate.
+          # Only these test copies of the predecessors need a matching signature.
+          ci_key="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore"
+          for preset in Plus Likes; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$ci_key" --ks-pass pass:android --key-pass pass:android --out "previous-demos/$preset.apk" "distribution/ProtoPlus-Android-1.5.2-Demo-$preset.apk"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-upgrade-predecessors
+          path: previous-demos/*.apk
 
   device:
     needs: build
@@ -103,10 +118,10 @@ jobs:
             python qa/capture-android.py --profile reference --ordinary-navigation --tabs collection --require-fresh --require-offline --output evidence/ordinary-offline
             python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --geometry evidence/ordinary-offline/android-geometry.json --seeded-covers --apk "$APK_STANDARD"
             adb shell settings put global animator_duration_scale 1
-            python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/design --profiles reference --suites design material music-feed search-target
+            python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/design --profiles reference --suites design material music-feed search-target discovery-shelves
             adb shell svc wifi enable
             adb shell svc data enable
-            python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/interaction --profiles reference --suites search-target search-entities smart-downloads collection-pages music-controls services sports mix-art book-reading overflow
+            python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/interaction --profiles reference --suites search-target search-entities smart-downloads collection-pages music-controls music-pages services sports mix-art book-editions book-reading overflow
             python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --profiles reference compact --suites feedback-save feedback-like --output evidence/feedback
             python qa/check-shared-film-home.py --apk "$APK_STANDARD" --output evidence/shared-film-home
             python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details components library playback import-ui public-votes media-frames load --repeat-demo --settings-backdrop --rounds 2
@@ -118,4 +133,41 @@ jobs:
         if: always()
         with:
           name: Android-QA-API-${{ matrix.api }}
+          path: evidence/
+
+  demo-updates:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-APKs
+          path: apks
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-upgrade-predecessors
+          path: previous-demos
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: default
+          script: |
+            python qa/check-demo-updates.py prepare --serial "$(adb get-serialno)" --demo-plus previous-demos/Plus.apk --demo-likes previous-demos/Likes.apk --output evidence/demo-updates
+            python qa/check-demo-updates.py verify --serial "$(adb get-serialno)" --demo-plus apks/*-Demo-Plus.apk --demo-likes apks/*-Demo-Likes.apk --output evidence/demo-updates
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-QA-demo-updates-API-31
           path: evidence/

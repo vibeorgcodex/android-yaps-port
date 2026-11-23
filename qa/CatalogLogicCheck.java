@@ -30,11 +30,45 @@ public final class CatalogLogicCheck {
         System.out.println("Catalog JVM assertions passed: 11");
 
         publicStorefront();
+        discoveryShelves();
         cinemaShelves();
         bookVersions();
         kinopoiskDocuments();
         searchHistory();
         contentLayout();
+    }
+
+    private static void discoveryShelves() {
+        List<Catalog.Item> print = new ArrayList<>(), audio = new ArrayList<>(), films = new ArrayList<>();
+        for (int n = 1; n <= 7; n++) {
+            print.add(new Catalog.Item("print-" + n, "book", "Роман " + n, "Автор", "", "", "", ""));
+            audio.add(new Catalog.Item("audio-" + n, "audiobook", "Роман " + n, "Чтец", "", "", "", ""));
+            films.add(new Catalog.Item("film-" + n, "movie", "Фильм " + n, "", "", "", "", ""));
+        }
+        Catalog.Shelf books = new Catalog.Shelf("Классика", "", "", false, print);
+        Catalog.Shelf readings = new Catalog.Shelf("Классика", "", "", false, audio);
+        Catalog.Shelf thin = new Catalog.Shelf("Классика", "", "", false, List.of(print.get(2), print.get(2), audio.get(1)));
+        Catalog.Shelf unrelated = new Catalog.Shelf("Подводная археология", "", "", false, print.subList(0, 2));
+        Catalog.Shelf chart = new Catalog.Shelf("Классика", "", "", true, print.subList(0, 3));
+        List<Catalog.Shelf> local = List.of(books, readings);
+        List<Catalog.Shelf> selection = DiscoveryShelves.compose(3, false, List.of(unrelated, thin), local);
+        equal("No short unrelated shelves", selection.size(), 1);
+        equal("Matching editorial works refill a short mixed-format strip", selection.get(0).items.size(), 7);
+        equal("Provider order survives completion", selection.get(0).items.get(0).id, "print-3");
+        equal("Audio filter draws only the requested editions", DiscoveryShelves.compose(3, true,
+                List.of(thin), local).get(0).items.get(0).id, "audio-2");
+        equal("No editorial ranking fabricated for a thin chart",
+                DiscoveryShelves.compose(3, false, List.of(chart), local).get(0).ranked, false);
+        List<Catalog.Item> alias = new ArrayList<>(print.subList(0, 4));
+        alias.add(new Catalog.Item("other-provider", "book", "РОМАН 1", "Автор", "", "", "", ""));
+        equal("Different provider IDs for one work cannot reach the five-title minimum",
+                DiscoveryShelves.compose(3, false, List.of(new Catalog.Shelf("Новый жанр", "", "", false, alias)), local).size(), 1);
+        Catalog.Shelf movies = new Catalog.Shelf("Для семьи", "", "", false, films);
+        equal("Overlapping film promos do not erase a complete family shelf",
+                DiscoveryShelves.cinemaRows(List.of(movies), films.subList(0, 4)).get(0).items, films);
+        equal("Prefer unseen films if the remaining row is complete",
+                DiscoveryShelves.cinemaRows(List.of(movies), films.subList(0, 2)).get(0).items, films.subList(2, 7));
+        System.out.println("Public showcases: partial providers, cache input, formats, aliases, real chart membership and promo overlap passed.");
     }
 
     private static void publicStorefront() {

@@ -43,6 +43,7 @@ final class MusicFeedChecks {
         View selector = awaitView(v -> v instanceof TextView && "Для вас".contentEquals(((TextView) v).getText()));
         click(selector);
         MusicMicroShader shader = (MusicMicroShader) awaitView(v -> v instanceof MusicMicroShader && v.getWidth() > 0);
+        checkArtworkSeam(shader);
         RelatedLayout block = main(() -> new RelatedLayout(shader));
         check(block.count == 4, "four artist recommendations");
         check(block.itemCount >= 5, "artist row contains more than one viewport");
@@ -154,7 +155,7 @@ final class MusicFeedChecks {
     }
 
     private void checkLocalArtistArtwork() {
-        main(() -> {
+        android.widget.ImageView photograph = main(() -> {
             Catalog.Item energy = new Catalog.Item("local-energy52", "artist", "Energy 52", "", "", "", "", "");
             android.widget.ImageView art = (android.widget.ImageView) host.art(energy, 0);
             art.layout(0, 0, 280, 180);
@@ -166,11 +167,17 @@ final class MusicFeedChecks {
             Catalog.Item kanye = new Catalog.Item("dz-230", "artist", "Kanye West", "", "", "", "", "");
             art = (android.widget.ImageView) host.art(kanye, 0);
             art.layout(0, 0, 280, 180);
-            check(art.getDrawable() instanceof android.graphics.drawable.BitmapDrawable
-                    && ((android.graphics.drawable.BitmapDrawable) art.getDrawable()).getBitmap().getWidth() >= 280,
-                    "fresh offline Kanye West card decodes the bundled photographic portrait");
-            return null;
+            check(art.getDrawable() == null, "measuring an off-screen artist card leaves its WebP undecoded");
+            host.overlayRoot().addView(art, new android.widget.FrameLayout.LayoutParams(280, 180));
+            return art;
         });
+        try {
+            await("visible offline Kanye West card decodes its photographic portrait", () ->
+                    photograph.getDrawable() instanceof android.graphics.drawable.BitmapDrawable
+                            && ((android.graphics.drawable.BitmapDrawable) photograph.getDrawable()).getBitmap().getWidth() >= 280);
+        } finally {
+            main(() -> { host.overlayRoot().removeView(photograph); return null; });
+        }
     }
 
     private View related(String type) {
@@ -216,6 +223,48 @@ final class MusicFeedChecks {
             });
         }
         main(() -> { host.showTab(0); return null; });
+    }
+
+    private void checkArtworkSeam(MusicMicroShader shader) {
+        int peakError = main(() -> {
+            View hero = (View) shader.getParent().getParent().getParent();
+            android.widget.FrameLayout photo = hero.findViewWithTag("recommendation-portrait");
+            android.widget.FrameLayout backing = (android.widget.FrameLayout) photo.getParent();
+            View fade = photo.getChildAt(photo.getChildCount() - 1);
+            if (fade.getTop() <= 0 || fade.getBottom() != photo.getHeight() || backing.getHeight() <= photo.getHeight()) {
+                throw new AssertionError("Tint must fill the portrait's last row immediately above the solid background");
+            }
+            android.widget.ImageView image = (android.widget.ImageView) photo.getChildAt(0);
+            android.graphics.drawable.Drawable original = image.getDrawable(), shade = fade.getBackground(), solid = backing.getBackground();
+            Bitmap section = Bitmap.createBitmap(7, 5, Bitmap.Config.ARGB_8888);
+            int max = 0;
+            try {
+                // Light green is intentionally far from each candidate background.
+                image.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xff70ff36));
+                for (int tone : new int[]{0xffa14f60, 0xff203757, 0xfffaee9a, 0x77358179}) {
+                    ServiceView.setArtworkTone(fade, backing, tone);
+                    section.eraseColor(0);
+                    Canvas sample = new Canvas(section);
+                    sample.translate(-photo.getWidth() / 2f, -photo.getBottom() + 2);
+                    backing.draw(sample);
+                    for (int y = 0; y < section.getHeight(); y++) for (int x = 0; x < section.getWidth(); x++) {
+                        int color = section.getPixel(x, y);
+                        if (Color.alpha(color) != 255) throw new AssertionError("Transparent seam at " + x + "," + y);
+                        max = Math.max(max, Math.abs(Color.red(tone) - Color.red(color)));
+                        max = Math.max(max, Math.abs(Color.green(tone) - Color.green(color)));
+                        max = Math.max(max, Math.abs(Color.blue(tone) - Color.blue(color)));
+                    }
+                }
+            } finally {
+                image.setImageDrawable(original);
+                fade.setBackground(shade);
+                backing.setBackground(solid);
+                section.recycle();
+            }
+            return max;
+        });
+        check(peakError <= 1, "four saturated/light/dark swatches: maximum channel error across two picture rows and three solid rows "
+                + peakError + "/255");
     }
 
     private final class RelatedLayout {

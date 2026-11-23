@@ -108,7 +108,9 @@ def main():
     parser.add_argument("--apk", type=Path, help="require matching catalog, book, art and uncompressed media bytes in this APK")
     args = parser.parse_args()
     catalog = json.loads((ROOT / "media/open/catalog.json").read_text())
-    catalog.extend(json.loads((ROOT / "discovery.json").read_text())["books"])
+    discovery = json.loads((ROOT / "discovery.json").read_text())
+    catalog.extend(discovery["books"])
+    catalog.extend(book for book in discovery["editions"] if book["type"] == "book" and "textSha256" in book)
     credits = (ROOT / "media/open/credits.txt").read_text()
     index = dict((key, ROOT / "ios_visual" / path) for key, path, _ in
                  (row.split("\t") for table in ("open.tsv", "poetry.tsv")
@@ -128,8 +130,11 @@ def main():
             if "textSha256" in item:
                 require(hashlib.sha256(raw).hexdigest() == item["textSha256"], f'{item["id"]}: print edition differs from source')
             paragraphs = body.split("\n\n")
-            words = len(re.findall(r"[А-Яа-яЁё]+", body))
-            minimum = 150 if "textSha256" in item else 350
+            english = item.get("language", "").startswith("en")
+            words = len(re.findall(r"[A-Za-z]+(?:[’'][A-Za-z]+)*" if english else r"[А-Яа-яЁё]+", body))
+            minimum = 25_000 if english else 150 if "textSha256" in item else 350
+            if english:
+                require(item["textParts"] >= 10 and item["coverSource"] in credits, f'{item["id"]}: missing edition provenance')
             require(words >= minimum and len(set(paragraphs)) / len(paragraphs) > .85,
                     f'{item["id"]}: incomplete or repeating body')
             books.append({"id": item["id"], "words": words, "paragraphs": len(paragraphs)})
@@ -140,9 +145,24 @@ def main():
                         and item["subtitle"] == edition["subtitle"] + " · синтез речи" and item["source"] == edition["source"],
                         f'{item["id"]}: recording and printed edition must match work, author and source')
                 recordings.add(edition["id"])
-            media.append(analyze(item))
+            chapters = item.get("chapters", [])
+            if chapters:
+                text = (ROOT / "media/open/books" / (edition["id"] + ".txt")).read_text()
+                chapter_numbers = [int(line) for line in text.splitlines() if line.isdecimal()]
+                require(chapter_numbers == list(range(1, len(chapters)+1)), "source and audio chapter counts differ")
+                require(sum(c["duration"] for c in chapters) == item["duration"] and item["duration"] >= 1800,
+                        "chaptered recording must supply the full length")
+                for i, chapter in enumerate(chapters, 1):
+                    require(chapter["title"] == f"Глава {i}", "source chapter order")
+                    media.append(analyze({**item, **chapter, "id": f"{item['id']}-chapter-{i}"}))
+            else:
+                media.append(analyze(item))
     require(len(set(m["sha256"] for m in media)) == len(media), "different titles share an excerpt")
-    require(recordings == set(print_editions), "some printed works have no corresponding recording")
+    advertised_audio = {entry.split(":", 1)[1] for shelf in discovery["shelves"] for entry in shelf["items"]
+                        if entry.startswith("audiobook:")}
+    audio = [item for item in catalog if item["type"] == "audiobook"]
+    require(advertised_audio == {item["id"] for item in audio}, "offline showcase and recorded catalogue differ")
+    require(len(recordings) == len(audio), "two recordings reuse the same printed work")
     for kind, minimum in (("movie", 5), ("track", 10), ("book", 10), ("audiobook", 10)):
         require(sum(item["type"] == kind for item in catalog) >= minimum, "missing " + kind)
     report = {"schema_version": 2, "acceptance": {
@@ -156,6 +176,8 @@ def main():
         for row in catalog:
             if row.get("media"):
                 paths.append(ROOT / row["media"].removeprefix("asset:///"))
+                for chapter in row.get("chapters", []):
+                    paths.append(ROOT / chapter["media"].removeprefix("asset:///"))
             else:
                 paths.append(ROOT / "media/open/books" / (row["id"] + ".txt"))
         with zipfile.ZipFile(args.apk) as apk:

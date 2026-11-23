@@ -1,11 +1,14 @@
 package org.vibeorg.yaps;
 
 import android.app.Instrumentation;
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -69,7 +72,7 @@ final class ServiceNavigationChecks {
             int step = rail.getChildAt(0).getWidth();
             Set<String> stations = new HashSet<>();
             for (int i = 0; i < rail.getChildCount(); i++) stations.add(rail.getChildAt(i).getContentDescription().toString());
-            check(stations.size() == 4 && stations.contains("Джаз") && stations.contains("Инди"), "four named station petals");
+            check(stations.size() >= 5 && stations.contains("Джаз") && stations.contains("Инди"), "at least five distinct station petals");
             int from = drum.getScrollX();
             long down = SystemClock.uptimeMillis();
             float start = drum.getWidth() * .94f, end = drum.getWidth() * .06f, y = host.dp(64);
@@ -89,9 +92,63 @@ final class ServiceNavigationChecks {
         String track = ui(() -> host.chromeMusic().title);
         click(play);
         waitFor(v -> v == play && "Слушать Мою волну".contentEquals(play.getContentDescription()) && !host.chromeMusicPlaying());
-        evidence.append("Wave: shader extends behind status icons, four playlist stations, single drag ")
+        evidence.append("Wave: shader extends behind status icons, seven named stations, single drag ")
                 .append(reached).append("px, real play and pause: ").append(track);
+        checkStationHistory(drum);
         return evidence.toString();
+    }
+
+    private void checkStationHistory(StationDrum drum) {
+        String[][] legacy = {
+                {"wave-playlist-1615514485", "vibeAgentElectronicsPink"},
+                {"wave-playlist-1306931615", "vibeAgentAltrock"},
+                {"wave-playlist-6598036324", "vibeStationPopIndigo"},
+                {"wave-playlist-8716319082", "vibeAgentElectronicsBlue"},
+                {"tropical-dreampop", "vibeStationSentimentalAquamarine"},
+                {"dacha-shoegaze", "vibeStationSentimentalCoral"},
+                {"siberian-postpunk", "vibeStationAltrockSapphire"}
+        };
+        WaveStation jazz = WaveStation.WHEEL[0];
+        check("Джаз".equals(jazz.item.title) && legacy[0][0].equals(jazz.item.id), "Jazz wheel identity changed");
+        ui(() -> {
+            Set<String> artworks = new HashSet<>();
+            for (String[] historical : legacy) {
+                // Older libraries contain only the station ID. A translated title or a new wheel order must not change its image.
+                Catalog.Item previous = new Catalog.Item(historical[0], "station", "", "", "", "", "", "");
+                Catalog.Item restored = Catalog.Item.fromJson(previous.toJson());
+                String key = IosAssets.artworkKey(restored);
+                check(historical[1].equals(key) && artworks.add(key), "Legacy station lost its unique cover " + previous.id);
+                check(IosAssets.image(host, key, host.dp(112)) instanceof BitmapDrawable, "Missing offline cover " + key);
+            }
+            ViewGroup rail = (ViewGroup) drum.getChildAt(0);
+            int jazzSlot = 2 * WaveStation.WHEEL.length;
+            View slot = rail.getChildAt(jazzSlot);
+            drum.scrollTo(jazzSlot * slot.getWidth(), 0);
+            check(slot.isSelected() && jazz.item.title.equals(description(slot)) && slot.performClick(), "Jazz station action");
+            return null;
+        });
+        waitFor(v -> v == drum && host.isStationPlaying(jazz.item));
+        ui(() -> {
+            org.json.JSONArray stored = new org.json.JSONArray(host.sessionPreferences("library").getString("recent", "[]"));
+            Catalog.Item first = Catalog.Item.fromJson(stored.getJSONObject(0).getJSONObject("item"));
+            check(first.key().equals(jazz.item.key()) && ("asset:" + legacy[0][1]).equals(first.image),
+                    "Listening did not persist the Jazz station and its own artwork as the first Recently entry");
+            host.showTab(0);
+            return null;
+        });
+        View art = waitFor(v -> v.getId() == R.id.recent_first_art
+                && jazz.item.title.equals(description((View) v.getParent())));
+        ui(() -> {
+            ImageView image = (ImageView) find(art, v -> v instanceof ImageView);
+            check(image != null && image.getDrawable() instanceof BitmapDrawable, "Jazz is blank in Recently");
+            Bitmap displayed = ((BitmapDrawable) image.getDrawable()).getBitmap();
+            Bitmap original = ((BitmapDrawable) IosAssets.image(host, legacy[0][1], host.dp(112))).getBitmap();
+            check(displayed.sameAs(original), "Recently shows a different station image");
+            evidence.append("\nJazz playback → first Recently card: offline bitmap ")
+                    .append(displayed.getWidth()).append("×").append(displayed.getHeight())
+                    .append("; all seven legacy station IDs retain distinct artwork.");
+            return null;
+        });
     }
 
     private void shelf(int tab, String title) {
