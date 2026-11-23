@@ -57,6 +57,7 @@ import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -112,6 +113,8 @@ final class MediaController {
     private String status = "";
     private PlayerDialog sheet;
     private Dialog audioBookSheet;
+    private Catalog.Item audiobookEdition, audiobookPrint, audiobookSelection;
+
     private Surface surface;
     private Artwork artwork;
     private Predicate<Catalog.Item> isSaved;
@@ -177,8 +180,14 @@ final class MediaController {
         if (entry == null || item != null || closed) return;
         item = entry;
         boolean music = "track".equals(entry.type) && positions.contains("music_queue");
+        boolean book = "audiobook".equals(entry.type);
+        if (book) {
+            audiobookEdition = storedItem("book_edition", entry);
+            audiobookPrint = storedItem("book_print", BookVersions.printEdition(catalog, audiobookEdition));
+            audiobookSelection = storedItem("book_selection", audiobookEdition);
+        }
         try {
-            JSONArray stored = new JSONArray(positions.getString(music ? "music_queue" : "queue", "[]"));
+            JSONArray stored = new JSONArray(positions.getString(music ? "music_queue" : book ? "book_queue" : "queue", "[]"));
             for (int i = 0; i < stored.length(); i++) {
                 Catalog.Item member = Catalog.Item.fromJson(stored.getJSONObject(i));
                 if (member.key().equals(entry.key())) index = i;
@@ -187,7 +196,7 @@ final class MediaController {
         } catch (JSONException ignored) {
             index = -1;
         }
-        stationQueue = index >= 0 && positions.getBoolean(music ? "music_station" : "station_queue", false);
+        stationQueue = !book && index >= 0 && positions.getBoolean(music ? "music_station" : "station_queue", false);
         if (index < 0) {
             queue.clear();
             queue.add(entry);
@@ -196,6 +205,15 @@ final class MediaController {
         lastPersisted = positions.getInt(positionKey(), 0);
         restoredPaused = true;
         notifyChanged();
+    }
+
+    private Catalog.Item storedItem(String key, Catalog.Item fallback) {
+        try { return Catalog.Item.fromJson(new JSONObject(positions.getString(key, ""))); }
+        catch (JSONException ignored) { return fallback; }
+    }
+
+    void restoreMini(Catalog.Item display) {
+        returnToMusic("audiobook".equals(display.type) ? storedItem("book_decoder", display) : display);
     }
 
     void returnToMusic(Catalog.Item track) {
@@ -268,16 +286,28 @@ final class MediaController {
         }
         String serialized = saved.toString();
         SharedPreferences.Editor edit = positions.edit().putString("queue", serialized).putBoolean("station_queue", stationQueue);
+        if (!queue.isEmpty() && "audiobook".equals(queue.get(0).type)) edit.putString("book_queue", serialized);
         if (!queue.isEmpty() && "track".equals(queue.get(0).type)) {
             edit.putString("music_queue", serialized).putBoolean("music_station", stationQueue);
         }
         edit.apply();
     }
 
-    void playBookQueue(List<Catalog.Item> chapters) {
+    Catalog.Item audiobookEdition() { return audiobookEdition == null ? item : audiobookEdition; }
+    Catalog.Item audiobookPrint() { return audiobookPrint == null ? BookVersions.printEdition(catalog, item) : audiobookPrint; }
+
+    Catalog.Item audiobookSelection() { return audiobookSelection == null ? audiobookEdition() : audiobookSelection; }
+
+    void playBookQueue(List<Catalog.Item> chapters, Catalog.Item display, Catalog.Item print, Catalog.Item selected) {
         if (closed || chapters.isEmpty()) return;
+        audiobookEdition = display;
+        audiobookPrint = print;
+        audiobookSelection = selected;
+        positions.edit().putString("book_selection", selected.toJson().toString()).putString("book_edition", display.toJson().toString())
+                .putString("book_print", print.toJson().toString()).apply();
         if (!matchesQueue(chapters, index)) {
-            playQueue(chapters, 0);
+            int chapter = Math.min(chapters.size()-1, positions.getInt("book_index:" + display.key(), 0));
+            playQueue(chapters, Math.max(0, chapter));
         } else if (!isPlaying() && !wantsPlayback) {
             toggle();
         }
@@ -335,7 +365,7 @@ final class MediaController {
         }
         queue.addAll(index + 1, tracks);
         storeQueue();
-        if (sheet != null) sheet.rebuild();
+        if (sheet != null) sheet.queueChanged();
     }
 
     void playStationQueue(List<Catalog.Item> tracks) {
@@ -353,7 +383,7 @@ final class MediaController {
             }
         }
         storeQueue();
-        if (sheet != null && insert > index + 1 && !sheet.scrubbing) sheet.refreshNeighbors();
+        if (sheet != null && insert > index + 1 && !sheet.scrubbing) sheet.queueChanged();
     }
 
     void dismissPlayer() {
@@ -376,7 +406,7 @@ final class MediaController {
             lastPersisted = 0;
             restoredPaused = true;
             status = "";
-            if (sheet != null) sheet.rebuild();
+            if (sheet != null) sheet.itemChanged();
             notifyChanged();
         }
     }
@@ -414,10 +444,14 @@ final class MediaController {
         status = "Загрузка…";
         int ticket = ++generation;
         Catalog.Item entry = item;
+        if ("audiobook".equals(item.type) && audiobookEdition != null) {
+            positions.edit().putInt("book_index:" + audiobookEdition.key(), index)
+                    .putString("book_decoder", item.toJson().toString()).apply();
+        }
         if (audioBookSheet != null && !"audiobook".equals(entry.type)) audioBookSheet.dismiss();
         if (sheet != null) {
             if ("audiobook".equals(entry.type)) sheet.dialog.dismiss();
-            else sheet.rebuild();
+            else sheet.itemChanged();
         }
         notifyChanged();
         scheduleTimeout(ticket);
@@ -616,6 +650,7 @@ final class MediaController {
         status = "";
         if (durationMs() > 0 && positionMs() >= durationMs() - 150) seek(0);
         player.start();
+        if ("audiobook".equals(item.type)) applyAudiobookSpeed();
         notifyChanged();
     }
 
@@ -645,6 +680,29 @@ final class MediaController {
         }
     }
 
+    float audiobookSpeed() { return positions.getFloat("book_speed", 1f); }
+
+    void setAudiobookSpeed(float speed) {
+        if (!Float.isFinite(speed) || speed < .5f || speed > 3f || speed == audiobookSpeed()) return;
+        positions.edit().putFloat("book_speed", speed).apply();
+        // setPlaybackParams can start a paused Android MediaPlayer. Apply on the next
+        // explicit start in that case, keeping a user's paused state intact.
+        if (isPlaying() && "audiobook".equals(item.type)) applyAudiobookSpeed();
+    }
+
+    private void applyAudiobookSpeed() {
+        if (player != null) player.setPlaybackParams(player.getPlaybackParams().setPitch(1f).setSpeed(audiobookSpeed()));
+    }
+
+    void showDevices() {
+        try {
+            activity.startActivity(new Intent(Settings.ACTION_CAST_SETTINGS));
+        } catch (ActivityNotFoundException unavailable) {
+            try { activity.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); }
+            catch (ActivityNotFoundException ignored) { Toast.makeText(activity, "Выбор устройства недоступен", Toast.LENGTH_SHORT).show(); }
+        }
+    }
+
     void seek(int millis) {
         if (restoredPaused) {
             int target = Math.max(0, Math.min(millis, durationMs()));
@@ -661,7 +719,7 @@ final class MediaController {
 
     private void completed() {
         persistPosition(0);
-        if (repeat) {
+        if (repeat && !"audiobook".equals(item.type)) {
             seek(0);
             start();
         } else if ("track".equals(item.type)) {
@@ -685,7 +743,7 @@ final class MediaController {
         }
         if (index + 1 >= queue.size()) return;
         int next = index + 1;
-        if (shuffled && queue.size() - next > 1) {
+        if (shuffled && !"audiobook".equals(item.type) && queue.size() - next > 1) {
             int other = java.util.concurrent.ThreadLocalRandom.current().nextInt(next, queue.size());
             Collections.swap(queue, next, other);
         }
@@ -698,11 +756,11 @@ final class MediaController {
 
     private void unavailable(String message) {
         if (item != null && "audiobook".equals(item.type) && !item.media.startsWith("asset:")) {
-            Catalog.Item narration = BookVersions.exampleRecording(catalog);
-            if (narration != null && narration.media.startsWith("asset:")) {
+            Catalog.Item display = audiobookEdition(), print = audiobookPrint();
+            BookVersions.Audio fallback = BookVersions.availableAudio(catalog, print, BookVersions.exampleRecording(catalog));
+            if (!fallback.chapters.isEmpty()) {
                 boolean resume = wantsPlayback;
-                Toast.makeText(activity, "Аудиопример: «" + narration.title + "»", Toast.LENGTH_SHORT).show();
-                playQueue(Collections.singletonList(narration), 0);
+                playBookQueue(BookVersions.playbackChapters(fallback, display, print), display, print, audiobookSelection());
                 if (!resume) pause();
                 return;
             }
@@ -804,6 +862,12 @@ final class MediaController {
         TextureView texture;
         FrameLayout videoFrame;
         TrackSwipeView coverStrip;
+        int committingPage;
+        TextView trackTitle, trackArtist, trackAlbum;
+        ImageView trackAvatar;
+        LinearLayout trackQueue, displayedQueueRows;
+        final List<Catalog.Item> displayedQueue = new ArrayList<>();
+        int displayedStart;
         ChromeFade musicHeaderShade;
         PlayerBackdrop musicBackdrop;
         float coverOffset;
@@ -863,6 +927,9 @@ final class MediaController {
             texture = null;
             videoFrame = null;
             coverStrip = null;
+            trackQueue = null;
+            displayedQueueRows = null;
+            displayedQueue.clear();
             coverOffset = 0;
             musicHeaderShade = null;
             saved = null;
@@ -923,7 +990,7 @@ final class MediaController {
             body.setPadding(0, dp(minimumTop + 56), 0, dp(56));
             buildCovers(body);
 
-            TextView title = text(item.title, 28, Color.WHITE, true);
+            TextView title = trackTitle = text(item.title, 28, Color.WHITE, true);
             title.setTypeface(IosAssets.display(activity, true));
             title.setSingleLine();
             title.setEllipsize(TextUtils.TruncateAt.MARQUEE);
@@ -942,17 +1009,18 @@ final class MediaController {
             body.addView(titleLine, titleSlot);
             LinearLayout artist = row();
             artist.setClipChildren(false);
-            ImageView avatar = art(item, "mockPlayerCover", 20);
+            ImageView avatar = trackAvatar = art(item, "mockPlayerCover", 20);
             artist.addView(avatar, new LinearLayout.LayoutParams(dp(40), dp(40)));
             LinearLayout name = column();
-            name.addView(line(item.subtitle, 15, Color.WHITE, false));
+            trackArtist = line(item.subtitle, 15, Color.WHITE, false);
+            name.addView(trackArtist);
             name.addView(line("2005", 15, MUTED, false));
             LinearLayout.LayoutParams nameSlot = new LinearLayout.LayoutParams(0, -2, 1);
             nameSlot.leftMargin = dp(8);
             artist.addView(name, nameSlot);
             artist.addView(icon("iconRead", "Текст песни", 46, 21, true,
                     () -> Toast.makeText(activity, "Текст песни недоступен", Toast.LENGTH_SHORT).show()));
-            artist.addView(more(item, 46));
+            artist.addView(more(46));
             LinearLayout.LayoutParams artistSlot = inset(MUSIC_COVER_INSET, 4, 21, 0);
             artistSlot.height = dp(40);
             body.addView(artist, artistSlot);
@@ -976,7 +1044,7 @@ final class MediaController {
             transport.setGravity(Gravity.CENTER);
             addTransport(transport, icon("iconDislike", "Не нравится", 64, 26, false, () -> loadNext(false)));
             ImageButton restart = icon("iconNext", "Предыдущий трек", 64, 32, false, () -> {
-                if (!stepTrack(-1)) seek(0);
+                if (!coverStrip.advance(-1)) seek(0);
             });
             restart.setScaleX(-1);
             addTransport(transport, restart);
@@ -984,7 +1052,7 @@ final class MediaController {
             toggle = icon("iconPlay", "Играть", 64, 32, true, MediaController.this::toggle);
             addTransport(transport, toggle);
             transport.addView(new View(activity), new LinearLayout.LayoutParams(dp(12), 1));
-            addTransport(transport, icon("iconNext", "Дальше", 64, 32, false, () -> loadNext(false)));
+            addTransport(transport, icon("iconNext", "Дальше", 64, 32, false, () -> coverStrip.advance(1)));
             saved = icon("iconLove", "Нравится", 64, 26, false, () -> {
                 if (toggleSaved != null) toggleSaved.accept(item);
                 updateSaved();
@@ -1002,7 +1070,9 @@ final class MediaController {
                     transport.setLayoutParams(transportSlot);
                 }
             });
-            if (index + 1 < queue.size()) addQueue(body);
+            trackQueue = column();
+            body.addView(trackQueue);
+            updateQueueRows();
 
             musicHeaderShade = ChromeFade.header(viewport, scroll, dp(minimumTop + 44));
             musicHeaderShade.setBackground(musicBackdrop.header());
@@ -1012,11 +1082,11 @@ final class MediaController {
             header.addView(headerButton("iconChevronDown", "Свернуть", this::dismissPlayer), collapseSlot);
             FrameLayout.LayoutParams castSlot = frame(dp(48), dp(44), Gravity.END);
             castSlot.rightMargin = dp(4);
-            header.addView(headerButton("iconCastMusic", "Слушать на другом устройстве", this::cast), castSlot);
+            header.addView(headerButton("iconCastMusic", "Слушать на другом устройстве", MediaController.this::showDevices), castSlot);
             LinearLayout captions = column();
             TextView now = line("Сейчас играет", 13, MUTED, false);
             now.setGravity(Gravity.CENTER);
-            TextView album = line("Альбом «" + item.title + "»", 15, MUTED, true);
+            TextView album = trackAlbum = line("Альбом «" + item.title + "»", 15, MUTED, true);
             album.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams nowSlot = new LinearLayout.LayoutParams(-1, dp(16));
             nowSlot.bottomMargin = dp(2);
@@ -1054,7 +1124,14 @@ final class MediaController {
                     coverOffset = pages;
                     positionCovers(false);
                 }
-                @Override void step(int direction) { stepTrack(direction); }
+                @Override void step(int direction) {
+                    committingPage = direction;
+                    try {
+                        stepTrack(direction);
+                    } finally {
+                        committingPage = 0;
+                    }
+                }
             };
             coverStrip.setContentDescription("Обложки треков");
             coverStrip.setClipChildren(true);
@@ -1070,7 +1147,7 @@ final class MediaController {
             coverStrip.addView(previousCover, frame(1, 1, Gravity.CENTER));
             coverStrip.addView(nextCover, frame(1, 1, Gravity.CENTER));
             coverStrip.addView(cover, frame(1, 1, Gravity.CENTER));
-            coverPaused = !isPlaying();
+            coverPaused = !wantsPlayback;
             body.addView(coverStrip, new LinearLayout.LayoutParams(-1,
                     Math.min(dp(560), activity.getResources().getDisplayMetrics().widthPixels - dp(48))));
             coverStrip.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -1085,6 +1162,68 @@ final class MediaController {
                 }
                 positionCovers(false);
             });
+        }
+
+        void itemChanged() {
+            if (coverStrip == null || isVideo(item)) {
+                rebuild();
+                return;
+            }
+            // Reuse the bitmap already travelling under the finger; its loader also stays attached.
+            if (committingPage != 0) {
+                ImageView oldCenter = cover;
+                cover = committingPage > 0 ? nextCover : previousCover;
+                if (committingPage > 0) {
+                    nextCover = previousCover;
+                    previousCover = oldCenter;
+                } else {
+                    previousCover = nextCover;
+                    nextCover = oldCenter;
+                }
+                Drawable border = oldCenter.getForeground();
+                oldCenter.setForeground(null);
+                cover.setForeground(border);
+                coverOffset = 0;
+            } else {
+                coverStrip.cancelPaging();
+            }
+            styleArtwork(cover, item, "mockPlayerCover", 18, Math.max(dp(100), coverStrip.getWidth()));
+            musicBackdrop.bind(cover, item.key());
+            trackTitle.setText(item.title);
+            trackArtist.setText(item.subtitle);
+            trackAlbum.setText("Альбом «" + item.title + "»");
+            styleArtwork(trackAvatar, item, "mockPlayerCover", 20, dp(48));
+            queueChanged();
+            positionCovers(false);
+            updateSaved();
+            refresh();
+        }
+
+        void queueChanged() {
+            if (coverStrip == null) return;
+            refreshNeighbors();
+            updateQueueRows();
+        }
+
+        private void updateQueueRows() {
+            int from = index + 1;
+            trackQueue.setVisibility(from < queue.size() ? View.VISIBLE : View.GONE);
+            if (from >= queue.size() && displayedQueueRows == null) return;
+            if (displayedQueueRows == null || !displayedQueue.equals(queue)) {
+                trackQueue.removeAllViews();
+                addQueue(trackQueue);
+                displayedQueue.clear();
+                displayedQueue.addAll(queue);
+                displayedStart = queue.size();
+            }
+            if (displayedQueueRows.getChildCount() == 0) {
+                for (int i = from; i < queue.size(); i++) displayedQueueRows.addView(queueRow(i));
+            } else if (from > displayedStart) {
+                displayedQueueRows.removeViews(0, from - displayedStart);
+            } else {
+                for (int i = displayedStart - 1; i >= from; i--) displayedQueueRows.addView(queueRow(i), 0);
+            }
+            displayedStart = from;
         }
 
         private void refreshNeighbors() {
@@ -1171,8 +1310,8 @@ final class MediaController {
             top.addView(captions, captionSlot);
             LinearLayout topActions = row();
             topActions.addView(icon("iconPip", "Картинка в картинке", 48, 20, true, this::touch));
-            topActions.addView(icon("iconCast", "Транслировать на экран", 48, 20, true, this::cast));
-            ImageButton moreVideo = more(item, 48);
+            topActions.addView(icon("iconCast", "Транслировать на экран", 48, 20, true, MediaController.this::showDevices));
+            ImageButton moreVideo = more(48);
             int glyphInset = dp(14);
             moreVideo.setPadding(glyphInset, glyphInset, glyphInset, glyphInset);
             topActions.addView(moreVideo);
@@ -1303,7 +1442,7 @@ final class MediaController {
             LinearLayout bar = row();
             TextView heading = line("Что дальше", 18, Color.WHITE, true);
             bar.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-            LinearLayout list = column();
+            LinearLayout list = displayedQueueRows = column();
             heading.setOnClickListener(v -> {
                 queueExpanded = !queueExpanded;
                 list.setVisibility(queueExpanded ? View.VISIBLE : View.GONE);
@@ -1324,24 +1463,23 @@ final class MediaController {
                 });
                 bar.addView(shuffling);
             }
-            if (index + 1 >= queue.size()) heading.setVisibility(View.INVISIBLE);
             body.addView(bar, inset(16, 8, 16, 0));
             list.setVisibility(queueExpanded ? View.VISIBLE : View.GONE);
-            for (int i = index + 1; i < queue.size(); i++) {
-                int target = i;
-                Catalog.Item entry = queue.get(i);
-                LinearLayout queued = row();
-                queued.setMinimumHeight(dp(64));
-                queued.addView(art(entry, "mockPlayerCover", 6), new LinearLayout.LayoutParams(dp(48), dp(48)));
-                LinearLayout labels = column();
-                labels.setPadding(dp(12), 0, 0, 0);
-                labels.addView(line(entry.title, 15, Color.WHITE, true));
-                labels.addView(line(entry.subtitle, 15, MUTED, false));
-                queued.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-                queued.setOnClickListener(v -> load(target, true));
-                list.addView(queued);
-            }
             body.addView(list, inset(16, 0, 16, 0));
+        }
+
+        private View queueRow(int target) {
+            Catalog.Item entry = queue.get(target);
+            LinearLayout queued = row();
+            queued.setMinimumHeight(dp(64));
+            queued.addView(art(entry, "mockPlayerCover", 6), new LinearLayout.LayoutParams(dp(48), dp(48)));
+            LinearLayout labels = column();
+            labels.setPadding(dp(12), 0, 0, 0);
+            labels.addView(line(entry.title, 15, Color.WHITE, true));
+            labels.addView(line(entry.subtitle, 15, MUTED, false));
+            queued.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+            queued.setOnClickListener(v -> load(target, true));
+            return queued;
         }
 
         private SeekBar timeline(int visibleHeight) {
@@ -1392,8 +1530,8 @@ final class MediaController {
                     controlsVisible = false;
                     updateMovieChrome();
                 }
-            } else if (coverPaused == playing) {
-                coverPaused = !playing;
+            } else if (coverPaused == wantsPlayback) {
+                coverPaused = !wantsPlayback;
                 positionCovers(true);
             }
         }
@@ -1429,14 +1567,6 @@ final class MediaController {
 
         private void updateMovieChrome() {
             if (chrome != null) chrome.setVisibility(controlsVisible ? View.VISIBLE : View.INVISIBLE);
-        }
-
-        private void cast() {
-            try {
-                activity.startActivity(new Intent(Settings.ACTION_CAST_SETTINGS));
-            } catch (ActivityNotFoundException ignored) {
-                Toast.makeText(activity, "Трансляция недоступна", Toast.LENGTH_SHORT).show();
-            }
         }
 
         private void showEpisodes() {
@@ -1478,10 +1608,10 @@ final class MediaController {
             touch();
         }
 
-        private ImageButton more(Catalog.Item entry, int size) {
+        private ImageButton more(int size) {
             ImageButton button = icon("iconMore", "Ещё", size, 22, true, null);
             button.setOnClickListener(v -> {
-                ((MainActivity) activity).showItemMenu(entry, dialog.getWindow());
+                ((MainActivity) activity).showItemMenu(item, dialog.getWindow());
                 touch();
             });
             return button;
@@ -1498,6 +1628,10 @@ final class MediaController {
 
         private void styleArtwork(ImageView image, Catalog.Item entry, String fallback,
                                   int radius, int maxPixels) {
+            Catalog.Item shown = (Catalog.Item) image.getTag(R.id.player_art_entry);
+            if (shown != null && entry != null && shown.key().equals(entry.key()) && shown.image.equals(entry.image)) return;
+            image.setTag(R.id.player_art_entry, entry);
+            image.setTag(entry);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             image.setBackground(rounded(0xff18141b, radius));
             image.setClipToOutline(radius > 0);
@@ -1505,7 +1639,9 @@ final class MediaController {
             Drawable drawing = IosAssets.image(activity, key, maxPixels);
             image.setImageDrawable(drawing == null ? IosAssets.image(activity, fallback, maxPixels) : drawing);
             if (drawing == null && entry != null && artwork != null && entry.image.startsWith("https://")) {
-                image.post(() -> { if (image.isAttachedToWindow()) artwork.load(entry.image, image); });
+                image.post(() -> {
+                    if (image.isAttachedToWindow() && image.getTag() == entry) artwork.load(entry.image, image);
+                });
             }
         }
 

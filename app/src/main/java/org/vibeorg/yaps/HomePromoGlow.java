@@ -36,7 +36,7 @@ final class HomePromoGlow extends ImageView {
             return;
         }
         Drawable source = IosAssets.image(host, asset, 128);
-        if (source == null) source = HomeFixture.waveArtwork(host, item);
+        if (source == null) source = HomeFixture.waveArtwork(host, item, 128);
         if (source != null) install(source);
         else if (item.image.startsWith("https://")) post(() -> host.loadRemoteArtwork(item.image, this));
     }

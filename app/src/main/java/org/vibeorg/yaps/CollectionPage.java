@@ -132,11 +132,15 @@ final class CollectionPage extends ScrollView {
         ui.heading(body, heading, watching ? null : () -> host.openCollectionRoute(child, false), 16, 12);
         if (items.isEmpty()) { empty(); return; }
         body.addView(ui.rail(16, 8, (row, viewport) -> {
+            boolean books = READING.equals(child) || TO_READ.equals(child) || FINISHED.equals(child);
             float slot = watching ? IosContentLayout.shelfCard(viewport, 2, 8, 360)
-                    : IosContentLayout.collectionCard(viewport);
-            int w = Math.round(slot);
+                    : books ? IosShelfUi.collectionBookSlot(viewport, items) : IosContentLayout.collectionCard(viewport);
+            float start = 0;
             for (int i = 0; i < items.size(); i++) {
                 Catalog.Item item = items.get(i);
+                boolean audio = books && "audiobook".equals(item.type);
+                float itemWidth = audio ? Math.round(slot * 1.5f) : slot;
+                int w = Math.round(itemWidth);
                 LinearLayout card;
                 if (watching) {
                     card = shelves.resumeMovie(item, slot);
@@ -162,10 +166,10 @@ final class CollectionPage extends ScrollView {
                 card.setOnClickListener(v -> host.openCollectionItem(item));
                 card.setOnLongClickListener(v -> { showMenu(item); return true; });
                 // Round successive edges, so fractional card widths do not accumulate into a smaller peek.
-                float start = i * (slot + 8);
-                int end = ui.dp(start + slot);
+                int end = ui.dp(start + itemWidth);
                 LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(end - ui.dp(start), -2);
-                if (i != items.size() - 1) box.rightMargin = ui.dp(start + slot + 8) - end;
+                if (i != items.size() - 1) box.rightMargin = ui.dp(start + itemWidth + 8) - end;
+                start += itemWidth + 8;
                 row.addView(CollectionView.withMenu(host, ui, card, item, () -> showMenu(item)), box);
             }
         }), new LinearLayout.LayoutParams(-1, -2));

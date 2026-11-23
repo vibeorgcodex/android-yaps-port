@@ -90,6 +90,18 @@ final class OpenMedia {
         return hasBook(book) ? readBookAsset(context, book.id) : "";
     }
 
+    static String synopsisExcerpt(Context context, Catalog.Item book) {
+        if (!hasBook(book)) return "";
+        try (InputStreamReader input = new InputStreamReader(
+                context.getAssets().open("media/open/books/" + book.id + ".txt"), StandardCharsets.UTF_8)) {
+            char[] prefix = new char[4096];
+            int length = input.read(prefix);
+            return length <= 0 ? "" : new String(prefix, 0, length);
+        } catch (IOException unavailable) {
+            return "";
+        }
+    }
+
     static String bookExcerpt(Context context, Catalog.Item book) {
         return "gb-5UhmEQAAQBAJ".equals(book.id) ? readBookAsset(context, "excerpt-anna-karenina") : "";
     }

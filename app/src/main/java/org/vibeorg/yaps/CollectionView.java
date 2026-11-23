@@ -282,16 +282,17 @@ final class CollectionView extends LinearLayout {
         LinearLayout row = ui.row();
         row.setGravity(Gravity.TOP);
         row.setPadding(ui.dp(16), 0, ui.dp(16), 0);
-        float card = IosContentLayout.collectionCard(widthDp);
+        float card = section == Section.BOOKS ? IosShelfUi.collectionBookSlot(widthDp, items) : IosContentLayout.collectionCard(widthDp);
         if (section == Section.PLAYLISTS) {
             List<Catalog.Item> previews = selectedShelf == 0 ? ownPlaylists : items;
             if (!previews.isEmpty()) row.addView(playlistTile(card, previews), spaced(ui.dp(card), ui.dp(card)));
         }
         for (Catalog.Item item : items) {
             boolean landscape = section == Section.CINEMA && selectedShelf == 1;
-            float width = landscape ? IosContentLayout.shelfCard(widthDp, 2, 8, 360) : card;
+            boolean audioBook = section == Section.BOOKS && "audiobook".equals(item.type);
+            float width = landscape ? IosContentLayout.shelfCard(widthDp, 2, 8, 360) : audioBook ? Math.round(card * 1.5f) : card;
             int height = landscape ? Math.round(width * 9 / 16)
-                    : IosShelfUi.poster(item) ? Math.round(card * 3 / 2) : Math.round(card);
+                    : IosShelfUi.poster(item) || audioBook ? Math.round(card * 1.5f) : Math.round(card);
             LinearLayout cardView = ui.column();
             View cover = ui.artwork(item, Math.round(width), height);
             if (landscape && "kp-2000461".equals(item.id)) {

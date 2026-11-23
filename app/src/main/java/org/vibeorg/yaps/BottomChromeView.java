@@ -377,7 +377,7 @@ final class BottomChromeView extends FrameLayout {
         }
         if (musicExpanded) {
             row.addView(transport(saved ? "iconLiked" : "iconLove",
-                    saved ? "Убрать из любимых" : "Нравится", () -> host.toggleSaved(playback)),
+                    saved ? "Убрать из любимых" : "Нравится", () -> host.toggleChromeSaved(playback)),
                     new LinearLayout.LayoutParams(host.dp(42), -1));
             row.addView(transport(playing ? "iconPause" : "iconPlay",
                     playing ? "Пауза" : "Продолжить воспроизведение", host::toggleChromePlayer),

@@ -156,7 +156,7 @@ final class BookVersions {
         return match;
     }
 
-    private static final String EXAMPLE_RECORDING = "open-reading-shark";
+    private static final String EXAMPLE_RECORDING = "open-reading-prisoner";
 
     static Catalog.Item printEdition(Catalog catalog, Catalog.Item selected) {
         if (!"audiobook".equals(selected.type)) return selected;
@@ -166,16 +166,17 @@ final class BookVersions {
                     && !work.subtitle.isEmpty() && selected.subtitle.startsWith(work.subtitle))) return work;
         }
         return new Catalog.Item(selected.id, "book", selected.title, selected.subtitle,
-                selected.description, selected.image, "", selected.url);
+                selected.description, "", "", selected.url);
     }
 
     static Audio availableAudio(Catalog catalog, Catalog.Item book, Catalog.Item selected) {
         if ("audiobook".equals(selected.type) && !selected.media.isEmpty()) {
-            return new Audio(selected, Collections.emptyList(), new JSONObject());
+            return new Audio(selected, catalog.bundledChildren(selected), new JSONObject());
         }
         Audio linked = localAudio(catalog, book);
         if (linked.playable()) return linked;
-        return new Audio(exampleRecording(catalog), Collections.emptyList(), new JSONObject());
+        Catalog.Item example = exampleRecording(catalog);
+        return new Audio(example, catalog.bundledChildren(example), new JSONObject());
     }
 
     static Catalog.Item exampleRecording(Catalog catalog) {
@@ -199,12 +200,12 @@ final class BookVersions {
                 break;
             }
         }
-        return new Audio(album, catalog.bundledChildren(book), new JSONObject());
+        return new Audio(album, catalog.bundledChildren(album == null ? book : album), new JSONObject());
     }
 
     static Audio audio(Catalog catalog, Catalog.Item book, Catalog.Item selected) {
         if ("audiobook".equals(selected.type) && !selected.media.isEmpty()) {
-            return new Audio(selected, Collections.emptyList(), new JSONObject());
+            return new Audio(selected, catalog.bundledChildren(selected), new JSONObject());
         }
         Audio bundled = localAudio(catalog, book);
         if (bundled.playable()) return bundled;
@@ -291,11 +292,26 @@ final class BookVersions {
         return new ArrayList<>(picks.values());
     }
 
-    static Catalog.Item audioChapter(Catalog.Item chapter, Catalog.Item work) {
+    static Catalog.Item displayedEdition(Catalog.Item selected, Catalog.Item print) {
         try {
-            return Catalog.Item.fromJson(chapter.toJson().put("type", "audiobook")
-                    .put("relatedId", work.id).put("altTitle", work.title));
+            return Catalog.Item.fromJson(selected.toJson().put("type", "audiobook")
+                    .put("relatedId", print.id).put("subtitle", author(selected)));
         } catch (JSONException e) { throw new IllegalArgumentException(e); }
+    }
+
+    static List<Catalog.Item> playbackChapters(Audio audio, Catalog.Item selected, Catalog.Item print) {
+        List<Catalog.Item> parts = audio.chapters.isEmpty() ? Collections.singletonList(audio.album) : audio.chapters;
+        List<Catalog.Item> queue = new ArrayList<>();
+        for (Catalog.Item part : parts) {
+            if (part == null || part.media.isEmpty()) continue;
+            try {
+                JSONObject row = part.toJson().put("type", "audiobook").put("relatedId", print.id)
+                        .put("albumTitle", audio.album == null ? selected.title : audio.album.title);
+                if (usesExample(audio, print)) row.put("id", selected.id + "~" + part.id);
+                queue.add(Catalog.Item.fromJson(row));
+            } catch (JSONException e) { throw new IllegalArgumentException(e); }
+        }
+        return queue;
     }
 
     private BookVersions() {}

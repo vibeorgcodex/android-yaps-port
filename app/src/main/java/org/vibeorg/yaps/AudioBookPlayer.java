@@ -26,11 +26,13 @@ final class AudioBookPlayer {
     private final FrameLayout page;
     private final LinearLayout body;
     private final PlayerBackdrop backdrop;
-    private final FrameLayout cover, play;
-    private final TextView title, author, elapsed, remaining;
+    private final FrameLayout cover, play, saved, previous, next;
+    private final TextView title, author, chapterTitle, speed, elapsed, remaining;
     private final SeekBar seek;
     private Catalog.Item displayed;
     private boolean dragging;
+    private float shownSpeed = -1;
+    private int elapsedSecond = -1, remainingSecond = -1;
 
     static Dialog show(Activity activity, MediaController media) {
         AudioBookPlayer view = new AudioBookPlayer((MainActivity) activity, media);
@@ -71,14 +73,20 @@ final class AudioBookPlayer {
         header.setPadding(ui.dp(4), 0, ui.dp(4), 0);
         FrameLayout.LayoutParams headerBox = new FrameLayout.LayoutParams(-1, ui.dp(48), Gravity.TOP);
         page.addView(header, headerBox);
-        header.addView(ui.icon("iconChevronDown", "Свернуть", 48, 24, Color.WHITE, dialog::dismiss));
+        header.addView(headerAction("iconChevronDown", "Свернуть", dialog::dismiss));
+        header.addView(new View(host), new LinearLayout.LayoutParams(ui.dp(48),1));
         LinearLayout captions = ui.column();
         captions.setGravity(Gravity.CENTER);
-        captions.addView(ui.text("Сейчас играет", 13, IosShelfUi.SUBTITLE, false));
-        captions.addView(ui.text("Аудиокнига", 15, Color.WHITE, true));
+        TextView playingNow = ui.text("Сейчас играет", 13, IosShelfUi.SUBTITLE, false);
+        TextView kind = ui.text("Аудиокнига", 15, Color.WHITE, true);
+        playingNow.setGravity(Gravity.CENTER);
+        kind.setGravity(Gravity.CENTER);
+        captions.addView(playingNow);
+        captions.addView(kind);
         header.addView(captions, new LinearLayout.LayoutParams(0, -1, 1));
-        header.addView(ui.icon("iconMore", "Ещё", 48, 24, Color.WHITE, () -> {
-            if (displayed != null) host.showItemMenu(displayed, dialog.getWindow());
+        header.addView(headerAction("iconCastMusic", "Слушать на другом устройстве", media::showDevices));
+        header.addView(headerAction("iconMore", "Ещё", () -> {
+            if (displayed != null) host.showItemMenu(media.audiobookEdition(), dialog.getWindow());
         }));
         page.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = Math.max(ui.dp(12), insets.getSystemWindowInsetTop());
@@ -96,7 +104,7 @@ final class AudioBookPlayer {
         body.addView(cover, coverBox);
         scroller.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             int available = Math.max(1, r - l - body.getPaddingLeft() - body.getPaddingRight());
-            int side = Math.min(available, Math.max(ui.dp(120), Math.min(ui.dp(390), b - t - body.getPaddingTop() - body.getPaddingBottom() - ui.dp(267))));
+            int side = Math.min(available, Math.max(ui.dp(120), Math.min(ui.dp(390), b - t - body.getPaddingTop() - body.getPaddingBottom() - ui.dp(290))));
             if (coverBox.width != side) {
                 coverBox.width = coverBox.height = side;
                 cover.setLayoutParams(coverBox);
@@ -109,8 +117,22 @@ final class AudioBookPlayer {
         body.addView(title);
         author = ui.text("", 16, IosShelfUi.SUBTITLE, false);
         author.setGravity(Gravity.START);
-        author.setPadding(0, ui.dp(4), 0, ui.dp(20));
+        author.setPadding(0, ui.dp(4), 0, ui.dp(4));
         body.addView(author);
+        LinearLayout chapterBar = ui.row();
+        chapterBar.setGravity(Gravity.CENTER_VERTICAL);
+        previous = ui.icon("iconNext", "Предыдущая глава", 44, 17, Color.WHITE, () -> stepChapter(-1));
+        ((ImageView) previous.getChildAt(0)).setScaleX(-1);
+        next = ui.icon("iconNext", "Следующая глава", 44, 17, Color.WHITE, () -> stepChapter(1));
+        chapterTitle = ui.text("", 15, Color.WHITE, true);
+        chapterTitle.setGravity(Gravity.CENTER);
+        chapterTitle.setSingleLine(true);
+        chapterTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        chapterTitle.setOnClickListener(v -> showChapters());
+        chapterBar.addView(previous);
+        chapterBar.addView(chapterTitle,new LinearLayout.LayoutParams(0,ui.dp(44),1));
+        chapterBar.addView(next);
+        body.addView(chapterBar);
         seek = PlayerTimeline.create(host, "Положение в аудиокниге", 6);
         seek.setMax(1000);
         LinearLayout times = ui.row();
@@ -135,35 +157,88 @@ final class AudioBookPlayer {
         });
         LinearLayout transport = ui.row();
         transport.setGravity(Gravity.CENTER);
-        transport.setPadding(0, ui.dp(18), 0, 0);
-        transport.addView(ui.icon("iconRewind10", "Назад на 10 секунд", 56, 32, Color.WHITE,
-                () -> media.seek(media.positionMs() - 10_000)));
-        play = ui.icon("iconPlay", "Воспроизвести", 64, 32, Color.WHITE, media::toggle);
+        transport.setPadding(0, ui.dp(8), 0, 0);
+        speed = ui.text("", 16, Color.WHITE, true);
+        speed.setGravity(Gravity.CENTER);
+        speed.setContentDescription("Скорость воспроизведения");
+        speed.setOnClickListener(v -> AudiobookSpeedPicker.show(host, media));
+        transport.addView(speed, new LinearLayout.LayoutParams(0,ui.dp(48),1));
+        addSkip(transport,-5);
+        play = ui.icon("iconPlay", "Воспроизвести", 60, 32, Color.WHITE, media::toggle);
         play.setBackground(ui.glass());
-        LinearLayout.LayoutParams playBox = new LinearLayout.LayoutParams(ui.dp(64), ui.dp(64));
-        playBox.setMargins(ui.dp(16), 0, ui.dp(16), 0);
-        transport.addView(play, playBox);
-        transport.addView(ui.icon("iconForward10", "Вперёд на 10 секунд", 56, 32, Color.WHITE,
-                () -> media.seek(media.positionMs() + 10_000)));
+        transport.addView(play, new LinearLayout.LayoutParams(ui.dp(60), ui.dp(60)));
+        addSkip(transport,95);
+        saved = ui.icon("iconAdd", "Добавить в коллекцию", 48, 26, Color.WHITE, () -> {
+            host.toggleSaved(media.audiobookSelection());
+            bindSaved();
+        });
+        transport.addView(saved, new LinearLayout.LayoutParams(0,ui.dp(48),1));
         body.addView(transport);
-        LinearLayout chapters = ui.row();
-        chapters.setGravity(Gravity.CENTER);
-        chapters.setContentDescription("Оглавление");
-        chapters.setBackground(ui.glass());
-        chapters.setOnClickListener(v -> showChapters());
-        chapters.setPadding(ui.dp(18), 0, ui.dp(18), 0);
-        chapters.addView(ui.icon("iconList", null, 20, 20, Color.WHITE, null));
-        TextView list = ui.text("Оглавление", 15, Color.WHITE, true);
-        list.setPadding(ui.dp(8), 0, 0, 0);
-        chapters.addView(list);
-        LinearLayout.LayoutParams chapterBox = new LinearLayout.LayoutParams(-2, ui.dp(44));
-        chapterBox.topMargin = ui.dp(20);
-        body.addView(chapters, chapterBox);
+        LinearLayout actions = ui.row();
+        actions.setGravity(Gravity.CENTER);
+        actions.addView(action("iconRead", "Читать", () -> {
+            Catalog.Item print = media.audiobookPrint();
+            media.pause();
+            dialog.dismiss();
+            host.read(print);
+        }));
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, ui.dp(44));
+        gap.leftMargin = ui.dp(8);
+        actions.addView(action("iconList", "Оглавление", this::showChapters), gap);
+        LinearLayout.LayoutParams actionBox = new LinearLayout.LayoutParams(-1,ui.dp(44));
+        actionBox.topMargin = ui.dp(16);
+        body.addView(actions,actionBox);
         dialog.setContentView(page);
         page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             public void onViewAttachedToWindow(View v) {}
             public void onViewDetachedFromWindow(View v) { page.removeCallbacks(refresh); }
         });
+    }
+
+    private View headerAction(String asset, String label, Runnable run) {
+        FrameLayout button = ui.icon(asset,label,48,22,Color.WHITE,run);
+        View circle = new View(host);
+        circle.setBackground(ui.glass());
+        button.addView(circle,0,new FrameLayout.LayoutParams(ui.dp(38),ui.dp(38),Gravity.CENTER));
+        return button;
+    }
+
+    private View action(String icon, String label, Runnable run) {
+        LinearLayout button = ui.row();
+        button.setLayoutParams(new LinearLayout.LayoutParams(-2, ui.dp(44)));
+        button.setContentDescription(label);
+        button.setGravity(Gravity.CENTER);
+        button.setBackground(ui.glass());
+        button.setPadding(ui.dp(14),0,ui.dp(14),0);
+        button.addView(ui.icon(icon,null,20,20,Color.WHITE,null));
+        TextView text = ui.text(label,15,Color.WHITE,true);
+        text.setPadding(ui.dp(6),0,0,0);
+        button.addView(text);
+        button.setOnClickListener(v -> run.run());
+        return button;
+    }
+
+    private void addSkip(LinearLayout transport, int seconds) {
+        View skip = new AudiobookSkip(host, seconds);
+        skip.setOnClickListener(v -> media.seek(media.positionMs() + seconds*1000));
+        transport.addView(skip,new LinearLayout.LayoutParams(0,ui.dp(52),1));
+    }
+
+    private void bindSaved() {
+        boolean added = host.isSaved(media.audiobookSelection());
+        saved.setSelected(added);
+        saved.setContentDescription(added ? "Убрать из коллекции" : "Добавить в коллекцию");
+        IosAssets.apply((ImageView)saved.getChildAt(0), added ? "iconDone" : "iconAdd");
+    }
+
+    private void stepChapter(int direction) {
+        List<Catalog.Item> chapters = media.audiobookChapters();
+        for (int i=0; i<chapters.size(); i++) {
+            if (!chapters.get(i).key().equals(media.current().key())) continue;
+            int destination = i + direction;
+            if (destination >= 0 && destination < chapters.size()) media.selectAudiobookChapter(chapters.get(destination));
+            break;
+        }
     }
 
     private final Runnable refresh = new Runnable() {
@@ -173,12 +248,25 @@ final class AudioBookPlayer {
             if (now == null || !"audiobook".equals(now.type)) { dialog.dismiss(); return; }
             if (displayed == null || !now.key().equals(displayed.key())) {
                 displayed = now;
-                title.setText(now.title);
-                author.setText(now.subtitle);
+                Catalog.Item edition = media.audiobookEdition();
+                title.setText(edition.title);
+                author.setText(BookVersions.author(edition));
+                List<Catalog.Item> chapters = media.audiobookChapters();
+                int index = 0;
+                for (int i=0; i<chapters.size(); i++) if (chapters.get(i).key().equals(now.key())) index=i;
+                chapterTitle.setText(chapters.size()>1 ? now.title + " из " + chapters.size() : "Глава 1");
+                chapterTitle.setContentDescription(chapterTitle.getText());
+                previous.setEnabled(index>0); previous.setAlpha(index>0 ? 1f : .3f);
+                next.setEnabled(index+1<chapters.size()); next.setAlpha(index+1<chapters.size() ? 1f : .3f);
+                bindSaved();
                 cover.removeAllViews();
-                ImageView art = (ImageView) ui.image(now, 16);
+                ImageView art = (ImageView) ui.image(edition, 16);
                 cover.addView(art, new FrameLayout.LayoutParams(-1, -1));
-                backdrop.bind(art, now.key());
+                backdrop.bind(art, edition.key());
+            }
+            if (shownSpeed != media.audiobookSpeed()) {
+                shownSpeed = media.audiobookSpeed();
+                speed.setText(AudiobookSpeedPicker.label(shownSpeed));
             }
             boolean playing = media.isPlaying();
             String label = playing ? "Пауза" : "Воспроизвести";
@@ -205,12 +293,25 @@ final class AudioBookPlayer {
             entries[i] = new ActionSheet.Entry(chapter.key().equals(displayed.key()) ? "iconDone" : "iconHeadphones",
                     (i + 1) + ". " + chapter.title, () -> media.selectAudiobookChapter(chapter));
         }
-        new ActionSheet(host).group(entries).show(dialog.getWindow());
+        ActionSheet sheet = new ActionSheet(host);
+        Catalog.Item chapter = media.current();
+        if (chapter != null && !chapter.albumTitle.isEmpty() && !chapter.albumTitle.equals(media.audiobookEdition().title)) {
+            sheet.entity(new Catalog.Item(chapter.id, "audiobook", "Запись «" + chapter.albumTitle + "»",
+                    chapter.subtitle, "", chapter.image, "", chapter.url));
+        }
+        sheet.group(entries).show(dialog.getWindow());
     }
 
     private void updateTime(int position, int duration) {
-        elapsed.setText(clock(position));
-        remaining.setText("−" + clock(Math.max(0, duration - position)));
+        int left = Math.max(0,duration-position);
+        if (elapsedSecond != position/1000) {
+            elapsedSecond = position/1000;
+            elapsed.setText(clock(position));
+        }
+        if (remainingSecond != left/1000) {
+            remainingSecond = left/1000;
+            remaining.setText("−" + clock(left));
+        }
     }
 
     private static String clock(int millis) {

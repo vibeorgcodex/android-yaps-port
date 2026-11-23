@@ -31,7 +31,8 @@ import javax.net.ssl.HttpsURLConnection;
 
 final class Artwork {
     private static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-    private static final int MAX_DIMENSION = 768;
+    private static final int MAX_DIMENSION = 1536;
+    private static final int PORTRAIT_DIMENSION = 768;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final LruCache<String, Bitmap> cache = new LruCache<>(16 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) {
@@ -42,6 +43,16 @@ final class Artwork {
             2, 2, 15, TimeUnit.SECONDS, new ArrayBlockingQueue<>(24));
     private final Map<String, List<ImageView>> pending = new HashMap<>();
     private final java.util.concurrent.ExecutorService portraits = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    private final java.util.concurrent.ExecutorService local = java.util.concurrent.Executors.newSingleThreadExecutor(task ->
+            new Thread(() -> {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                task.run();
+            }, "bundled-artwork"));
+
+    BundledArtworkView bundledView(android.content.Context context, String cover, String symbol) {
+        return new BundledArtworkView(context, cover, symbol, local, main);
+    }
 
     Artwork() {
         worker.allowCoreThreadTimeOut(true);
@@ -83,12 +94,12 @@ final class Artwork {
         int longestSide = Math.max(view.getWidth(), view.getHeight());
         int target = 96;
         while (target < longestSide && target < MAX_DIMENSION) target *= 2;
-        int resolution = artistId.isEmpty() ? target : MAX_DIMENSION;
+        int resolution = artistId.isEmpty() ? target : PORTRAIT_DIMENSION;
         String key = artistId.isEmpty() ? resolution + ":" + url : "portrait:" + artistId;
         view.setTag(key);
         Bitmap known = cache.get(key);
         if (known != null) {
-            view.setImageBitmap(known);
+            display(view, known);
             return;
         }
         List<ImageView> waiting = pending.get(key);
@@ -112,7 +123,7 @@ final class Artwork {
                     if (bitmap == null || views == null) return;
                     if (remember) cache.put(key, bitmap);
                     for (ImageView candidate : views) {
-                        if (key.equals(candidate.getTag())) candidate.setImageBitmap(bitmap);
+                        if (key.equals(candidate.getTag())) display(candidate, bitmap);
                     }
                 });
             });
@@ -121,12 +132,18 @@ final class Artwork {
         }
     }
 
+    private static void display(ImageView view, Bitmap image) {
+        Object minimum = view.getTag(R.id.minimum_cover_pixels);
+        if (minimum instanceof Integer && Math.min(image.getWidth(), image.getHeight()) <= (int) minimum) return;
+        view.setImageBitmap(image);
+    }
+
     private static Bitmap portrait(File directory, String id, String url, String release, boolean online) {
         // Only stable numeric Deezer artist IDs enter here. A track's album cover never becomes its portrait.
         File file = new File(directory, id + ".jpg");
         Bitmap saved = file.isFile() ? BitmapFactory.decodeFile(file.getPath()) : null;
         if (saved != null && System.currentTimeMillis() - file.lastModified() < TimeUnit.DAYS.toMillis(7)) return saved;
-        Bitmap fresh = online ? loadCover(url, MAX_DIMENSION) : null;
+        Bitmap fresh = online ? loadCover(url, PORTRAIT_DIMENSION) : null;
         if (fresh == null) {
             if (saved != null || release.isEmpty()) return saved;
             file = new File(directory, id + "-release.jpg");
@@ -134,7 +151,7 @@ final class Artwork {
                 Bitmap cover = BitmapFactory.decodeFile(file.getPath());
                 if (cover != null) return cover;
             }
-            fresh = online ? loadCover(release, MAX_DIMENSION) : null;
+            fresh = online ? loadCover(release, PORTRAIT_DIMENSION) : null;
             if (fresh == null) return null;
         }
         if (!directory.isDirectory() && !directory.mkdirs()) return fresh;
@@ -159,8 +176,16 @@ final class Artwork {
     }
 
     private static Bitmap loadCover(String url, int resolution) {
+        if (BookEditionArt.published(url)) {
+            String fullSize = BookEditionArt.resolve(url);
+            return fullSize.isEmpty() ? null : fetch(fullSize, resolution);
+        }
         Uri source = Uri.parse(url);
-        if (!"image.tmdb.org".equalsIgnoreCase(source.getHost())) return fetch(url, resolution);
+        if (!"image.tmdb.org".equalsIgnoreCase(source.getHost())) {
+            String candidate = coverUrl(url, source.getHost(), resolution);
+            Bitmap full = fetch(candidate, resolution);
+            return full == null && !candidate.equals(url) ? fetch(url, resolution) : full;
+        }
         Uri resized = Uri.parse("https://images.weserv.nl/").buildUpon()
                 .appendQueryParameter("url", "image.tmdb.org" + source.getEncodedPath())
                 .appendQueryParameter("w", Integer.toString(resolution))
@@ -168,6 +193,23 @@ final class Artwork {
                 .build();
         Bitmap bitmap = fetch(resized.toString(), resolution);
         return bitmap == null ? fetch(url, resolution) : bitmap;
+    }
+
+    static String coverUrl(String original, String host, int resolution) {
+        if (host == null) return original;
+        String pattern;
+        if (host.equals("cdn-images.dzcdn.net") || host.equals("e-cdns-images.dzcdn.net")) {
+            pattern = "/([0-9]{2,4})x\\1-[0-9]+-[0-9]+-0-0\\.jpg$";
+        } else if (host.endsWith(".mzstatic.com")) {
+            pattern = "/([0-9]{2,4})x\\1bb\\.jpg$";
+        } else {
+            return original;
+        }
+        java.util.regex.Matcher size = java.util.regex.Pattern.compile(pattern).matcher(original);
+        if (!size.find() || Integer.parseInt(size.group(1)) >= resolution) return original;
+        int side = resolution > 500 ? 1000 : 500;
+        String suffix = host.endsWith(".mzstatic.com") ? "bb.jpg" : "-000000-90-0-0.jpg";
+        return original.substring(0, size.start()) + "/" + side + "x" + side + suffix;
     }
 
     private static Bitmap fetch(String url, int resolution) {
@@ -196,7 +238,8 @@ final class Artwork {
                 if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
                 BitmapFactory.Options sample = new BitmapFactory.Options();
                 sample.inSampleSize = 1;
-                while (Math.max(bounds.outWidth, bounds.outHeight) / sample.inSampleSize > resolution) {
+                while (Math.max(bounds.outWidth, bounds.outHeight) / (2 * sample.inSampleSize) >= resolution
+                        || (long) (bounds.outWidth / sample.inSampleSize) * (bounds.outHeight / sample.inSampleSize) > 4_194_304) {
                     sample.inSampleSize *= 2;
                 }
                 return BitmapFactory.decodeByteArray(data, 0, data.length, sample);
@@ -209,6 +252,7 @@ final class Artwork {
     }
 
     void close() {
+        local.shutdownNow();
         portraits.shutdownNow();
         worker.shutdownNow();
         pending.clear();

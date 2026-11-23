@@ -116,14 +116,46 @@
     "type": "audiobook",
     "title": "Кавказский пленник",
     "subtitle": "Лев Толстой · синтез речи",
-    "description": "Начало рассказа. Синтез речи по тексту этого издания, голос «Ирина».",
+    "description": "Полная аудиокнига в шести авторских главах. Синтез речи по изданию Tolstoy Digital, голос «Ирина».",
     "image": "asset:openAudioPrisoner",
     "media": "asset:///media/open/audio/reading-prisoner.m4a",
     "url": "https://github.com/tolstoydigital/TEI/blob/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/azbuka/v21_304_326_Kavkazskij_plennik.xml",
     "source": "https://github.com/tolstoydigital/TEI/blob/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/azbuka/v21_304_326_Kavkazskij_plennik.xml",
-    "duration": 53,
+    "duration": 3340,
     "relatedId": "open-tolstoy-prisoner",
-    "altTitle": ""
+    "altTitle": "",
+    "chapters": [
+      {
+        "title": "Глава 1",
+        "media": "asset:///media/open/audio/reading-prisoner.m4a",
+        "duration": 508
+      },
+      {
+        "title": "Глава 2",
+        "media": "asset:///media/open/audio/reading-prisoner-02.m4a",
+        "duration": 723
+      },
+      {
+        "title": "Глава 3",
+        "media": "asset:///media/open/audio/reading-prisoner-03.m4a",
+        "duration": 493
+      },
+      {
+        "title": "Глава 4",
+        "media": "asset:///media/open/audio/reading-prisoner-04.m4a",
+        "duration": 422
+      },
+      {
+        "title": "Глава 5",
+        "media": "asset:///media/open/audio/reading-prisoner-05.m4a",
+        "duration": 591
+      },
+      {
+        "title": "Глава 6",
+        "media": "asset:///media/open/audio/reading-prisoner-06.m4a",
+        "duration": 603
+      }
+    ]
   },
   {
     "id": "open-tolstoy-jump",
@@ -423,5 +455,29 @@
     "source": "https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/zhukovskij.poem.json#L395-L400",
     "duration": 77,
     "relatedId": "open-book-svetlana"
+  },
+  {
+    "id": "open-book-crime-punishment",
+    "type": "book",
+    "title": "Преступление и наказание",
+    "subtitle": "Фёдор Достоевский",
+    "description": "Раскольников решается проверить свою теорию о праве сильного. После убийства старухи-процентщицы ему предстоит выдержать следствие и разговоры с Соней Мармеладовой.",
+    "image": "asset:openEditionCrimeClassics",
+    "url": "https://www.chitai-gorod.ru/product/prestuplenie-i-nakazanie-2465295",
+    "source": "https://github.com/plutonneplaneta/intertext/blob/c26cf0131cdb0ce92e8ff27bea37c7a7f8437019/data/target/Prestuplenie_i_nakazanie.fb2",
+    "coverSource": "https://github.com/MansurTulaev/AvitoTestTask_BookReport/blob/f7e7c1ba1fbe26c3c53f061d3efdc880d353dd68/Components/ChitaiGorod/.Resources/bf6d2be6-0217-4553-ada7-d85de7a33894_ss.png",
+    "textSha256": "c6274fd1e7a6cc3d80ee97fd08d7fb8d986934198ef39b3a807bfc5b17be6d2a"
+  },
+  {
+    "id": "open-book-war-and-peace-1",
+    "type": "book",
+    "title": "Война и мир. Книга 1",
+    "subtitle": "Лев Толстой",
+    "description": "В первых двух томах Ростовы, Болконские и Безухов встречаются в московских гостиных, в походе 1805 года и накануне новой войны. Пьер ищет своё место в обществе, а князь Андрей отправляется на фронт.",
+    "image": "asset:openEditionWarPeace1",
+    "url": "https://www.chitai-gorod.ru/product/voyna-i-mir-kniga-1-tt-1-2-roman-2471823",
+    "source": "https://github.com/tolstoydigital/TEI/tree/91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/works",
+    "coverSource": "https://github.com/MansurTulaev/AvitoTestTask_BookReport/blob/f7e7c1ba1fbe26c3c53f061d3efdc880d353dd68/Components/ChitaiGorod/.Resources/6bfbbdb0-ba47-434f-a628-847b3c1810e2_ss.png",
+    "textSha256": "f4942a1b5557f58ba8020926629c5b95f9a5ab0d4fffc15ab2e57d4272b6ff21"
   }
 ]

@@ -405,6 +405,7 @@ public final class MainActivity extends Activity {
 
     Catalog.Shelf discoveryShelf(int service) { return catalog.discoveryShelf(service); }
     List<Catalog.Shelf> discoveryRows(int service) { return catalog.discoveryRows(service); }
+    List<Catalog.Shelf> audiobookRows() { return catalog.audiobookRows(); }
     SharedPreferences sessionPreferences(String name) { return session.preferences(name); }
 
     boolean smartDownloadsEnabled() { return smartDownloads.enabled(); }
@@ -456,11 +457,12 @@ public final class MainActivity extends Activity {
             selected = new Catalog.Item("my-vibe-t942505", "track", "Heaven or Las Vegas",
                     "Cocteau Twins", "", "", "", "https://www.deezer.com/track/942505");
         }
-        if (selected != null && "track".equals(selected.type)) media.restorePaused(selected);
+        if (selected != null && ("track".equals(selected.type) || "audiobook".equals(selected.type))) media.restorePaused(selected);
     }
 
     Catalog.Item chromeMusic() {
         Catalog.Item item = media.current();
+        if (item != null && "audiobook".equals(item.type)) return media.audiobookEdition();
         return item != null && "track".equals(item.type) ? item : null;
     }
 
@@ -559,7 +561,7 @@ public final class MainActivity extends Activity {
             playStation(item);
         } else if ("audiobook".equals(item.type)) {
             Catalog.Item work = BookVersions.printEdition(catalog, item);
-            playBookAudio(work, BookVersions.availableAudio(catalog, work, item));
+            playBookAudio(work, BookVersions.availableAudio(catalog, work, item), item);
         } else if (isPlayable(item)) {
             play(item, Collections.emptyList());
         } else {
@@ -570,14 +572,22 @@ public final class MainActivity extends Activity {
     void read(Catalog.Item item) { openReader(item, null); }
 
     void playBookAudio(Catalog.Item book, BookVersions.Audio edition) {
-        List<Catalog.Item> queue = new ArrayList<>();
-        for (Catalog.Item chapter : edition.chapters) queue.add(BookVersions.audioChapter(chapter, book));
-        if (queue.isEmpty() && edition.album != null && !edition.album.media.isEmpty()) queue.add(library.playable(edition.album));
-        if (queue.isEmpty()) queue.add(BookVersions.exampleRecording(catalog));
+        Catalog.Item print = BookVersions.printEdition(catalog, book);
+        Catalog.Item selected = edition.album != null && !BookVersions.usesExample(edition, print) ? edition.album : book;
+        playBookAudio(print, edition, selected);
+    }
+
+    void playBookAudio(Catalog.Item book, BookVersions.Audio edition, Catalog.Item selected) {
+        Catalog.Item print = BookVersions.printEdition(catalog, book);
+        Catalog.Item display = BookVersions.displayedEdition(selected, print);
+        List<Catalog.Item> queue = BookVersions.playbackChapters(edition, display, print);
+        if (queue.isEmpty()) queue = BookVersions.playbackChapters(BookVersions.availableAudio(catalog, print, print), display, print);
+        for (int i = 0; i < queue.size(); i++) queue.set(i, library.playable(queue.get(i)));
         artistPlayRequest++;
         lastRecordedPlayback = "";
-        playingContainer = book;
-        media.playBookQueue(queue);
+        playingContainer = display;
+        media.playBookQueue(queue, display, print, selected);
+        chrome.setMusicExpanded(true);
         media.showPlayer();
     }
 
@@ -642,7 +652,7 @@ public final class MainActivity extends Activity {
 
     private View itemArtwork(Catalog.Item item, String key, float radius, String placeholder) {
         String artist = item != null && "artist".equals(item.type) && item.id.matches("dz-[0-9]+") ? item.id : "";
-        String url = item == null ? "" : item.image;
+        String url = item == null ? "" : BookEditionArt.published(item.url) ? item.url : item.image;
         if (!artist.isEmpty() && url.isEmpty()) url = "https://api.deezer.com/artist/" + artist.substring(3) + "/image?size=big";
         String release = "";
         if (!artist.isEmpty() && key.isEmpty()) {
@@ -708,33 +718,33 @@ public final class MainActivity extends Activity {
     }
 
     private View makeArtwork(String key, String url, float radiusDp, String placeholderIcon, String artist, String release, String monogram) {
-        ImageView view = new ImageView(this);
+        BundledArtworkView view = artwork.bundledView(this, key, monogram.isEmpty() ? placeholderIcon : "");
         view.setScaleType(ImageView.ScaleType.CENTER_CROP);
         view.setBackground(shape(PANEL, radiusDp));
         view.setClipToOutline(true);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         if (!artist.isEmpty()) view.setTag(R.id.artist_portrait_source, artist);
+        if (!monogram.isEmpty() && key.isEmpty()) view.setImageDrawable(new ArtistMonogram(this, monogram));
         if (key.isEmpty() && url.isEmpty() && placeholderIcon.isEmpty()) return view;
-        view.addOnLayoutChangeListener((child, l, t, r, b, oldL, oldT, oldR, oldB) -> {
-            int width = r - l;
-            int height = b - t;
-            if (width <= 0 || height <= 0 || (view.getDrawable() != null
-                    && width == oldR - oldL && height == oldB - oldT)) return;
-            android.graphics.drawable.Drawable bundled =
-                    IosAssets.image(this, key, Math.max(width, height));
+        view.onArtworkReady((bundled, symbol, width, height) -> {
             if (bundled != null) {
                 view.setImageDrawable(bundled);
+                if (BookEditionArt.published(url) && bundled instanceof android.graphics.drawable.BitmapDrawable) {
+                    android.graphics.Bitmap edition = ((android.graphics.drawable.BitmapDrawable) bundled).getBitmap();
+                    view.setTag(R.id.minimum_cover_pixels, Math.min(edition.getWidth(), edition.getHeight()));
+                }
                 // Small archived covers and same-title film stills give immediate offline artwork.
                 // The catalog can replace them with a full-resolution poster when connected.
-                if (key.startsWith("collection") || (!artist.isEmpty() && !"artistAquariumPortrait".equals(key))
+                if (key.startsWith("collection") || BookEditionArt.published(url) || (!artist.isEmpty() && !"artistAquariumPortrait".equals(key))
                         || "mockChipMovieStill".equals(key) || "recentStill2000461".equals(key)) {
                     if (artist.isEmpty()) artwork.load(url, view);
                     else artwork.loadPortrait(url, view, artist, release);
                 }
             }
             else {
-                android.graphics.drawable.Drawable symbol = monogram.isEmpty() ? IosAssets.image(this, placeholderIcon) : null;
-                if (!monogram.isEmpty()) view.setImageDrawable(new ArtistMonogram(this, monogram));
+                if (!monogram.isEmpty()) {
+                    if (!(view.getDrawable() instanceof ArtistMonogram)) view.setImageDrawable(new ArtistMonogram(this, monogram));
+                }
                 else if (symbol != null) {
                     symbol.mutate().setTint(0xff8b8992);
                     int side = Math.min(dp(32), Math.min(width, height) / 2);
@@ -1752,6 +1762,10 @@ public final class MainActivity extends Activity {
     }
 
     void play(Catalog.Item item, List<Catalog.Item> children) {
+        if ("audiobook".equals(item.type)) {
+            openRecent(item);
+            return;
+        }
         artistPlayRequest++;
         if (isPlayable(item)) {
             if ("track".equals(item.type)) chrome.setMusicExpanded(true);
@@ -1760,7 +1774,7 @@ public final class MainActivity extends Activity {
             lastRecordedPlayback = "";
             playingContainer = null;
             media.play(playable);
-            if (isVideo(playable) || "audiobook".equals(playable.type)) media.showPlayer();
+            if (isVideo(playable)) media.showPlayer();
         } else {
             List<Catalog.Item> queue = playableItems(children);
             if (queue.isEmpty()) return;
@@ -1920,10 +1934,16 @@ public final class MainActivity extends Activity {
         return playingContainer != null && playingContainer.key().equals(item.key()) && media.isPlaying();
     }
 
+    void toggleChromeSaved(Catalog.Item displayed) {
+        if (media.current() != null && "audiobook".equals(media.current().type)
+                && media.audiobookEdition().key().equals(displayed.key())) toggleSaved(media.audiobookSelection());
+        else toggleSaved(displayed);
+    }
+
     void prepareChromeMusic() {
         if (chromeMusic() == null && chrome.musicItem() != null) {
             playingContainer = lastMusicContainer;
-            media.returnToMusic(chrome.musicItem());
+            media.restoreMini(chrome.musicItem());
         }
     }
 
@@ -2032,7 +2052,8 @@ public final class MainActivity extends Activity {
         if (currentView instanceof SearchView) ((SearchView) currentView).refreshTrackPlayback(item, playing);
         boolean music = item != null && "track".equals(item.type);
         if (music) lastMusicContainer = playingContainer;
-        if (music && !referenceState()) {
+        boolean book = item != null && "audiobook".equals(item.type);
+        if ((music || book) && !referenceState()) {
             String station = playingContainer != null && "station".equals(playingContainer.type)
                     ? playingContainer.toJson().toString() : "";
             if (!item.key().equals(persistedChromeItem) || !station.equals(preferences.getString("last_player_station", ""))) {
@@ -2040,9 +2061,9 @@ public final class MainActivity extends Activity {
                 preferences.edit().putString("last_player", item.toJson().toString()).putString("last_player_station", station).apply();
             }
         }
-        Catalog.Item track = music ? item : chrome.musicItem();
-        if (!music) chrome.setMusicExpanded(false);
-        chrome.setPlayback(track, music && playing, track != null && isSaved(track));
+        Catalog.Item track = book ? media.audiobookEdition() : music ? item : chrome.musicItem();
+        if (!music && !book) chrome.setMusicExpanded(false);
+        chrome.setPlayback(track, (music || book) && playing, track != null && isSaved(book ? media.audiobookSelection() : track));
         TabState home = destinations[0];
         View homeRoot = home.stack.isEmpty() ? home.current : home.stack.peekLast();
         if (homeRoot instanceof HomeView) ((HomeView) homeRoot).updateStationMotion();
@@ -2063,6 +2084,7 @@ public final class MainActivity extends Activity {
             lastRecordedPlayback = item.key();
             if (isVideo(item)) collectionDirty = true;
             if (playingContainer != null && "station".equals(playingContainer.type)) library.record(playingContainer);
+            else if (book) library.record(media.audiobookEdition());
             else library.record(item, playingContainer);
             refreshHome();
         }

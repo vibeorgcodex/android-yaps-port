@@ -32,10 +32,12 @@ final class SportsCalendar {
 
     static final class Team {
         final String name, image;
+        final boolean darkPlate;
         Team(String key, JSONObject teams) {
             JSONObject row = teams.optJSONObject(key);
             name = row == null ? key : row.optString("name", key);
             image = row == null ? "" : row.optString("image");
+            darkPlate = row != null && row.optBoolean("darkPlate");
         }
     }
 
@@ -70,9 +72,11 @@ final class SportsCalendar {
     }
 
     final List<Event> events;
+    final SportsTvGuide television;
 
     private SportsCalendar(Context context) throws IOException, JSONException {
         JSONObject data = read(context, "calendar.json");
+        television = new SportsTvGuide(read(context, "television.json"));
         JSONObject leagues = data.getJSONObject("tournaments");
         JSONObject teams = read(context, "teams.json");
         JSONArray rows = data.getJSONArray("events");
@@ -110,6 +114,23 @@ final class SportsCalendar {
     static int upcoming(List<Event> rows, LocalDate date) {
         for (int i = 0; i < rows.size(); i++) if (!rows.get(i).date.isBefore(date)) return i;
         return rows.size();
+    }
+
+    Event feature(LocalDate date) {
+        List<Event> italian = league("seriea");
+        int first = Math.min(upcoming(italian, date), italian.size() - 1);
+        Event feature = italian.get(first);
+        for (int i = first; i < italian.size() && italian.get(i).date.equals(feature.date); i++) {
+            Event event = italian.get(i);
+            if ("Ювентус".equals(event.first.name) || "Интер".equals(event.first.name)
+                    || "Милан".equals(event.first.name)) return event;
+        }
+        return feature;
+    }
+
+    static List<Event> window(List<Event> entries, LocalDate date, int count) {
+        int first = Math.min(upcoming(entries, date), Math.max(0, entries.size() - count));
+        return entries.subList(first, Math.min(first + count, entries.size()));
     }
 
     private static JSONObject read(Context context, String name) throws IOException, JSONException {

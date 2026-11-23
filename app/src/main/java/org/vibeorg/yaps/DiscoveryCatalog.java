@@ -37,6 +37,8 @@ final class DiscoveryCatalog {
     private final SharedPreferences cache;
     private final Map<Integer,List<Catalog.Shelf>> bundledRows = new LinkedHashMap<>();
     private final Map<Integer,List<Catalog.Shelf>> savedRows = new LinkedHashMap<>();
+    private final Map<Integer,List<Catalog.Shelf>> bundledViews = new LinkedHashMap<>();
+    private final Map<Integer,List<Catalog.Shelf>> publishedViews = new LinkedHashMap<>();
     private final Catalog.Shelf[] editorial = new Catalog.Shelf[4];
     private final Catalog.Shelf[] saved = new Catalog.Shelf[4];
     private final long[] fetched = new long[4];
@@ -89,6 +91,8 @@ final class DiscoveryCatalog {
             if (row.optBoolean("featured")) editorial[tab] = shelf;
             else bundledRows.computeIfAbsent(tab, ignored -> new ArrayList<>()).add(shelf);
         }
+        bundledViews.clear();
+        publishedViews.clear();
         bookArticles.clear();
         for (java.util.Iterator<String> keys = articles.keys(); keys.hasNext();) {
             String article = keys.next();
@@ -118,37 +122,59 @@ final class DiscoveryCatalog {
             long time = snapshot.getLong("fetched");
             long age = System.currentTimeMillis() - time;
             if (age < 0 || age >= EXPIRES_AFTER) return;
-            List<Catalog.Item> entries = readItems(snapshot.getJSONArray("items"));
-            if (tab == 3) entries.removeIf(book -> !generalBook(book));
-            if (entries.isEmpty()) return;
+            List<Catalog.Shelf> restored = new ArrayList<>();
             String source = snapshot.getString("source"), url = snapshot.getString("url");
-            List<Catalog.Shelf> extra = new ArrayList<>();
+            restoreRow(tab, snapshot, source, url, restored);
             JSONArray rows = snapshot.optJSONArray("more");
             for (int i = 0; rows != null && i < Math.min(rows.length(), PublicStorefront.SHELVES - 1); i++) {
-                JSONObject row = rows.getJSONObject(i);
-                List<Catalog.Item> items = readItems(row.getJSONArray("items"));
-                if (!items.isEmpty()) extra.add(new Catalog.Shelf(row.getString("title"), source, url, false, items));
+                JSONObject row = rows.optJSONObject(i);
+                if (row != null) restoreRow(tab, row, source, url, restored);
             }
-            if (!extra.isEmpty()) savedRows.put(tab, extra);
-            saved[tab] = new Catalog.Shelf(snapshot.getString("title").replace("Читают в Викитеке", "Читают сейчас"), source, url, false, entries);
+            if (restored.isEmpty()) return;
+            saved[tab] = restored.remove(0);
+            if (!restored.isEmpty()) savedRows.put(tab, restored);
             fetched[tab] = time;
         } catch (JSONException | ClassCastException invalid) { /* Start with the bundled editorial selection. */ }
     }
 
+    private static void restoreRow(int tab, JSONObject row, String source, String url, List<Catalog.Shelf> shelves) {
+        try {
+            List<Catalog.Item> items = readItems(row.getJSONArray("items"));
+            if (tab == 3) items.removeIf(book -> !generalBook(book));
+            if (!items.isEmpty()) shelves.add(new Catalog.Shelf(
+                    row.getString("title").replace("Читают в Викитеке", "Читают сейчас"),
+                    row.optString("source", source), row.optString("url", url), row.optBoolean("ranked"), items));
+        } catch (JSONException malformed) { /* Other sections in this snapshot can still be used. */ }
+    }
+
     synchronized Catalog.Shelf shelf(int tab) {
-        if (tab < 1 || tab > 3) return new Catalog.Shelf("", "", "", false, Collections.emptyList());
-        long age = System.currentTimeMillis() - fetched[tab];
-        return saved[tab] != null && age >= 0 && age < EXPIRES_AFTER ? saved[tab] : editorial[tab];
+        List<Catalog.Shelf> shelves = rows(tab, false);
+        return shelves.isEmpty() ? new Catalog.Shelf("", "", "", false, Collections.emptyList()) : shelves.get(0);
     }
 
     synchronized List<Catalog.Shelf> rows(int tab) {
-        Catalog.Shelf first = shelf(tab);
-        if (first.items.isEmpty()) return Collections.emptyList();
-        List<Catalog.Shelf> result = new ArrayList<>();
-        result.add(first);
-        List<Catalog.Shelf> additional = first == saved[tab] ? savedRows.get(tab) : null;
-        result.addAll(additional == null ? bundledRows.getOrDefault(tab, Collections.emptyList()) : additional);
-        return Collections.unmodifiableList(result);
+        return rows(tab, false);
+    }
+
+    synchronized List<Catalog.Shelf> rows(int tab, boolean narration) {
+        if (tab < 1 || tab > 3 || (narration && tab != 3)) return Collections.emptyList();
+        long age = System.currentTimeMillis() - fetched[tab];
+        boolean current = age >= 0 && age < EXPIRES_AFTER && saved[tab] != null;
+        int key = narration ? 4 : tab;
+        Map<Integer,List<Catalog.Shelf>> cache = current ? publishedViews : bundledViews;
+        List<Catalog.Shelf> ready = cache.get(key);
+        if (ready != null) return ready;
+        List<Catalog.Shelf> bundled = new ArrayList<>();
+        bundled.add(editorial[tab]);
+        bundled.addAll(bundledRows.getOrDefault(tab, Collections.emptyList()));
+        List<Catalog.Shelf> published = new ArrayList<>();
+        if (current) {
+            published.add(saved[tab]);
+            published.addAll(savedRows.getOrDefault(tab, Collections.emptyList()));
+        }
+        ready = DiscoveryShelves.compose(tab, narration, published, bundled);
+        cache.put(key, ready);
+        return ready;
     }
 
     synchronized boolean needsRefresh(int tab) {
@@ -162,33 +188,36 @@ final class DiscoveryCatalog {
     }
 
     synchronized List<Catalog.Item> saveRows(int tab, List<Catalog.Shelf> shelves) throws JSONException {
-        if (shelves.isEmpty() || shelves.get(0).items.isEmpty() || !needsRefresh(tab)) return Collections.emptyList();
-        Catalog.Shelf updated = shelves.get(0);
-        List<Catalog.Item> firstItems = new ArrayList<>(updated.items);
-        if (tab == 3) firstItems.removeIf(book -> !generalBook(book));
-        if (firstItems.isEmpty()) return Collections.emptyList();
+        if (!needsRefresh(tab)) return Collections.emptyList();
         long now = System.currentTimeMillis();
         String date = Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC).toLocalDate().format(DISPLAY_DATE);
-        Catalog.Shelf dated = new Catalog.Shelf(updated.title, updated.source + " · получено " + date,
-                updated.url, false, firstItems);
-        JSONArray rows = new JSONArray();
-        for (Catalog.Item item : dated.items) rows.put(item.toJson());
-        JSONObject snapshot = new JSONObject().put("title", dated.title).put("source", dated.source)
-                .put("url", dated.url).put("fetched", now).put("items", rows);
-        List<Catalog.Shelf> extra = new ArrayList<>(shelves.subList(1, shelves.size()));
-        JSONArray more = new JSONArray();
-        for (Catalog.Shelf shelf : extra) {
-            JSONArray items = new JSONArray();
-            for (Catalog.Item item : shelf.items) items.put(item.toJson());
-            more.put(new JSONObject().put("title", shelf.title).put("items", items));
+        List<Catalog.Shelf> extra = new ArrayList<>();
+        JSONArray sections = new JSONArray();
+        for (Catalog.Shelf shelf : shelves) {
+            List<Catalog.Item> items = new ArrayList<>(shelf.items);
+            if (tab == 3) items.removeIf(book -> !generalBook(book));
+            if (items.isEmpty()) continue;
+            Catalog.Shelf dated = new Catalog.Shelf(shelf.title, shelf.source + " · получено " + date,
+                    shelf.url, shelf.ranked, items);
+            JSONArray encoded = new JSONArray();
+            for (Catalog.Item item : items) encoded.put(item.toJson());
+            sections.put(new JSONObject().put("title", dated.title).put("source", dated.source)
+                    .put("url", dated.url).put("ranked", dated.ranked).put("items", encoded));
+            extra.add(dated);
+            if (extra.size() == PublicStorefront.SHELVES) break;
         }
-        snapshot.put("more", more);
+        if (extra.isEmpty()) return Collections.emptyList();
+        Catalog.Shelf dated = extra.remove(0);
+        JSONObject snapshot = (JSONObject) sections.remove(0);
+        snapshot.put("more", sections).put("fetched", now);
         cache.edit().putString("shelf_" + tab, snapshot.toString()).apply();
         if (extra.isEmpty()) savedRows.remove(tab);
         else savedRows.put(tab, extra);
         saved[tab] = dated;
         fetched[tab] = now;
-        return dated.items;
+        publishedViews.remove(tab);
+        if (tab == 3) publishedViews.remove(4);
+        return shelf(tab).items;
     }
 
     Catalog.Shelf cinema(JSONArray chart) {

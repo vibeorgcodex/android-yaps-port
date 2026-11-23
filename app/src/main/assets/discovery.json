@@ -361,6 +361,96 @@
       "isbn": "9781484749500",
       "coverSource": "https://github.com/MarcosHenrique10/DSN-books-07/blob/9334a5fece1568dc2570d296479fd28ea1608514/books/lion-king-a-day-without-pumbaa/OEBPS/images/001.jpg",
       "language": "en"
+    },
+    {
+      "id": "open-book-wells-time-machine",
+      "type": "book",
+      "title": "The Time Machine",
+      "subtitle": "Герберт Уэллс",
+      "altTitle": "Машина времени",
+      "description": "Путешественник переносится на восемьсот тысяч лет вперёд. Знакомство с элоями и морлоками меняет его взгляд на историю человеческого общества. Оригинал на английском языке.",
+      "image": "asset:openOriginalWellsTimeMachine",
+      "url": "https://standardebooks.org/ebooks/h-g-wells/the-time-machine",
+      "source": "https://github.com/standardebooks/h-g-wells_the-time-machine/blob/fbd98543d4195ffdd8dbb90facb4309223bcb147/src/epub/content.opf",
+      "coverSource": "https://github.com/standardebooks/h-g-wells_the-time-machine/blob/fbd98543d4195ffdd8dbb90facb4309223bcb147/src/epub/images/cover.svg",
+      "publisher": "Standard Ebooks",
+      "language": "en-GB",
+      "published": "2014-05-25",
+      "license": "https://standardebooks.org/uncopyright",
+      "textParts": 14,
+      "textSha256": "49d6f19f89843ae4af196239dce8e1ea29e9c9afbd8b1dfe0459600ebc62a95b"
+    },
+    {
+      "id": "open-book-doyle-lost-world",
+      "type": "book",
+      "title": "The Lost World",
+      "subtitle": "Артур Конан Дойл",
+      "altTitle": "Затерянный мир",
+      "description": "Репортёр Эдвард Мэлоун отправляется с профессором Челленджером в Южную Америку. На изолированном плато экспедицию ждут животные, которых считали вымершими. Оригинал на английском языке.",
+      "image": "asset:openOriginalDoyleLostWorld",
+      "url": "https://standardebooks.org/ebooks/arthur-conan-doyle/the-lost-world",
+      "source": "https://github.com/standardebooks/arthur-conan-doyle_the-lost-world/blob/686f6a9d679c5a9bba5908f7fb38de520295e0f2/src/epub/content.opf",
+      "coverSource": "https://github.com/standardebooks/arthur-conan-doyle_the-lost-world/blob/686f6a9d679c5a9bba5908f7fb38de520295e0f2/src/epub/images/cover.svg",
+      "publisher": "Standard Ebooks",
+      "language": "en-US",
+      "published": "2015-05-22",
+      "license": "https://standardebooks.org/uncopyright",
+      "textParts": 18,
+      "textSha256": "6672398d6fd3798cefe07f7c8f44fa724ee56fe8bd364e577f61171290be51c2"
+    },
+    {
+      "id": "open-book-nesbit-five-children",
+      "type": "book",
+      "title": "Five Children and It",
+      "subtitle": "Эдит Несбит",
+      "altTitle": "Пятеро детей и Оно",
+      "description": "В песчаном карьере дети встречают ворчаливое существо, которое исполняет одно желание в день. Каждое чудо оборачивается совсем не тем, чего они ожидали. Оригинал на английском языке.",
+      "image": "asset:openOriginalNesbitFiveChildren",
+      "url": "https://standardebooks.org/ebooks/e-nesbit/five-children-and-it",
+      "source": "https://github.com/standardebooks/e-nesbit_five-children-and-it/blob/df50efe246341385cef43bb9c6b7a2004bbcb96e/src/epub/content.opf",
+      "coverSource": "https://github.com/standardebooks/e-nesbit_five-children-and-it/blob/df50efe246341385cef43bb9c6b7a2004bbcb96e/src/epub/images/cover.svg",
+      "publisher": "Standard Ebooks",
+      "language": "en-GB",
+      "published": "2020-10-14",
+      "license": "https://standardebooks.org/uncopyright",
+      "textParts": 12,
+      "textSha256": "ff8f28352d07180dabc38dc5b90c7726a008cd9d4d65e669c925292f90ce7688"
+    },
+    {
+      "id": "open-book-stevenson-treasure",
+      "type": "book",
+      "title": "Treasure Island",
+      "subtitle": "Роберт Льюис Стивенсон",
+      "altTitle": "Остров сокровищ",
+      "description": "Джим Хокинс находит карту капитана Флинта и отправляется за кладом. На корабле он узнаёт, что за сокровищем охотится и одноногий Джон Сильвер. Оригинал на английском языке.",
+      "image": "asset:openOriginalStevensonTreasure",
+      "url": "https://standardebooks.org/ebooks/robert-louis-stevenson/treasure-island",
+      "source": "https://github.com/standardebooks/robert-louis-stevenson_treasure-island/blob/8bd59dd6644e732c748d17e89b7370aacda67d76/src/epub/content.opf",
+      "coverSource": "https://github.com/standardebooks/robert-louis-stevenson_treasure-island/blob/8bd59dd6644e732c748d17e89b7370aacda67d76/src/epub/images/cover.svg",
+      "publisher": "Standard Ebooks",
+      "language": "en-US",
+      "published": "2015-04-15",
+      "license": "https://standardebooks.org/uncopyright",
+      "textParts": 43,
+      "textSha256": "ed3e6241dff1f582c428dab61792f80078960c7276c027b23b1856614b3d878a"
+    },
+    {
+      "id": "open-book-shelley-frankenstein",
+      "type": "book",
+      "title": "Frankenstein",
+      "subtitle": "Мэри Шелли",
+      "altTitle": "Франкенштейн",
+      "description": "Виктор Франкенштейн даёт жизнь разумному существу и в ужасе покидает его. Оставшийся в одиночестве создатель встречает своё творение среди альпийских ледников. Оригинал на английском языке.",
+      "image": "asset:openOriginalShelleyFrankenstein",
+      "url": "https://standardebooks.org/ebooks/mary-shelley/frankenstein",
+      "source": "https://github.com/standardebooks/mary-shelley_frankenstein/blob/52a3e09c21b3cebcb8eec129d274b8801a229147/src/epub/content.opf",
+      "coverSource": "https://github.com/standardebooks/mary-shelley_frankenstein/blob/52a3e09c21b3cebcb8eec129d274b8801a229147/src/epub/images/cover.svg",
+      "publisher": "Standard Ebooks",
+      "language": "en-GB",
+      "published": "2015-05-12",
+      "license": "https://standardebooks.org/uncopyright",
+      "textParts": 33,
+      "textSha256": "4cf8514a2d0511ef4f25abce7011139a14a6c7cdf06ff43bc034ba8c70db15b1"
     }
   ],
   "shelves": [
@@ -371,7 +461,10 @@
       "items": [
         "movie:local-shelf-project",
         "movie:kp-4540126",
-        "movie:kp-5283168"
+        "movie:kp-5283168",
+        "movie:kp-258687",
+        "movie:kp-447301",
+        "movie:kp-328"
       ],
       "featured": false
     },
@@ -383,7 +476,11 @@
         "movie:kp-2360",
         "movie:kp-540",
         "movie:kp-280172",
-        "movie:kp-4374"
+        "movie:kp-4374",
+        "movie:kp-679486",
+        "movie:kp-8124",
+        "movie:kp-775276",
+        "movie:kp-279102"
       ],
       "featured": false
     },
@@ -396,7 +493,9 @@
         "movie:kp-5502",
         "movie:kp-258687",
         "movie:kp-328",
-        "movie:kp-3498"
+        "movie:kp-3498",
+        "movie:kp-279102",
+        "movie:kp-447301"
       ],
       "featured": false
     },
@@ -408,7 +507,10 @@
         "movie:kp-4541",
         "movie:kp-497",
         "movie:kp-356",
-        "movie:kp-627"
+        "movie:kp-627",
+        "movie:kp-42664",
+        "movie:kp-8124",
+        "movie:kp-42782"
       ],
       "featured": false
     },
@@ -418,7 +520,8 @@
       "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13",
       "items": [
         "book:gb-5UhmEQAAQBAJ",
-        "book:gb-JY5EDwAAQBAJ",
+        "book:open-book-crime-punishment",
+        "book:open-book-war-and-peace-1",
         "book:local-shelf-dragons",
         "book:gb-6rbPEQAAQBAJ",
         "book:zamirovskaya-things",
@@ -437,7 +540,11 @@
       "items": [
         "book:local-shelf-atomic",
         "book:local-shelf-ninth",
-        "book:local-shelf-dragons"
+        "book:local-shelf-dragons",
+        "book:gb-wuiaEAAAQBAJ",
+        "book:gb-E_xrEAAAQBAJ",
+        "book:gb-6rbPEQAAQBAJ",
+        "book:zamirovskaya-things"
       ],
       "featured": false
     },
@@ -448,7 +555,9 @@
       "items": [
         "book:gb-mAWwDQAAQBAJ",
         "book:bullshit-jobs",
-        "book:graeber-truth"
+        "book:gb-E_xrEAAAQBAJ",
+        "book:gb-AMoTDgAAQBAJ",
+        "book:open-tolstoy-after-ball"
       ],
       "featured": false
     },
@@ -458,26 +567,109 @@
       "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13",
       "items": [
         "book:gb-6rbPEQAAQBAJ",
-        "book:gb-JY5EDwAAQBAJ",
+        "book:open-book-crime-punishment",
         "book:gb-E_xrEAAAQBAJ",
         "book:gb-AMoTDgAAQBAJ",
         "book:gb-5UhmEQAAQBAJ",
-        "book:gb-wuiaEAAAQBAJ"
+        "book:gb-wuiaEAAAQBAJ",
+        "book:open-book-war-and-peace-1"
       ],
       "featured": false
     },
     {
       "tab": 3,
-      "title": "Современная проза",
+      "title": "Книги, по которым сняли фильмы",
       "source": "https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13",
       "items": [
-        "book:zamirovskaya-things",
-        "book:fedorova-35-july"
+        "book:open-book-crime-punishment",
+        "book:gb-5UhmEQAAQBAJ",
+        "book:gb-wuiaEAAAQBAJ",
+        "book:gb-E_xrEAAAQBAJ",
+        "book:gb-6rbPEQAAQBAJ",
+        "book:open-tolstoy-prisoner",
+        "book:open-book-war-and-peace-1"
       ],
       "featured": false
+    },
+    {
+      "tab": 3,
+      "title": "Русская поэзия",
+      "source": "https://github.com/yackermann/Welikolepie/tree/bffe45b82a89084cfc5970c28724f79249879a3a/writers",
+      "items": [
+        "book:open-book-oleg",
+        "book:open-book-crow",
+        "book:open-book-borodino",
+        "book:open-book-railway",
+        "book:open-book-svetlana"
+      ]
+    },
+    {
+      "tab": 3,
+      "title": "Рассказы Льва Толстого",
+      "source": "https://github.com/Liganame/knigi-na-sluh",
+      "items": [
+        "book:open-tolstoy-after-ball",
+        "book:open-tolstoy-jump",
+        "book:open-tolstoy-prisoner",
+        "book:open-tolstoy-shark",
+        "book:open-tolstoy-three-deaths"
+      ]
+    },
+    {
+      "tab": 3,
+      "title": "Фантастика и приключения в оригинале",
+      "source": "https://standardebooks.org/ebooks",
+      "items": [
+        "book:open-book-wells-time-machine",
+        "book:open-book-doyle-lost-world",
+        "book:open-book-nesbit-five-children",
+        "book:open-book-stevenson-treasure",
+        "book:open-book-shelley-frankenstein"
+      ]
+    },
+    {
+      "tab": 3,
+      "title": "С чего начать слушать",
+      "source": "https://github.com/Liganame/knigi-na-sluh",
+      "items": [
+        "audiobook:open-reading-after-ball",
+        "audiobook:open-reading-oleg",
+        "audiobook:open-reading-jump",
+        "audiobook:open-reading-crow",
+        "audiobook:open-reading-prisoner",
+        "audiobook:open-reading-borodino",
+        "audiobook:open-reading-shark",
+        "audiobook:open-reading-railway",
+        "audiobook:open-reading-three-deaths",
+        "audiobook:open-reading-svetlana"
+      ]
+    },
+    {
+      "tab": 3,
+      "title": "Рассказы Льва Толстого",
+      "source": "https://github.com/Liganame/knigi-na-sluh",
+      "items": [
+        "audiobook:open-reading-after-ball",
+        "audiobook:open-reading-jump",
+        "audiobook:open-reading-prisoner",
+        "audiobook:open-reading-shark",
+        "audiobook:open-reading-three-deaths"
+      ]
+    },
+    {
+      "tab": 3,
+      "title": "Русская поэзия",
+      "source": "https://github.com/yackermann/Welikolepie/tree/bffe45b82a89084cfc5970c28724f79249879a3a/writers",
+      "items": [
+        "audiobook:open-reading-oleg",
+        "audiobook:open-reading-crow",
+        "audiobook:open-reading-borodino",
+        "audiobook:open-reading-railway",
+        "audiobook:open-reading-svetlana"
+      ]
     }
   ],
-  "shelfSelection": "Офлайн-витрина для знакомства. Подборки собраны из изданий, фильмов и обложек прототипа и открытого каталога 23.11.2026. Порядок не обозначает место на главной внешнего сервиса.",
+  "shelfSelection": "Офлайн-витрины отобраны по теме произведений. Русская поэзия и русские рассказы доступны целиком. Оригинальные англоязычные издания Standard Ebooks включают доступные тексты и издательские обложки, происхождение указано в каждой записи. Эти редакционные подборки не являются текущим чартом. Публичная витрина дополняет их при наличии сети.",
   "bookArticles": {
     "Анна_Каренина_(Толстой)": "book:gb-5UhmEQAAQBAJ",
     "Мастер_и_Маргарита_(Булгаков)": "book:gb-wuiaEAAAQBAJ"

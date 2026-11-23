@@ -101,6 +101,20 @@ public final class Catalog {
                 JSONObject published = new JSONObject(readAll(films));
                 JSONArray movies = published.getJSONArray("movies");
                 JSONArray open = new JSONArray(readAll(media));
+                for (int i = 0; i < open.length(); i++) {
+                    JSONObject work = open.getJSONObject(i);
+                    JSONArray recordings = work.optJSONArray("chapters");
+                    if (recordings == null) continue;
+                    List<Item> chapters = new ArrayList<>();
+                    for (int c = 0; c < recordings.length(); c++) {
+                        JSONObject part = recordings.getJSONObject(c);
+                        chapters.add(Item.fromJson(new JSONObject(work.toString()).put("type", "track")
+                                .put("id", work.getString("id") + "-chapter-" + (c + 1))
+                                .put("title", part.getString("title")).put("media", part.getString("media"))
+                                .put("duration", part.getInt("duration"))));
+                    }
+                    localChildren.put(Item.fromJson(work).key(), Collections.unmodifiableList(chapters));
+                }
                 JSONArray poetry = published.getJSONArray("books");
                 for (int i = 0; i < poetry.length(); i++) open.put(poetry.getJSONObject(i));
                 discovery = new DiscoveryCatalog(context.getSharedPreferences("public_discovery_v1", Context.MODE_PRIVATE),
@@ -255,6 +269,8 @@ public final class Catalog {
     public Shelf discoveryShelf(int tab) {
         return discovery.shelf(tab);
     }
+
+    List<Shelf> audiobookRows() { return discovery.rows(3, true); }
 
     public List<Shelf> discoveryRows(int tab) {
         List<Shelf> rows = discovery.rows(tab);

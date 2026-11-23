@@ -5,4 +5,5 @@
     <item name="detail_entity_title" type="id"/>
     <item name="detail_toolbar_title" type="id"/>
     <item name="detail_actions" type="id"/>
+    <item name="player_art_entry" type="id" />
 </resources>

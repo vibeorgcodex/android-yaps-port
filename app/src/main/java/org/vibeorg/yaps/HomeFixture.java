@@ -109,17 +109,16 @@ final class HomeFixture {
         switch (item.id) {
             case PROJECT: return readImage(context, "project-still.png");
             case "dz-95104172": return readImage(context, "bosnian-rainbows.png");
-            case "dz-6709163": return readImage(context, "the-singles.png");
-            default: return waveArtwork(context, item);
+            case "dz-6709163":
+                return IosAssets.image(context, IosAssets.artworkKey(item),
+                        Math.round(112 * context.getResources().getDisplayMetrics().density));
+            default: return waveArtwork(context, item, Math.round(168 * context.getResources().getDisplayMetrics().density));
         }
     }
 
-    static Drawable waveArtwork(Context context, Catalog.Item item) {
-        String prefix = "artist-wave-";
-        if (!item.id.startsWith(prefix)) return null;
-        String digits = item.id.substring(prefix.length());
-        if (!digits.matches("[0-9]+")) return null;
-        return readImage(context, "wave-" + digits + ".png");
+    static Drawable waveArtwork(Context context, Catalog.Item item, int pixels) {
+        if (!item.id.startsWith("artist-wave-")) return null;
+        return IosAssets.image(context, "artistWave" + item.id.substring("artist-wave-".length()), pixels);
     }
 
     private static Drawable readImage(Context context, String name) {

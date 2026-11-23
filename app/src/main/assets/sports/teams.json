@@ -245,7 +245,8 @@
   },
   "NYG": {
     "name": "Нью-Йорк Джайентс",
-    "image": "marks/nfl-23.webp"
+    "image": "marks/nfl-23.webp",
+    "darkPlate": true
   },
   "NYJ": {
     "name": "Нью-Йорк Джетс",
@@ -257,7 +258,8 @@
   },
   "PIT": {
     "name": "Питтсбург Стилерс",
-    "image": "marks/nfl-26.webp"
+    "image": "marks/nfl-26.webp",
+    "darkPlate": true
   },
   "SEA": {
     "name": "Сиэтл Сихокс",

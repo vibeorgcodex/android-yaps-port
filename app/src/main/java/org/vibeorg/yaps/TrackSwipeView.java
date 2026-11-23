@@ -1,9 +1,9 @@
 package org.vibeorg.yaps;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.provider.Settings;
+import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
@@ -17,7 +17,10 @@ abstract class TrackSwipeView extends FrameLayout {
     private int axis;
     private float startX, startY, fraction;
     private VelocityTracker speed;
-    private ValueAnimator settling;
+    private final Choreographer choreographer = Choreographer.getInstance();
+    private final DecelerateInterpolator deceleration = new DecelerateInterpolator();
+    private Choreographer.FrameCallback settling;
+    private final java.util.ArrayDeque<Integer> requestedPages = new java.util.ArrayDeque<>();
 
     TrackSwipeView(Context context) {
         super(context);
@@ -73,29 +76,64 @@ abstract class TrackSwipeView extends FrameLayout {
         return true;
     }
 
+    /** Transport buttons and finger swipes settle the same three visible sleeves. */
+    final boolean advance(int direction) {
+        if (Math.abs(direction) != 1 || !canStep(direction)) return false;
+        if (settling != null) {
+            requestedPages.addLast(direction);
+        } else {
+            releaseTracker();
+            settle(direction);
+        }
+        return true;
+    }
+
     private void settle(int direction) {
         if (!ValueAnimator.areAnimatorsEnabled()) {
-            fraction = 0;
-            drawOffset(0);
-            if (direction != 0) step(direction);
+            finishPage(direction);
             return;
         }
-        settling = ValueAnimator.ofFloat(fraction, -direction);
-        settling.setDuration(Math.max(100, Math.round(240 * Math.abs(-direction - fraction))));
-        settling.setInterpolator(new DecelerateInterpolator());
-        settling.addUpdateListener(a -> {
-            fraction = (float) a.getAnimatedValue();
-            drawOffset(fraction);
-        });
-        settling.addListener(new AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(Animator animation) {
-                settling = null;
-                if (direction != 0 && isAttachedToWindow()) step(direction);
-                fraction = 0;
-                if (isAttachedToWindow()) drawOffset(0);
+        final float start = fraction;
+        final long nominalMillis = Math.max(100, Math.round(240 * Math.abs(-direction - start)));
+        final float durationScale = Settings.Global.getFloat(getContext().getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        final long durationNanos = Math.max(1, Math.round(nominalMillis * durationScale * 1_000_000d));
+        // A late vsync must not jump across the entire sleeve. On a 60/90/120 Hz
+        // display without missed frames, elapsed frame time advances at the original rate.
+        final long maxFrameNanos = Math.max(1, Math.min(48_000_000L, durationNanos / 3));
+        settling = new Choreographer.FrameCallback() {
+            long previousFrame;
+            long elapsed;
+
+            @Override public void doFrame(long frameTimeNanos) {
+                if (settling != this) return;
+                if (previousFrame != 0) {
+                    elapsed += Math.max(0, Math.min(maxFrameNanos, frameTimeNanos - previousFrame));
+                }
+                previousFrame = frameTimeNanos;
+                if (elapsed >= durationNanos || !ValueAnimator.areAnimatorsEnabled()) {
+                    finishPage(direction);
+                } else {
+                    float t = deceleration.getInterpolation(elapsed / (float) durationNanos);
+                    fraction = start + (-direction - start) * t;
+                    drawOffset(fraction);
+                    invalidate();
+                    choreographer.postFrameCallback(this);
+                }
             }
-        });
-        settling.start();
+        };
+        choreographer.postFrameCallback(settling);
+    }
+
+    private void finishPage(int direction) {
+        settling = null;
+        if (direction != 0 && isAttachedToWindow()) step(direction);
+        fraction = 0;
+        if (isAttachedToWindow()) {
+            drawOffset(0);
+            Integer pending = requestedPages.pollFirst();
+            if (pending != null && canStep(pending)) settle(pending);
+            else requestedPages.clear();
+        }
     }
 
     private void releaseTracker() {
@@ -103,14 +141,20 @@ abstract class TrackSwipeView extends FrameLayout {
         speed = null;
     }
 
-    @Override protected void onDetachedFromWindow() {
+    final void cancelPaging() {
         releaseTracker();
         if (settling != null) {
-            settling.removeAllListeners();
-            settling.cancel();
+            choreographer.removeFrameCallback(settling);
             settling = null;
         }
+        requestedPages.clear();
+        axis = 0;
         fraction = 0;
+        if (isAttachedToWindow()) drawOffset(0);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        cancelPaging();
         super.onDetachedFromWindow();
     }
 }

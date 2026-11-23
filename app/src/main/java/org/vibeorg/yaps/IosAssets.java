@@ -57,10 +57,15 @@ public final class IosAssets {
 
     /** Samples to the closest power-of-two scale that still covers the requested side. */
     public static Drawable image(Context context, String key, int maxPixels) {
+        return image(context, key, maxPixels, 0);
+    }
+
+    /** When both dimensions are supplied, keep enough source pixels for CENTER_CROP on either axis. */
+    static Drawable image(Context context, String key, int width, int height) {
         if (key == null || key.isEmpty()) return null;
         Entry entry = index(context).get(key);
         if (entry == null) return null;
-        int sample = maxPixels > 0 ? sampleSize(context, entry, maxPixels) : 1;
+        int sample = width > 0 ? sampleSize(context, entry, width, height) : 1;
         String cacheKey = sample == 1 ? key : key + ":" + sample;
         Bitmap bitmap = BITMAPS.get(cacheKey);
         if (bitmap == null) {
@@ -122,9 +127,8 @@ public final class IosAssets {
         return cached;
     }
 
-    private static int sampleSize(Context context, Entry entry, int maxPixels) {
-        int longestSide = entry.longestSide;
-        if (longestSide == 0) {
+    private static int sampleSize(Context context, Entry entry, int width, int height) {
+        if (entry.width == 0) {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             try (InputStream buffer = context.getAssets().open(ROOT + entry.path)) {
@@ -132,11 +136,15 @@ public final class IosAssets {
             } catch (IOException ignored) {
                 return 1;
             }
-            longestSide = Math.max(bounds.outWidth, bounds.outHeight);
-            entry.longestSide = longestSide;
+            entry.height = bounds.outHeight;
+            entry.width = bounds.outWidth;
         }
         int size = 1;
-        while (longestSide / (2 * size) >= maxPixels) size *= 2;
+        if (height <= 0) {
+            while (Math.max(entry.width, entry.height) / (2 * size) >= width) size *= 2;
+        } else {
+            while (entry.width / (2 * size) >= width && entry.height / (2 * size) >= height) size *= 2;
+        }
         return size;
     }
 
@@ -149,6 +157,7 @@ public final class IosAssets {
             readIndex(context, "reference.tsv", loaded);
             readIndex(context, "collection.tsv", loaded);
             readIndex(context, "home-albums.tsv", loaded);
+            readIndex(context, "artist-waves.tsv", loaded);
             loaded.put("artistAquariumPortrait", new Entry("portraits/aquarium.png", 0));
             loaded.put("artistKanyeWestPortrait", new Entry("portraits/kanye-west.webp", 0));
             readIndex(context, "films.tsv", loaded);
@@ -177,7 +186,11 @@ public final class IosAssets {
     /** Original bundled cover or portrait corresponding to a stable catalog identity. */
     public static String artworkKey(Catalog.Item item) {
         if (item == null) return "";
-        if (item.image.startsWith("asset:open")) return item.image.substring(6);
+        if (item.image.startsWith("asset:")) return item.image.substring(6);
+        if ("station".equals(item.type)) {
+            String station = WaveStation.artwork(item);
+            if (!station.isEmpty()) return station;
+        }
         if ("artist".equals(item.type) && ("dz-230".equals(item.id) || "Kanye West".equalsIgnoreCase(item.title)))
             return "artistKanyeWestPortrait";
         switch (item.id) {
@@ -197,6 +210,7 @@ public final class IosAssets {
             case "dz-2948621": return "collectionCoastal";
             case "track-672271572":
             case "dz-95104172": return "collectionEli";
+            case "dz-6709163": return "collectionSingles8698";
             case "track-2302698185":
             case "dz-447073745": return "collectionBendingHectic";
             case "track-1021196862":
@@ -294,7 +308,8 @@ public final class IosAssets {
     private static final class Entry {
         final String path;
         final int density;
-        volatile int longestSide;
+        volatile int width;
+        int height;
 
         Entry(String path, int density) {
             this.path = path;

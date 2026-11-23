@@ -28,13 +28,18 @@ final class BookDescriptions {
             case "local-shelf-dragons": return "Фэнтези";
             case "local-shelf-atomic": return "Научная фантастика";
             case "gb-nj1mEQAAQBAJ": case "gb-8pCRDwAAQBAJ": case "gb-mAWwDQAAQBAJ": return "Научно-популярная литература";
-            case "gb-6rbPEQAAQBAJ": return "Сказка";
+            case "gb-6rbPEQAAQBAJ": case "open-book-nesbit-five-children": return "Сказка";
+            case "open-book-borodino": case "open-book-svetlana": case "open-book-railway":
+            case "open-book-oleg": case "open-book-crow": return "Поэзия";
+            case "open-book-wells-time-machine": case "open-book-shelley-frankenstein": return "Фантастика";
+            case "open-book-stevenson-treasure": case "open-book-doyle-lost-world": return "Приключения";
             case "technofeudalism": case "bullshit-jobs": return "Общество";
+            case "open-book-war-and-peace-1": case "open-book-crime-punishment":
             case "gb-JY5EDwAAQBAJ": case "gb-AMoTDgAAQBAJ": case "gb-5UhmEQAAQBAJ":
             case "gb-wuiaEAAAQBAJ": return "Роман";
             default:
                 if (item.id.startsWith("open-tolstoy-")) return "Рассказ";
-                if (item.id.startsWith("open-book-")) return "Поэзия";
+
                 return "";
         }
     }
@@ -42,7 +47,8 @@ final class BookDescriptions {
     static String originalYear(Catalog.Item item) {
         switch (item.id) {
             case "gb-E_xrEAAAQBAJ": return "1949";
-            case "gb-JY5EDwAAQBAJ": return "1866";
+            case "open-book-war-and-peace-1": return "1869";
+            case "open-book-crime-punishment": case "gb-JY5EDwAAQBAJ": return "1866";
             case "gb-5UhmEQAAQBAJ": return "1875–1877";
             case "gb-AMoTDgAAQBAJ": return "1947";
             case "gb-6rbPEQAAQBAJ": return "1943";

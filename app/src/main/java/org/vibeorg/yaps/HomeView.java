@@ -1072,8 +1072,7 @@ public final class HomeView extends FrameLayout {
             Catalog.Item item = slot.item;
             boolean center = slot.offset == 0;
             boolean circle = "artist".equals(item.type) || artistWave(item);
-            boolean petal = "station".equals(item.type) && !artistWave(item)
-                    || HomeFixture.waveArtwork(host, item) != null;
+            boolean petal = "station".equals(item.type);
             FrameLayout card = new FrameLayout(host);
             slot.card = card;
             if (center) card.setId(R.id.promo_center_art);
@@ -1135,10 +1134,23 @@ public final class HomeView extends FrameLayout {
             String key = promoAsset(item);
             ImageView image = new ImageView(host);
             image.setScaleType(petal ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
-            Drawable original = HomeFixture.waveArtwork(host, item);
-            if (original == null) original = IosAssets.image(host, key, host.dp(slot.height));
+            Drawable original = HomeFixture.waveArtwork(host, item, host.dp(Math.max(slot.width, slot.height)));
+            if (original == null) original = IosAssets.image(host, key, host.dp(slot.width), host.dp(slot.height));
             image.setImageDrawable(original);
-            if (original != null) return image;
+            if (original != null) {
+                if (("album".equals(item.type) || "track".equals(item.type)) && item.image.startsWith("https://")
+                        && original instanceof android.graphics.drawable.BitmapDrawable) {
+                    android.graphics.Bitmap local = ((android.graphics.drawable.BitmapDrawable) original).getBitmap();
+                    image.setTag(R.id.minimum_cover_pixels, Math.min(local.getWidth(), local.getHeight()));
+                    image.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                        if ((r - l != or - ol || b - t != ob - ot)
+                                && (local.getWidth() < r - l || local.getHeight() < b - t)) {
+                            host.loadRemoteArtwork(item.image, image);
+                        }
+                    });
+                }
+                return image;
+            }
             return host.art(item, 0);
         }
 

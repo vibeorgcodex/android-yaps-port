@@ -343,13 +343,22 @@ final class IosShelfUi {
         return progress;
     }
 
+    static float collectionBookSlot(float viewport, java.util.List<Catalog.Item> items) {
+        float normal = IosContentLayout.collectionCard(viewport);
+        int whole = Math.max(1, Math.round((viewport - SIDE - IosContentLayout.PEEK) / (normal + GUTTER)));
+        float weights = whole;
+        for (int i = 0; i < Math.min(items.size(), whole); i++)
+            if ("audiobook".equals(items.get(i).type)) weights += .5f;
+        return normal * whole / weights;
+    }
+
     View artwork(Catalog.Item item, int width, int height) {
         if (!"book".equals(item.type)) return image(item, circular(item) ? width : music(item) ? 12 : 8);
         return new BookFigure(host, image(item, 0));
     }
 
     View image(Catalog.Item item, float radius) {
-        return item.image.startsWith("asset:")
+        return item.image.startsWith("asset:") && !BookEditionArt.published(item.url)
                 ? host.exactArtwork(item.image.substring("asset:".length()), radius)
                 : host.art(item, radius);
     }

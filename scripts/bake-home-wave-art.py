@@ -7,8 +7,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
 ASSETS = Path(__file__).resolve().parents[1] / "app/src/main/assets"
-SIZE = 510
-CIRCLE = 420
+SCALE = 6
+SIZE = 170 * SCALE
+CIRCLE = 140 * SCALE
 PORTFOLIO = {
     5535442: "promoHQCreamArtist",
     248738922: "promoHQZolotoArtist",
@@ -42,7 +43,7 @@ def draw_artist(artist, portrait):
 
 def blur(canvas):
     # Port of Shaders/PromoArtistProgressiveBlur.metal. Positions and radii stay
-    # in the original 170-point working frame; sample at the captured 3x scale.
+    # in the original 170-point working frame; keep source resolution for high-density Android screens.
     y, x = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32)
     start_x, start_y = 0.0064102565, 0.0032051282
     dx, dy = 0.42948717 - start_x, 0.42628205 - start_y
@@ -72,11 +73,11 @@ def blur(canvas):
     # Reverse premultiplication for the PNG and take the original 156-point viewport.
     alpha = canvas[:, :, 3:4]
     np.divide(canvas[:, :, :3], alpha, out=canvas[:, :, :3], where=alpha > 0)
-    edge = (170 - 156) * 3 // 2
+    edge = (170 - 156) * SCALE // 2
     pixels = np.clip(np.round(255 * canvas[edge:SIZE - edge, edge:SIZE - edge]), 0, 255)
     return Image.fromarray(pixels.astype(np.uint8), "RGBA")
 
 
 for artist_id, source in PORTFOLIO.items():
     image = blur(draw_artist(artist_id, source))
-    image.save(ASSETS / "home_reference" / f"wave-{artist_id}.png", optimize=True)
+    image.save(ASSETS / "ios_visual/waves" / f"{artist_id}.webp", quality=91, method=5)

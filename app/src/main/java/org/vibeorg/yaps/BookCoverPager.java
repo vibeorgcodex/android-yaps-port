@@ -20,6 +20,7 @@ final class BookCoverPager extends FrameLayout {
     private final IntConsumer selection;
     private final FrameLayout audio;
     private final ImageView printArt;
+    private String audioSource;
     private final boolean depth;
     private final int slop, fling;
     private float downX, downY, downPosition, position;
@@ -28,7 +29,7 @@ final class BookCoverPager extends FrameLayout {
     private VelocityTracker velocity;
     private ValueAnimator animator;
 
-    BookCoverPager(MainActivity host, Catalog.Item book, IntConsumer selection) {
+    BookCoverPager(MainActivity host, Catalog.Item book, Catalog.Item audioEdition, IntConsumer selection) {
         super(host);
         this.host = host;
         this.selection = selection;
@@ -37,13 +38,15 @@ final class BookCoverPager extends FrameLayout {
         slop = config.getScaledTouchSlop();
         fling = config.getScaledMinimumFlingVelocity();
         depth = DeveloperMenuView.settings(host).getBoolean("promoDepthEnabled", true);
-        printArt = (ImageView) (book.image.startsWith("asset:")
+        printArt = (ImageView) (book.image.startsWith("asset:") && !BookEditionArt.published(book.url)
                 ? host.exactArtwork(book.image.substring(6), 0) : host.art(book, 0));
         View print = new BookFigure(host, printArt);
         print.setId(R.id.detail_cover);
         addFigure(print, 0, "Текстовая версия");
         audio = new FrameLayout(host);
-        setAudioCover(book);
+        audio.setBackground(new IosShelfUi(host).capsule(0xff232329, 12));
+        audio.setClipToOutline(true);
+        setAudioCover(audioEdition);
         addFigure(audio, 1, "Аудиоверсия");
         print.setSelected(true);
     }
@@ -57,8 +60,39 @@ final class BookCoverPager extends FrameLayout {
     }
 
     void setAudioCover(Catalog.Item item) {
+        String key = item == null ? "" : item.image.startsWith("asset:")
+                ? item.image.substring(6) : IosAssets.artworkKey(item);
+        String url = item != null && item.image.startsWith("https://") ? item.image : "";
+        String source = item == null ? "" : item.key() + "|" + key + "|" + url;
+        if (source.equals(audioSource)) return;
+        boolean replacing = audioSource != null && isAttachedToWindow();
+        audioSource = source;
         audio.removeAllViews();
-        audio.addView(item.image.startsWith("asset:") ? host.exactArtwork(item.image.substring(6), 12) : host.art(item, 12), new LayoutParams(-1, -1));
+        if (key.isEmpty() && url.isEmpty()) return;
+        ImageView edition = new ImageView(host) {
+            @Override public void setImageBitmap(android.graphics.Bitmap bitmap) {
+                if (bitmap == null || !isAttachedToWindow() || !ValueAnimator.areAnimatorsEnabled()) {
+                    super.setImageBitmap(bitmap);
+                    return;
+                }
+                android.graphics.drawable.Drawable old = getDrawable();
+                android.graphics.drawable.TransitionDrawable transition = new android.graphics.drawable.TransitionDrawable(
+                        new Drawable[]{old == null ? new android.graphics.drawable.ColorDrawable(0xff232329) : old,
+                                new android.graphics.drawable.BitmapDrawable(getResources(), bitmap)});
+                setImageDrawable(transition);
+                transition.startTransition(200);
+            }
+        };
+        edition.setTag(item.key());
+        edition.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        Drawable local = key.isEmpty() ? null : IosAssets.image(host, key, host.dp(252));
+        if (local != null) edition.setImageDrawable(local);
+        audio.addView(edition, new LayoutParams(-1, -1));
+        if (local == null && !url.isEmpty()) edition.post(() -> host.loadRemoteArtwork(url, edition));
+        else if (local != null && replacing && ValueAnimator.areAnimatorsEnabled()) {
+            edition.setAlpha(0f);
+            edition.animate().alpha(1f).setDuration(200).start();
+        }
     }
 
     void limitHeight(int pixels) {

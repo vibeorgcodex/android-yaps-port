@@ -143,8 +143,8 @@ final class ReaderScreen {
         this.isSaved = isSaved;
         this.toggleSaved = toggleSaved;
         this.media = media;
-        hasMusic = media != null && media.isPlaying() && media.current() != null
-                && !media.current().type.equals("movie") && !media.current().type.equals("series");
+        hasMusic = media != null && media.current() != null && ("audiobook".equals(media.current().type)
+                || media.isPlaying() && "track".equals(media.current().type));
         dialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
         prefs = activity.sessionPreferences("reader");
         positionKey = "position:" + book.type + ":" + book.id;
@@ -458,6 +458,7 @@ final class ReaderScreen {
     private void updateMini() {
         Catalog.Item current = media.current();
         if (current == null) return;
+        if ("audiobook".equals(current.type)) current = media.audiobookEdition();
         if (!current.key().equals(miniKey)) {
             String key = IosAssets.artworkKey(current);
             if (key.isEmpty() || !IosAssets.apply(miniCover, key)) IosAssets.apply(miniCover, "mockPlayerCover");
