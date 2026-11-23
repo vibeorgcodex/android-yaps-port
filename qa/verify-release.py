@@ -11,7 +11,8 @@ from zipfile import ZIP_STORED, ZipFile
 root = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("apk", type=Path)
-p.add_argument("--package", choices=("org.vibeorg.yaps", "org.vibeorg.yaps.demo.plus", "org.vibeorg.yaps.demo.likes"), default="org.vibeorg.yaps")
+p.add_argument("--package", default="org.vibeorg.yaps")
+p.add_argument("--personal-assets", type=Path, help="separate asset root used to build this personal APK")
 p.add_argument("--previous", type=Path, help="APK to update in place")
 p.add_argument("--tools", required=True, type=Path, help="Android SDK Build Tools directory")
 p.add_argument("--output", type=Path)
@@ -49,17 +50,32 @@ with ZipFile(args.apk) as z:
     if not report["dex_sha256"]:
         raise ValueError("No DEX program found in APK")
     installed = {n[7:] for n in z.namelist() if n.startswith("assets/") and not n.endswith("/")}
-    source = {p.relative_to(assets).as_posix() for p in assets.rglob("*") if p.is_file()}
-    if installed != source:
-        raise ValueError("Asset paths differ: " + repr(installed ^ source))
+    source = {p.relative_to(assets).as_posix(): p for p in assets.rglob("*") if p.is_file()}
+    if args.personal_assets:
+        extra = args.personal_assets / "personal"
+        profile = json.loads((extra / "catalog.json").read_text())
+        owner = hashlib.sha256(profile["ownerUid"].encode()).hexdigest()[:16]
+        if args.package != "org.vibeorg.yaps.personal.u" + owner:
+            raise ValueError("Personal package does not match the catalog owner")
+        for path in extra.rglob("*"):
+            if path.is_file():
+                source[path.relative_to(args.personal_assets).as_posix()] = path
+    if installed != source.keys():
+        raise ValueError("Asset paths differ: " + repr(installed ^ source.keys()))
     for name in installed:
         member = "assets/" + name
-        if z.read(member) != (assets / name).read_bytes():
-            raise ValueError("Packaged bytes differ: " + name)
-        if name.endswith((".m4a", ".mp4")) and z.getinfo(member).compress_type != ZIP_STORED:
+        with z.open(member) as actual, source[name].open("rb") as expected:
+            while chunk := expected.read(1024 * 1024):
+                if actual.read(len(chunk)) != chunk:
+                    raise ValueError("Packaged bytes differ: " + name)
+            if actual.read(1):
+                raise ValueError("Unexpected trailing bytes: " + name)
+        if name.endswith((".m4a", ".mp4", ".mp3", ".aac", ".ogg", ".opus", ".flac", ".wav", ".webm", ".mkv", ".ts", ".mpg", ".amr", ".avi", ".ac3", ".eac3", ".3gp", ".3g2")) and z.getinfo(member).compress_type != ZIP_STORED:
             raise ValueError("Media must be seekable through AssetFileDescriptor: " + name)
+with args.apk.open("rb") as stream:
+    apk_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
 report.update(packaged_assets_verified=len(installed), zipaligned=True,
-              bytes=args.apk.stat().st_size, apk_sha256=hashlib.sha256(args.apk.read_bytes()).hexdigest())
+              bytes=args.apk.stat().st_size, apk_sha256=apk_sha256)
 if args.previous:
     previous = inspect(args.previous)
     if any(report[k] != previous[k] for k in ("package", "signer_sha256")) or previous["version_code"] >= report["version_code"]:

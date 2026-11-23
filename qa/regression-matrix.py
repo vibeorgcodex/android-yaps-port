@@ -13,7 +13,7 @@ from pathlib import Path
 
 from android_smoke import Device, PACKAGE, PROFILES, measure
 
-RUNNER = PACKAGE + '.test/' + PACKAGE + '.LibraryChecks'
+PERSONAL_SCOPES = ('personal-catalog', 'personal-wave')
 UI15 = ('discovery-shelves', 'search-target', 'search-entities', 'smart-downloads', 'collection-pages', 'music-controls', 'music-pages', 'services', 'sports', 'feedback-save', 'feedback-like', 'mix-art', 'book-editions', 'book-reading', 'overflow')
 SCOPES = UI15 + ('demo', 'details', 'components', 'design', 'material', 'music-feed', 'library', 'playback', 'import-ui', 'public-votes', 'load')
 
@@ -39,7 +39,8 @@ def installed_artifact(device, package, expected):
 
 
 def run_scope(device, scope, output, dimensions):
-    args = ['shell', 'am', 'instrument', '-w', '-r', '-e', 'scope', scope, RUNNER]
+    runner = device.package + '.test/org.vibeorg.yaps.LibraryChecks'
+    args = ['shell', 'am', 'instrument', '-w', '-r', '-e', 'scope', scope, runner]
     with output.open('w', encoding='utf-8') as transcript_file:
         run = subprocess.run(device.prefix + args, stdout=transcript_file, stderr=subprocess.STDOUT, timeout=210)
     transcript = output.read_text(encoding='utf-8')
@@ -67,7 +68,7 @@ def run_scope(device, scope, output, dimensions):
             device.run('pull', remote, frame, timeout=30)
             row[f'{phase.lower()}_frame'] = frame.name
     viewport = re.search(r'viewport_dp=(\d+)x(\d+)', transcript)
-    if scope in UI15 + ('details', 'components', 'profile', 'design', 'material', 'music-feed',
+    if scope in UI15 + PERSONAL_SCOPES + ('details', 'components', 'profile', 'design', 'material', 'music-feed',
                  'demo-enable', 'demo-return', 'import-ui', 'public-votes'):
         if not viewport:
             raise RuntimeError(f'{scope} measurement is missing')
@@ -101,11 +102,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--adb', default=os.environ.get('ADB', 'adb'))
     parser.add_argument('--serial', default=os.environ.get('ANDROID_SERIAL'))
+    parser.add_argument('--application-id', default=PACKAGE, help='installed app or UID-specific personal package')
     parser.add_argument('--apk', type=Path, required=True, help='expected installed application APK')
     parser.add_argument('--test-apk', type=Path, required=True, help='expected installed instrumentation APK')
     parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
     parser.add_argument('--profiles', nargs='+', choices=('current', *PROFILES), default=list(PROFILES))
-    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, 'profile', 'media-frames'), default=list(SCOPES))
+    parser.add_argument('--suites', nargs='+', choices=(*SCOPES, *PERSONAL_SCOPES, 'profile', 'media-frames'), default=list(SCOPES))
     parser.add_argument('--rounds', type=int, default=3)
     parser.add_argument('--repeat-demo', action='store_true',
                         help='repeat the complete menu, profile and cold-restart route at each screen size')
@@ -114,6 +116,11 @@ def main():
     parser.add_argument('--load-profile', choices=('current', *PROFILES),
                         help='limit the timed load suite to one of the requested profiles')
     args = parser.parse_args()
+    if args.application_id != PACKAGE:
+        if not re.fullmatch(re.escape(PACKAGE) + r'\.personal\.u[0-9a-f]{16}', args.application_id):
+            parser.error('expected a valid UID-specific application id')
+        if any(suite not in PERSONAL_SCOPES for suite in args.suites):
+            parser.error('personal packages support the personal-catalog and personal-wave suites')
     if 'media-frames' in args.suites and 'reference' not in args.profiles:
         parser.error('media-frames requires the reference profile')
     if args.load_profile and args.load_profile not in args.profiles:
@@ -121,7 +128,7 @@ def main():
     if args.rounds < 1:
         parser.error('--rounds must be positive')
     args.output.mkdir(parents=True, exist_ok=False)
-    device = Device(args.adb, args.serial)
+    device = Device(args.adb, args.serial, args.application_id)
     report = {'suites': args.suites, 'profiles': args.profiles, 'settings_backdrop': args.settings_backdrop,
               'repeat_demo': args.repeat_demo,
               'tests': [], 'status': 'running'}
@@ -154,7 +161,7 @@ def main():
             except (OSError, subprocess.SubprocessError):
                 pass
             try:
-                device.shell('am', 'force-stop', PACKAGE)
+                device.shell('am', 'force-stop', device.package)
             except (OSError, subprocess.SubprocessError):
                 pass
         finally:
@@ -166,8 +173,8 @@ def main():
     try:
         report['device'] = {name: device.shell('getprop', key) for name, key in (
             ('model', 'ro.product.model'), ('sdk', 'ro.build.version.sdk'), ('abi', 'ro.product.cpu.abi'))}
-        report['artifacts'] = [installed_artifact(device, PACKAGE, args.apk),
-                               installed_artifact(device, PACKAGE + '.test', args.test_apk)]
+        report['artifacts'] = [installed_artifact(device, device.package, args.apk),
+                               installed_artifact(device, device.package + '.test', args.test_apk)]
         save()
         with device.displays() as select:
             for profile_index, profile in enumerate(args.profiles):
@@ -193,7 +200,7 @@ def main():
                     phases = ('demo-enable', 'demo-return') if suite == 'demo' else (suite,)
                     for phase in phases:
                         if phase == 'demo-return':
-                            device.shell('am', 'force-stop', PACKAGE)
+                            device.shell('am', 'force-stop', device.package)
                         name = profile + '-' + phase
                         if not step(name, lambda: run_scope(device, phase, args.output / (name + '.txt'), dim)):
                             break
