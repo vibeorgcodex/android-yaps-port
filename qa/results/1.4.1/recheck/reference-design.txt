@@ -1,0 +1,12 @@
+INSTRUMENTATION_RESULT: stream=
+PASS design 3 checks; viewport_dp=402x874
+workload_cpu_ms=24036 elapsed_ms=33267 initial_pss_kib=46478 final_pss_kib=119308
+Home is attached and accepts input
+Home: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Music: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Cinema: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Books: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Collection: scroll 0 / 180 / 0 px; header alpha 0 / 1 / 0, tab bar alpha 1 / 1 / 1
+Decoded album sleeves and portraits, verified visible artist avatar and frosted album badge, 6 mix albums; actual receipts «Готово — сохранили» and «Таких рекомендаций станет меньше», 800 ms fade, UI vsync samples=14, first sample to observed removal=800 ms, intermediate attached alpha=0.7511328
+
+INSTRUMENTATION_CODE: -1

@@ -52,4 +52,4 @@ Android-порт [plus-proto-app](https://github.com/dimazhuravlev/plus-proto-ap
 
 Подписанный APK появляется в `app/build/outputs/apk/release/app-release.apk`. Для локальной установки применяется отладочный сертификат. Для установки обновления требуется тот же сертификат. APK версии 1.4.1 и его SHA-256 лежат в `distribution/`.
 
-[Проверка интерфейса и выпуска 1.4](qa/RESULTS-1.4.md) · [Проверка выпуска 1.3.1](qa/RESULTS-1.3.1.md) · [Сравнение Android и iOS в версии 1.3](qa/RESULTS-1.3.md) · [Как повторить проверки интерфейса, экранов и нагрузки](qa/README.md)
+[Таббар до и после обновления 1.4.1](qa/results/1.4.1/home-tab-gradient.png) · [Проверка интерфейса и выпуска 1.4](qa/RESULTS-1.4.md) · [Проверка выпуска 1.3.1](qa/RESULTS-1.3.1.md) · [Сравнение Android и iOS в версии 1.3](qa/RESULTS-1.3.md) · [Как повторить проверки интерфейса, экранов и нагрузки](qa/README.md)

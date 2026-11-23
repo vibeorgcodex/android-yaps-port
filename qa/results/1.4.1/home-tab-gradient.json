@@ -1,0 +1,129 @@
+{
+  "app": "Прото Плюс",
+  "device": "AOSP x86_64, Android 8.0 (API 26), density 160",
+  "viewport_dp": [
+    402,
+    874
+  ],
+  "route": "Same default profile, cold start with no extras, offline, Home at scroll 0. Both screenshots passed the selected Home icon and nonblank content checks.",
+  "installed_apk_sha256": {
+    "1.4": "1a436809835cd4613d7fa0c62f2ec7f2052ee438a2a96bd2a097bff651f574a0",
+    "1.4.1": "2d5b5ae79523ceab0c8b62a2d756f4ccd275ec8ef0f5f1833fcd682e6820cc24"
+  },
+  "bitmap_registration": {
+    "1.4.png": {
+      "bitmap_size_px": [
+        800,
+        1600
+      ],
+      "framebuffer_size_px": [
+        800,
+        1600
+      ],
+      "bitmap_crop_px": [
+        32,
+        0,
+        768,
+        1600
+      ],
+      "framebuffer_crop_px": [
+        32,
+        0,
+        768,
+        1600
+      ],
+      "logical_viewport_px": [
+        402,
+        874
+      ]
+    },
+    "1.4.1.png": {
+      "bitmap_size_px": [
+        800,
+        1600
+      ],
+      "framebuffer_size_px": [
+        800,
+        1600
+      ],
+      "bitmap_crop_px": [
+        32,
+        0,
+        768,
+        1600
+      ],
+      "framebuffer_crop_px": [
+        32,
+        0,
+        768,
+        1600
+      ],
+      "logical_viewport_px": [
+        402,
+        874
+      ]
+    }
+  },
+  "tab_bar_bounds_dp": [
+    0,
+    778,
+    402,
+    844
+  ],
+  "underlay_bounds_dp": [
+    0,
+    626,
+    402,
+    874
+  ],
+  "header_logo_mean_absolute_rgb_delta_out_of_255": 0.0,
+  "header_logo_bounds_dp": [
+    12,
+    63,
+    188,
+    110
+  ],
+  "regions_method": "Before and after captures are registered to the same 402×874 viewport. Rec. 709 coefficients applied to sRGB values. Only old luma >=40, max channel <=250. Pixels in gutters x=17..21,87..89,382..401 plus the strip below the tab labels y>=849. Ranges for y are half-open.",
+  "bottom_to_top_samples": [
+    {
+      "sample_y_dp": [
+        849,
+        869
+      ],
+      "pixel_count": 5699,
+      "median_rgb_luma_after_divided_by_before": 0.0173,
+      "mean_rgb_luma_before": 101.79,
+      "mean_rgb_luma_after": 1.76
+    },
+    {
+      "sample_y_dp": [
+        812,
+        832
+      ],
+      "pixel_count": 463,
+      "median_rgb_luma_after_divided_by_before": 0.1137,
+      "mean_rgb_luma_before": 86.89,
+      "mean_rgb_luma_after": 10.29
+    },
+    {
+      "sample_y_dp": [
+        765,
+        785
+      ],
+      "pixel_count": 502,
+      "median_rgb_luma_after_divided_by_before": 0.321,
+      "mean_rgb_luma_before": 118.86,
+      "mean_rgb_luma_after": 37.89
+    },
+    {
+      "sample_y_dp": [
+        721,
+        741
+      ],
+      "pixel_count": 397,
+      "median_rgb_luma_after_divided_by_before": 0.5815,
+      "mean_rgb_luma_before": 67.6,
+      "mean_rgb_luma_after": 39.2
+    }
+  ]
+}
