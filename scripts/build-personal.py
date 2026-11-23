@@ -152,7 +152,7 @@ def ingest(name, location, uid, catalog, store, allow_missing_media, attachments
         catalog["musicWave"] = wave
 
 
-def locate_folder(folder, uid):
+def locate_folder(folder, uid, explicit=()):
     sources = {
         "kinopoisk": ("kinopoisk.json", "kinopoisk/export.json", "kinopoisk/OTT.html", "OTT.html"),
         "bookmate": ("bookmate.json", "bookmate/export.json"),
@@ -162,6 +162,8 @@ def locate_folder(folder, uid):
     }
     found = {}
     for provider, paths in sources.items():
+        if provider in explicit:
+            continue
         matches = [folder / p for p in paths if (folder / p).is_file()]
         if len(matches) > 1 and provider != "music":
             raise ValueError(f"Multiple {provider} inputs; select one explicitly")
@@ -170,7 +172,7 @@ def locate_folder(folder, uid):
     return found
 
 
-def prepare(uid, locations, output, allow_missing_media=False, source_folder=None):
+def prepare(uid, locations, output, allow_missing_media=False, source_folder=None, public_books=None):
     dest = Path(output)
     dest.mkdir(parents=True, exist_ok=True, mode=0o700)
     with tempfile.TemporaryDirectory(prefix=".prepare-", dir=dest) as temporary:
@@ -180,12 +182,17 @@ def prepare(uid, locations, output, allow_missing_media=False, source_folder=Non
         catalog = {"schemaVersion": 1, "ownerUid": uid, "shelves": {k: [] for k in SHELVES},
                    "stations": [], "children": {}}
         active = [k for k in PROVIDERS if locations.get(k)]
-        if not active:
+        if not active and public_books is None:
             raise ValueError("Нет экспорта владельца. Укажите --kinopoisk, --bookmate или --music либо настройте YAPS_*_EXPORT. APK не создан.")
         attachments = Attachments(uid, locations, source_folder)
         for name in active:
             ingest(name, locations[name], uid, catalog, store, allow_missing_media, attachments)
         attachments.check_all_used()
+        if public_books is not None:
+            from personal_public_books import embed
+            catalog["publicBookShowcase"], missing = embed(public_books, store, allow_missing_media)
+            if missing:
+                catalog.setdefault("availability", {}).setdefault("missingMedia", {})["publicBooks"] = {"image": missing}
         encoded = (json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
         (staged / "personal/catalog.json").write_bytes(encoded)
         digest = hashlib.sha256(encoded).hexdigest()
@@ -293,6 +300,7 @@ def main():
         parser.add_argument("--" + name, default=os.environ.get("YAPS_" + name.upper() + "_EXPORT"),
                             help="owner-bound JSON file or an authorized account export HTTPS URL")
     parser.add_argument("--output", type=Path, default=ROOT / "build/personal", help="private output directory")
+    parser.add_argument("--public-books", type=Path, help="add the supplied anonymous public_books storefront separately from personal recommendations")
     parser.add_argument("--inventory", action="store_true", help="list normalized type, id and title without fetching referenced media or assembling an APK")
     parser.add_argument("--prepare-only", action="store_true", help="validate and package the catalog without Gradle")
     parser.add_argument("--allow-missing-media", action="store_true", help="Keep metadata for unavailable referenced files and record missing counts")
@@ -321,11 +329,15 @@ def main():
                     folder, report = import_snapshot(unpack_bundle(raw, Path(stage), uid), uid, out)
             else:
                 folder, report = import_snapshot(raw, uid, out)
+            if args.public_books:
+                from personal_public_books import add_to_snapshot
+                folder, report = add_to_snapshot(folder, uid, out, args.public_books, args.allow_missing_media)
         else:
             if raw and not raw.is_dir():
                 raise ValueError("--folder expects a directory or a prepared ZIP")
-            locations = locate_folder(raw, uid) if raw else {}
-            locations.update({name: getattr(args, name) for name in PROVIDERS if getattr(args, name)})
+            explicit = {name: getattr(args, name) for name in PROVIDERS if getattr(args, name)}
+            locations = locate_folder(raw, uid, explicit) if raw else {}
+            locations.update(explicit)
             if args.inventory:
                 if not locations:
                     raise ValueError("Select an owner export for the inventory")
@@ -334,7 +346,10 @@ def main():
                     found.extend(inventory_items(normalized_source(name, location, uid, True)[0]))
                 print(json.dumps(found, ensure_ascii=False, indent=2))
                 return 0
-            folder, report = prepare(uid, locations, out, args.allow_missing_media, source_folder=raw)
+            public_books = args.public_books
+            if public_books is None and raw and (raw / "public_books/catalog.json").is_file():
+                public_books = raw / "public_books"
+            folder, report = prepare(uid, locations, out, args.allow_missing_media, source_folder=raw, public_books=public_books)
         if args.inventory:
             catalog = json.loads((folder / "assets/personal/catalog.json").read_bytes())
             print(json.dumps(list(inventory_items({**catalog, **catalog["shelves"]})), ensure_ascii=False, indent=2))
@@ -349,6 +364,9 @@ def main():
             report["bundle"] = str(create_bundle(folder / "assets", bundle, uid))
         catalog = json.loads((folder / "assets/personal/catalog.json").read_bytes())
         report["offline_content"] = coverage(catalog)
+        if "publicBookShowcase" in catalog:
+            from personal_public_books import metrics
+            report["public_book_showcase"] = metrics(catalog["publicBookShowcase"])
         if "availability" in catalog:
             report["availability"] = catalog["availability"]
         if not args.prepare_only:

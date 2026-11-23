@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate and copy the three signed universal releases produced by :app:assembleRelease."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -34,10 +35,17 @@ def package(args):
     tools = build_tools(args.tools)
     args.output.mkdir(parents=True, exist_ok=True)
     reports = {}
+    build_dir = ROOT / "app/build"
+    extra = []
+    if args.public_books_assets:
+        stage_root = args.public_books_assets.resolve(strict=True)
+        digest = hashlib.sha256((stage_root / "public_books/catalog.json").read_bytes()).hexdigest()
+        build_dir = build_dir / "public-books" / digest
+        extra = ["--public-books-assets", str(stage_root)]
     with tempfile.TemporaryDirectory(dir=args.output, prefix=".package-") as staging:
         stage = Path(staging)
         for flavor, (application, suffix) in VARIANTS.items():
-            folder = ROOT / "app/build/outputs/apk" / flavor / "release"
+            folder = build_dir / "outputs/apk" / flavor / "release"
             metadata = json.loads((folder / "output-metadata.json").read_text())
             if metadata["applicationId"] != application or metadata["variantName"] != flavor + "Release":
                 raise ValueError(f"Unexpected application or variant in {folder}")
@@ -51,7 +59,7 @@ def package(args):
             target = stage / f"ProtoPlus-Android-{version}{suffix}.apk"
             shutil.copyfile(folder / filename, target)
             verified = subprocess.check_output([sys.executable, ROOT / "qa/verify-release.py", target,
-                                               "--tools", tools, "--package", application], text=True)
+                                               "--tools", tools, "--package", application, *extra], text=True)
             report = json.loads(verified)
             if (report["version_name"], report["version_code"]) != (version, code):
                 raise ValueError(f"Manifest disagrees with Gradle for {application}")
@@ -72,6 +80,7 @@ def package(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "distribution")
+    parser.add_argument("--public-books-assets", type=Path, help="the same asset root passed to Gradle -PpublicBooksAssets")
     parser.add_argument("--tools", type=Path, help="Android SDK build-tools directory")
     parser.add_argument("--report", type=Path, help="optional JSON report for CI")
     package(parser.parse_args())

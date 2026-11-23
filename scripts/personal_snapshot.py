@@ -107,7 +107,7 @@ def _references(catalog, uid):
                     and v.get('media', '').startswith(_PREFIX + sha.lower() + '.'),
                     'Declared media SHA-256 disagrees with its local asset address')
         if v['type'] in OTT_TYPES:
-            fields = {'id', 'title', 'type', 'url', 'image', 'artistImage'}
+            fields = {'id', 'title', 'type', 'url', 'image', 'artistImage', 'subtitle', 'description'}
             if v['type'] == 'ott-title':
                 fields.update({'media', 'cinemaLogo', 'cinemaBackdrop', 'mediaSha256'})
             _object(v, fields)
@@ -141,17 +141,20 @@ def _references(catalog, uid):
             item(value['item'])
 
     required = {'schemaVersion', 'ownerUid', 'shelves', 'stations', 'children'}
-    _object(catalog, required | {'displayName', 'musicWave', 'availability'}, required)
+    _object(catalog, required | {'displayName', 'musicWave', 'availability', 'publicBookShowcase'}, required)
     _expect(type(catalog['schemaVersion']) is int and catalog['schemaVersion'] == 1, 'Unsupported personal catalog schema')
     _expect(catalog['ownerUid'] == uid, 'The portable catalog belongs to a different owner')
     _fields(catalog, {'displayName'}, _string)
     if 'availability' in catalog:
         availability = _object(catalog['availability'], {'missingMedia'}, {'missingMedia'})
-        missing = _object(availability['missingMedia'], {'kinopoisk', 'bookmate', 'music'})
+        missing = _object(availability['missingMedia'], {'kinopoisk', 'bookmate', 'music', 'publicBooks'})
         for kinds in missing.values():
             counts = _object(kinds, {'image', 'video', 'audio', 'text'})
             for count in counts.values():
                 _expect(type(count) is int and count > 0, 'Invalid unavailable asset count')
+    if 'publicBookShowcase' in catalog:
+        from personal_public_books import validate
+        validate(catalog['publicBookShowcase'], lambda ref: asset(ref, 'image'))
     _object(catalog['shelves'], set(SERVICES), SERVICES)
     for rows in catalog['shelves'].values():
         for row in _array(rows):

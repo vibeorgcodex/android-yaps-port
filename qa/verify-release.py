@@ -13,6 +13,7 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("apk", type=Path)
 p.add_argument("--package", default="org.vibeorg.yaps")
 p.add_argument("--personal-assets", type=Path, help="separate asset root used to build this personal APK")
+p.add_argument("--public-books-assets", type=Path, help="asset root used to build the three public storefront APKs")
 p.add_argument("--previous", type=Path, help="APK to update in place")
 p.add_argument("--tools", required=True, type=Path, help="Android SDK Build Tools directory")
 p.add_argument("--output", type=Path)
@@ -51,6 +52,26 @@ with ZipFile(args.apk) as z:
         raise ValueError("No DEX program found in APK")
     installed = {n[7:] for n in z.namelist() if n.startswith("assets/") and not n.endswith("/")}
     source = {p.relative_to(assets).as_posix(): p for p in assets.rglob("*") if p.is_file()}
+    if args.public_books_assets:
+        if args.personal_assets:
+            raise ValueError("Public preset and personal snapshot are separate build variants")
+        public = args.public_books_assets / "public_books"
+        meta = json.loads((public / "catalog.json").read_bytes())
+        if meta.get("mode") != "anonymous" or not meta.get("shelves"):
+            raise ValueError("Missing anonymous public book shelves")
+        source["public_books/catalog.json"] = public / "catalog.json"
+        for item in meta["items"]:
+            cover = item.get("image", "")
+            if cover.startswith("asset:"):
+                key = cover.removeprefix("asset:///")
+                match = re.fullmatch(r"public_books/covers/([a-f0-9]{64})\.(jpg|webp|png)", key)
+                if not match:
+                    raise ValueError("Unexpected public book cover address")
+                path = args.public_books_assets / key
+                with path.open("rb") as cover_file:
+                    if hashlib.file_digest(cover_file, "sha256").hexdigest() != match[1]:
+                        raise ValueError("Public book cover hash mismatch")
+                source[key] = path
     if args.personal_assets:
         extra = args.personal_assets / "personal"
         profile = json.loads((extra / "catalog.json").read_text())
