@@ -1,0 +1,4 @@
+11-23 11:55:31.201  1229  1770 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=content://media/external/downloads/19 typ=application/vnd.android.package-archive flg=0x10000001 cmp=com.android.packageinstaller/.InstallStart (has extras)} from uid 2000
+11-23 11:55:33.613 12982 12982 E InstallStart: Requesting uid 2000 needs to declare permission android.permission.REQUEST_INSTALL_PACKAGES
+11-23 11:55:34.139  1229  1258 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{200b778 u0 com.android.packageinstaller/.InstallStart t85 f}}
+11-23 11:55:34.154  1229  1258 W ActivityTaskManager: Activity pause timeout for ActivityRecord{200b778 u0 com.android.packageinstaller/.InstallStart t85 f}}

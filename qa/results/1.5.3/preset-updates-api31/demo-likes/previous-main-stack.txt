@@ -1,0 +1,55 @@
+2026-11-23 11:47:02 data_app_anr (compressed text, 11933 bytes)
+Process: org.vibeorg.yaps.demo.likes
+PID: 11889
+UID: 10107
+Flags: 0x20a83e44
+Package: org.vibeorg.yaps.demo.likes v12 (1.5.2)
+Foreground: Yes
+Process-Runtime: 203320
+Activity: org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity
+ErrorId: e3f0f13d-6d81-4397-8464-37ea25bc4210
+Build: Android/sdk_phone64_x86_64/emulator64_x86_64:12/SE1A.220826.006.A1/10064458:userdebug/test-keys
+Loading-Progress: 1.0
+
+"main" prio=5 tid=1 Suspended
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72d221c8 self=0x741c6f8a9380
+  | sysTid=11889 nice=-10 cgrp=top-app sched=0/0 handle=0x741db18ed4f8
+  | state=S schedstat=( 19617625990 28854576359 3204 ) utm=1236 stm=725 core=1 HZ=100
+  | stack=0x7fffead61000-0x7fffead63000 stackSize=8188KB
+  | held mutexes=
+  at android.graphics.drawable.LayerDrawable.setLayerSize(LayerDrawable.java:680)
+  at org.vibeorg.yaps.MainActivity.lambda$makeArtwork$8(MainActivity.java:739)
+  at org.vibeorg.yaps.MainActivity.$r8$lambda$6gwd9oTWAzkMGYsQWTV8Ed0LsgU(MainActivity.java:-1)
+  at org.vibeorg.yaps.MainActivity$$ExternalSyntheticLambda85.onLayoutChange(D8$$SyntheticClass:0)
+  at android.view.View.layout(View.java:23161)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
+  at android.widget.LinearLayout.layoutHorizontal(LinearLayout.java:1818)
+  at android.widget.LinearLayout.onLayout(LinearLayout.java:1584)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
+  at android.widget.LinearLayout.layoutVertical(LinearLayout.java:1673)
+  at android.widget.LinearLayout.onLayout(LinearLayout.java:1582)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
+  at android.widget.LinearLayout.layoutHorizontal(LinearLayout.java:1818)
+  at android.widget.LinearLayout.onLayout(LinearLayout.java:1584)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.FrameLayout.layoutChildren(FrameLayout.java:332)
+  at android.widget.HorizontalScrollView.onLayout(HorizontalScrollView.java:1647)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
+  at android.widget.LinearLayout.layoutVertical(LinearLayout.java:1673)
+  at android.widget.LinearLayout.onLayout(LinearLayout.java:1582)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
+  at android.widget.LinearLayout.layoutVertical(LinearLayout.java:1673)
+  at android.widget.LinearLayout.onLayout(LinearLayout.java:1582)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.FrameLayout.layoutChildren(FrameLayout.java:332)
+  at android.widget.FrameLayout.onLayout(FrameLayout.java:270)

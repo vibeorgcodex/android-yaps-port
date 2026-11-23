@@ -1,0 +1,101 @@
+{
+  "device": "emulator-5562",
+  "user": "0",
+  "sdk": "31",
+  "status": "passed",
+  "presets": {
+    "demo-plus": {
+      "previous": {
+        "package": "org.vibeorg.yaps.demo.plus",
+        "version_code": 12,
+        "version": "1.5.2",
+        "sha256": "31e2a61d354852717d1158f74ed990e61ae693a81109f2947d6bf781f794a07a",
+        "label": "Прото Плюс · ❌➕",
+        "icon": "res/-X.png"
+      },
+      "original_install": {
+        "first_install_time": "2026-11-23 10:18:17",
+        "uid": "10108"
+      },
+      "previous_installed_sha256": "31e2a61d354852717d1158f74ed990e61ae693a81109f2947d6bf781f794a07a",
+      "explicit_exit_on_previous": "Джет Ли Виноградов",
+      "previous_cold_launch": "Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=org.vibeorg.yaps.demo.plus/org.vibeorg.yaps.MainActivity }\nStatus: timeout\nLaunchState: UNKNOWN (-1)\nActivity: org.vibeorg.yaps.demo.plus/org.vibeorg.yaps.MainActivity\nWaitTime: 13408\nComplete",
+      "previous_cold_profile": "Джет Ли Виноградов",
+      "prepared": true,
+      "release": {
+        "package": "org.vibeorg.yaps.demo.plus",
+        "version_code": 13,
+        "version": "1.5.3",
+        "sha256": "5582f5939ee5c68f25050e94f34c7872f3b168ad23fb68808bf35e9c06f9a264",
+        "label": "Демо ➕ · Прото Плюс",
+        "icon": "res/-X.png",
+        "icon_sha256": "bcfdae18c44568d1f27a34be3eafb7a7a426d701acdc694024f292a2e7c54b20"
+      },
+      "previous_attempts": [
+        "Installer control install/update/обновить/установить. Last observation: empty accessibility tree"
+      ],
+      "updated_launcher": "Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=org.vibeorg.yaps.demo.plus/org.vibeorg.yaps.MainActivity }\nStatus: timeout\nLaunchState: UNKNOWN (-1)\nActivity: org.vibeorg.yaps.demo.plus/org.vibeorg.yaps.MainActivity\nWaitTime: 47813\nComplete",
+      "first_profile_after_update": "Пользователь",
+      "updated_installed_sha256": "5582f5939ee5c68f25050e94f34c7872f3b168ad23fb68808bf35e9c06f9a264",
+      "updated_install": {
+        "first_install_time": "2026-11-23 10:18:17",
+        "uid": "10108"
+      },
+      "fresh_demo_recent": false,
+      "reactions": "❌➕",
+      "upgrade_passed": true,
+      "temporary_exit_profile": "Джет Ли Виноградов",
+      "warm_return_kept_personal_profile": true,
+      "after_root_back": "Пользователь",
+      "continued_demo_recents": true,
+      "continued_demo_profile": "Пользователь",
+      "lifecycle_passed": true
+    },
+    "demo-likes": {
+      "previous": {
+        "package": "org.vibeorg.yaps.demo.likes",
+        "version_code": 12,
+        "version": "1.5.2",
+        "sha256": "f37878d4c4b64093fdc51601d1a3563a2f272b04ea78f847d049d7750555785b",
+        "label": "Прото Плюс · 👎👍",
+        "icon": "res/-X.png"
+      },
+      "original_install": {
+        "first_install_time": "2026-11-23 10:05:57",
+        "uid": "10107"
+      },
+      "previous_installed_sha256": "f37878d4c4b64093fdc51601d1a3563a2f272b04ea78f847d049d7750555785b",
+      "previous_attempts": [
+        "Visible Home profile button. Last observation: Command '['/workspace/.android-yaps-toolchain/sdk/platform-tools/adb', '-s', 'emulator-5562', 'shell', 'rm -f /data/local/tmp/yaps-qa-window.xml && uiautomator dump --compressed /data/local/tmp/yaps-qa-window.xml >/dev/null && cat /data/local/tmp/yaps-qa-window.xml']' timed out after 45 seconds",
+        "Home hierarchy did not contain the mix",
+        "Visible Home profile button. Last observation: Command '['/workspace/.android-yaps-toolchain/sdk/platform-tools/adb', '-s', 'emulator-5562', 'shell', 'rm -f /data/local/tmp/yaps-qa-window.xml && uiautomator dump --compressed /data/local/tmp/yaps-qa-window.xml >/dev/null && cat /data/local/tmp/yaps-qa-window.xml']' returned non-zero exit status 137."
+      ],
+      "explicit_exit_on_previous": "Джет Ли Виноградов",
+      "previous_cold_launch": "Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity }\nStatus: timeout\nLaunchState: UNKNOWN (-1)\nActivity: org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity\nWaitTime: 12333\nComplete",
+      "previous_cold_profile": "Джет Ли Виноградов",
+      "prepared": true,
+      "release": {
+        "package": "org.vibeorg.yaps.demo.likes",
+        "version_code": 13,
+        "version": "1.5.3",
+        "sha256": "6aef3723ab4b42aab3855ad676461e143fcde1f84e99af942802317ba6e3b9f7",
+        "label": "Демо 👍 · Прото Плюс",
+        "icon": "res/-X.png",
+        "icon_sha256": "bcfdae18c44568d1f27a34be3eafb7a7a426d701acdc694024f292a2e7c54b20"
+      },
+      "updated_launcher": "Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity\nTotalTime: 16142\nWaitTime: 16465\nComplete",
+      "first_profile_after_update": "Пользователь",
+      "updated_installed_sha256": "6aef3723ab4b42aab3855ad676461e143fcde1f84e99af942802317ba6e3b9f7",
+      "updated_install": {
+        "first_install_time": "2026-11-23 10:05:57",
+        "uid": "10107"
+      },
+      "fresh_demo_recent": false,
+      "reactions": "👎🏻👍",
+      "upgrade_passed": true,
+      "temporary_exit_profile": "Джет Ли Виноградов",
+      "after_process_restart": "Пользователь",
+      "lifecycle_passed": true
+    }
+  }
+}

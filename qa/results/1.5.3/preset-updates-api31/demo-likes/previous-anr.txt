@@ -1,0 +1,1 @@
+11-23 11:45:33.946  1229 12138 I am_anr  : [0,11889,org.vibeorg.yaps.demo.likes,547896900,Input dispatching timed out (5706dde org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity (server) is not responding. Waited 5003ms for FocusEvent(hasFocus=true))]

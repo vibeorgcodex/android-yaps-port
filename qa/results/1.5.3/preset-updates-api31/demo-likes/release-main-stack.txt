@@ -1,0 +1,55 @@
+2026-11-23 12:19:22 data_app_anr (compressed text, 11693 bytes)
+Process: org.vibeorg.yaps.demo.likes
+PID: 14959
+UID: 10107
+Flags: 0x20a83e44
+Package: org.vibeorg.yaps.demo.likes v13 (1.5.3)
+Foreground: Yes
+Process-Runtime: 167241
+Activity: org.vibeorg.yaps.demo.likes/org.vibeorg.yaps.MainActivity
+ErrorId: 7135d55e-b766-4161-9213-0847fdf7bef8
+Build: Android/sdk_phone64_x86_64/emulator64_x86_64:12/SE1A.220826.006.A1/10064458:userdebug/test-keys
+Loading-Progress: 1.0
+
+"main" prio=5 tid=1 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72d221c8 self=0x741c6f8a9380
+  | sysTid=14959 nice=-10 cgrp=top-app sched=0/0 handle=0x741db18ed4f8
+  | state=R schedstat=( 22252102732 32517549620 3451 ) utm=1278 stm=947 core=0 HZ=100
+  | stack=0x7fffead61000-0x7fffead63000 stackSize=8188KB
+  | held mutexes=
+  native: #00 pc 000000000099ac0f  /system/lib64/libhwui.so (GetLargeValue+159)
+  native: #01 pc 000000000099aa36  /system/lib64/libhwui.so (GetCoeffsFast.llvm.1515803876274732233+822)
+  native: #02 pc 0000000000999cd8  /system/lib64/libhwui.so (DecodeMB* volatile+680)
+  native: #03 pc 00000000006906dc  /system/lib64/libhwui.so (WebPIUpdate+1756)
+  native: #04 pc 000000000068f88d  /system/lib64/libhwui.so (SkWebpCodec::onGetPixels(SkImageInfo const&, void*, unsigned long, SkCodec::Options const&, int*)+2029)
+  native: #05 pc 00000000005d0261  /system/lib64/libhwui.so (SkCodec::getPixels(SkImageInfo const&, void*, unsigned long, SkCodec::Options const*)+337)
+  native: #06 pc 000000000063a0c3  /system/lib64/libhwui.so (SkAndroidCodec::getAndroidPixels(SkImageInfo const&, void*, unsigned long, SkAndroidCodec::AndroidOptions const*)+435)
+  native: #07 pc 0000000000611eda  /system/lib64/libhwui.so (doDecode(_JNIEnv*, std::__1::unique_ptr<SkStreamRewindable, std::__1::default_delete<SkStreamRewindable> >, _jobject*, _jobject*, long, long)+3114)
+  native: #08 pc 0000000000612a35  /system/lib64/libhwui.so (nativeDecodeAsset(_JNIEnv*, _jobject*, long, _jobject*, _jobject*, long, long)+101)
+  at android.graphics.BitmapFactory.nativeDecodeAsset(Native method)
+  at android.graphics.BitmapFactory.decodeStream(BitmapFactory.java:763)
+  at org.vibeorg.yaps.IosAssets.image(IosAssets.java:72)
+  at org.vibeorg.yaps.MainActivity.lambda$makeArtwork$8(MainActivity.java:724)
+  at org.vibeorg.yaps.MainActivity.$r8$lambda$6gwd9oTWAzkMGYsQWTV8Ed0LsgU(MainActivity.java:-1)
+  at org.vibeorg.yaps.MainActivity$$ExternalSyntheticLambda85.onLayoutChange(D8$$SyntheticClass:0)
+  at android.view.View.layout(View.java:23161)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
+  at android.widget.LinearLayout.layoutHorizontal(LinearLayout.java:1818)
+  at android.widget.LinearLayout.onLayout(LinearLayout.java:1584)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
+  at android.widget.LinearLayout.layoutVertical(LinearLayout.java:1673)
+  at android.widget.LinearLayout.onLayout(LinearLayout.java:1582)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
+  at android.widget.LinearLayout.layoutHorizontal(LinearLayout.java:1818)
+  at android.widget.LinearLayout.onLayout(LinearLayout.java:1584)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.FrameLayout.layoutChildren(FrameLayout.java:332)
+  at android.widget.HorizontalScrollView.onLayout(HorizontalScrollView.java:1647)
+  at android.view.View.layout(View.java:23143)
+  at android.view.ViewGroup.layout(ViewGroup.java:6412)
+  at android.widget.LinearLayout.setChildFrame(LinearLayout.java:1829)
