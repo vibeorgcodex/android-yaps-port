@@ -143,10 +143,26 @@ public final class HomeParity {
         }
         near(HomePolicy.recentSpring(-0.2), 0, "spring before press");
         near(HomePolicy.recentSpring(1.2), 1, "settled spring");
-        near(HomePolicy.correctedOffset(0, -90, 1), 0, "expanded row consumes first drag");
-        near(HomePolicy.correctedOffset(8, -126, 1), 17.6363636364, "remaining scroll after collapse");
-        near(HomePolicy.correctedOffset(0, 90, 0), -1, "downward pull keeps native offset");
-        near(HomePolicy.correctedOffset(0, 20, 1), -1, "reversal releases native offset");
+        near(HomePolicy.recentScrollOffset(0, -90, 1), 0, "expanded row consumes first drag");
+        near(HomePolicy.recentScrollOffset(8, -126, 1), 17.6363636364, "remaining scroll after collapse");
+        near(HomePolicy.recentScrollOffset(0, 90, 0), 0, "downward pull stays at top");
+        near(HomePolicy.recentScrollOffset(0, 20, 1), 0, "reversal returns to the origin");
+        for (int start = 0; start <= 100; start++) {
+            double ratio = start / 100.0;
+            double previous = 0;
+            for (int travel = 180; travel >= -180; travel--) {
+                double remaining = HomePolicy.recentScrollOffset(16, travel, ratio);
+                require(remaining >= previous && remaining - previous <= 1.00001, "one dp of drag moves feed at most one dp");
+                previous = remaining;
+            }
+        }
+        near(HomePolicy.headerOpacity(-10), 0, "no header at negative pull");
+        near(HomePolicy.headerOpacity(80), .5, "half opacity at mid reveal");
+        near(HomePolicy.headerOpacity(180), 1, "bounded home header alpha");
+        for (int dp = 1; dp <= 160; dp++) {
+            double delta = HomePolicy.headerOpacity(dp) - HomePolicy.headerOpacity(dp - 1);
+            require(delta > 0 && delta < .01, "continuous header opacity per dp");
+        }
         near(HomePolicy.recentReservationProgress(0.36), 0.5, "half reservation");
         near(HomePolicy.recentReservationProgress(0.72), 1, "full reservation at expansion threshold");
         near(HomePolicy.recentVisualProgress(0.72, 0), 0.108, "resisted thumbnail");

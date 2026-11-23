@@ -17,8 +17,9 @@ final class AppSession {
         this.context = context.getApplicationContext();
         account = regression ? "regression_" : reference ? "reference_" : "";
         mode = context.getSharedPreferences(account + "app_mode", Context.MODE_PRIVATE);
-        demo = mode.getBoolean("demo", false);
-        generation = mode.getLong("generation", 0);
+        boolean initialDemo = !regression && !reference && context.getResources().getBoolean(R.bool.initial_demo_mode);
+        demo = mode.getBoolean("demo", initialDemo);
+        generation = mode.getLong("generation", initialDemo ? 1 : 0);
     }
 
     boolean isDemo() { return demo; }

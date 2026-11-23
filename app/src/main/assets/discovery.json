@@ -202,7 +202,8 @@
       "altTitle": "The Lion King",
       "duration": 5280,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_2360.jpg",
-      "url": "https://www.kinopoisk.ru/film/2360/"
+      "url": "https://www.kinopoisk.ru/film/2360/",
+      "description": "После гибели отца львёнок Симба покидает родные земли. Повзрослев, он возвращается, чтобы освободить прайд от власти Шрама."
     },
     {
       "id": "kp-540",
@@ -212,7 +213,8 @@
       "altTitle": "Beauty and the Beast",
       "duration": 5040,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_540.jpg",
-      "url": "https://www.kinopoisk.ru/film/540/"
+      "url": "https://www.kinopoisk.ru/film/540/",
+      "description": "Белль остаётся в заколдованном замке, чтобы спасти отца, и постепенно узнаёт того, кто скрывается под обликом Чудовища."
     },
     {
       "id": "kp-280172",
@@ -222,7 +224,8 @@
       "altTitle": "How to Train Your Dragon",
       "duration": 5880,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_280172.jpg",
-      "url": "https://www.kinopoisk.ru/film/280172/"
+      "url": "https://www.kinopoisk.ru/film/280172/",
+      "description": "Сын вождя викингов Иккинг находит раненого дракона. Их тайная дружба меняет жизнь всего острова Олух."
     },
     {
       "id": "kp-4374",
@@ -232,7 +235,8 @@
       "altTitle": "Pirates of the Caribbean: The Curse of the Black Pearl",
       "duration": 8580,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_4374.jpg",
-      "url": "https://www.kinopoisk.ru/film/4374/"
+      "url": "https://www.kinopoisk.ru/film/4374/",
+      "description": "Капитан Джек Воробей и кузнец Уилл Тёрнер отправляются спасать Элизабет, которую похитила команда проклятого корабля."
     },
     {
       "id": "kp-476",
@@ -242,7 +246,8 @@
       "altTitle": "Back to the Future",
       "duration": 6960,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_476.jpg",
-      "url": "https://www.kinopoisk.ru/film/476/"
+      "url": "https://www.kinopoisk.ru/film/476/",
+      "description": "В машине времени доктора Брауна Марти Макфлай попадает в 1955 год и случайно мешает знакомству собственных родителей."
     },
     {
       "id": "kp-5502",
@@ -252,7 +257,8 @@
       "altTitle": "Back to the Future Part II",
       "duration": 6480,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_5502.jpg",
-      "url": "https://www.kinopoisk.ru/film/5502/"
+      "url": "https://www.kinopoisk.ru/film/5502/",
+      "description": "Пытаясь исправить будущее своих детей, Марти и Док возвращаются в Хилл-Вэлли, где историю уже переписал Бифф."
     },
     {
       "id": "kp-328",
@@ -262,7 +268,8 @@
       "altTitle": "The Lord of the Rings: The Fellowship of the Ring",
       "duration": 10680,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_328.jpg",
-      "url": "https://www.kinopoisk.ru/film/328/"
+      "url": "https://www.kinopoisk.ru/film/328/",
+      "description": "Хоббиту Фродо предстоит вынести Кольцо Всевластья из Шира. Вместе с восемью спутниками он отправляется к Роковой горе."
     },
     {
       "id": "kp-3498",
@@ -272,7 +279,8 @@
       "altTitle": "The Lord of the Rings: The Return of the King",
       "duration": 12060,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_3498.jpg",
-      "url": "https://www.kinopoisk.ru/film/3498/"
+      "url": "https://www.kinopoisk.ru/film/3498/",
+      "description": "Пока Фродо и Сэм идут к Роковой горе, Арагорн собирает союзников, чтобы защитить Минас-Тирит от войск Саурона."
     },
     {
       "id": "kp-4541",
@@ -282,7 +290,8 @@
       "altTitle": "The Truman Show",
       "duration": 6180,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_4541.jpg",
-      "url": "https://www.kinopoisk.ru/film/4541/"
+      "url": "https://www.kinopoisk.ru/film/4541/",
+      "description": "Труман начинает замечать странности в своём безупречном городе. Он ещё не знает, что за каждым его шагом следят телекамеры."
     },
     {
       "id": "kp-497",
@@ -292,7 +301,8 @@
       "altTitle": "Roman Holiday",
       "duration": 7080,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_497.jpg",
-      "url": "https://www.kinopoisk.ru/film/497/"
+      "url": "https://www.kinopoisk.ru/film/497/",
+      "description": "Устав от официальных приёмов, принцесса Анна сбегает на прогулку по Риму и знакомится с американским репортёром."
     },
     {
       "id": "kp-356",
@@ -302,7 +312,8 @@
       "altTitle": "Some Like It Hot",
       "duration": 7140,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_356.jpg",
-      "url": "https://www.kinopoisk.ru/film/356/"
+      "url": "https://www.kinopoisk.ru/film/356/",
+      "description": "Два музыканта становятся свидетелями бандитской расправы и, спасаясь от погони, присоединяются к женскому джазовому оркестру."
     },
     {
       "id": "kp-627",
@@ -312,7 +323,8 @@
       "altTitle": "Cast Away",
       "duration": 8580,
       "image": "https://st.kp.yandex.net/images/film_iphone/iphone360_627.jpg",
-      "url": "https://www.kinopoisk.ru/film/627/"
+      "url": "https://www.kinopoisk.ru/film/627/",
+      "description": "После крушения самолёта сотрудник службы доставки Чак Ноланд оказывается один на необитаемом острове."
     },
     {
       "id": "graeber-truth",
@@ -321,6 +333,34 @@
       "subtitle": "Дэвид Гребер",
       "description": "Сборник эссе о воображении, человеческом сотрудничестве и возможности менять общество.",
       "image": "asset:mockBookGraeberTruth"
+    },
+    {
+      "id": "isbn-9781484751114",
+      "type": "book",
+      "title": "The Lion King",
+      "altTitle": "Король Лев",
+      "subtitle": "Disney Book Group",
+      "description": "Иллюстрированная книга Disney Press на английском языке. ISBN 9781484751114.",
+      "image": "asset:openLionKingDisney",
+      "url": "https://books.google.com/books?vid=ISBN9781484751114",
+      "source": "https://github.com/MarcosHenrique10/DSN-books-07/blob/9334a5fece1568dc2570d296479fd28ea1608514/books/lion-king-v2/OEBPS/package.opf",
+      "isbn": "9781484751114",
+      "coverSource": "https://github.com/MarcosHenrique10/DSN-books-07/blob/9334a5fece1568dc2570d296479fd28ea1608514/books/lion-king-v2/OEBPS/images/001.jpg",
+      "language": "en"
+    },
+    {
+      "id": "isbn-9781484749500",
+      "type": "book",
+      "title": "The Lion King: A Day Without Pumbaa",
+      "altTitle": "Король Лев: день без Пумбы",
+      "subtitle": "Disney Book Group",
+      "description": "Иллюстрированная книга Disney Press на английском языке. ISBN 9781484749500.",
+      "image": "asset:openLionKingPumbaa",
+      "url": "https://books.google.com/books?vid=ISBN9781484749500",
+      "source": "https://github.com/MarcosHenrique10/DSN-books-07/blob/9334a5fece1568dc2570d296479fd28ea1608514/books/lion-king-a-day-without-pumbaa/OEBPS/package.opf",
+      "isbn": "9781484749500",
+      "coverSource": "https://github.com/MarcosHenrique10/DSN-books-07/blob/9334a5fece1568dc2570d296479fd28ea1608514/books/lion-king-a-day-without-pumbaa/OEBPS/images/001.jpg",
+      "language": "en"
     }
   ],
   "shelves": [

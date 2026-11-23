@@ -21,7 +21,7 @@ final class HomeMusicCaption extends LinearLayout {
         setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         setPadding(0, 0, host.dp(8), 0);
         setMinimumHeight(host.dp(40));
-        if (!item.subtitle.isEmpty() && !"playlist".equals(item.type)) {
+        if (!item.subtitle.isEmpty() && !"playlist".equals(item.type) && !compilation(item)) {
             Catalog.Item artist = artistFor(item, catalog);
             FrameLayout avatar = avatar(host, item.subtitle, artist, item.artistImage);
             LayoutParams lp = new LayoutParams(host.dp(40), host.dp(40));
@@ -67,6 +67,12 @@ final class HomeMusicCaption extends LinearLayout {
         return new Catalog.Item("dz-" + id, "artist", item.subtitle, "", "", picture, "", "https://www.deezer.com/artist/" + id);
     }
 
+    static boolean compilation(Catalog.Item item) {
+        if (!"album".equals(item.type) || !item.artistId.isEmpty() || !item.relatedId.isEmpty()) return false;
+        String artist = Catalog.normalize(item.subtitle);
+        return "разные исполнители".equals(artist) || "various artists".equals(artist);
+    }
+
     private static FrameLayout avatar(MainActivity host, String name, Catalog.Item artist, String portrait) {
         FrameLayout frame = new FrameLayout(host);
         GradientDrawable circle = new GradientDrawable();
@@ -91,11 +97,15 @@ final class HomeMusicCaption extends LinearLayout {
         return frame;
     }
 
-    private static String initials(String name) {
+    static String initials(String name) {
         String[] words = name.trim().split("\\s+");
         StringBuilder glyphs = new StringBuilder();
         if (!words[0].isEmpty()) glyphs.appendCodePoint(words[0].codePointAt(0));
-        if (words.length > 1) glyphs.appendCodePoint(words[words.length - 1].codePointAt(0));
+        if (words.length > 1) {
+            String last = words[words.length - 1];
+            if (last.matches("[0-9]{1,3}")) glyphs.append(last);
+            else glyphs.appendCodePoint(last.codePointAt(0));
+        }
         return glyphs.toString().toUpperCase(Locale.ROOT);
     }
 

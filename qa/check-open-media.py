@@ -108,29 +108,42 @@ def main():
     parser.add_argument("--apk", type=Path, help="require matching catalog, book, art and uncompressed media bytes in this APK")
     args = parser.parse_args()
     catalog = json.loads((ROOT / "media/open/catalog.json").read_text())
+    catalog.extend(json.loads((ROOT / "discovery.json").read_text())["books"])
     credits = (ROOT / "media/open/credits.txt").read_text()
     index = dict((key, ROOT / "ios_visual" / path) for key, path, _ in
-                 (row.split("\t") for row in (ROOT / "ios_visual/open.tsv").read_text().splitlines()))
+                 (row.split("\t") for table in ("open.tsv", "poetry.tsv")
+                  for row in (ROOT / "ios_visual" / table).read_text().splitlines()))
     ids = {item["id"] for item in catalog}
     require(len(ids) == len(catalog), "duplicate catalog IDs")
+    print_editions = {item["id"]: item for item in catalog if item["type"] == "book"}
+    recordings = set()
     media, books = [], []
     for item in catalog:
         require(item["title"] in credits and item["source"] in credits, f'{item["id"]}: missing provenance')
         require(index[item["image"].removeprefix("asset:")].is_file(), f'{item["id"]}: missing artwork')
         if item["type"] == "book":
-            body = (ROOT / "media/open/books" / (item["id"] + ".txt")).read_text().strip()
+            path = ROOT / "media/open/books" / (item["id"] + ".txt")
+            raw = path.read_bytes()
+            body = raw.decode("utf-8").strip()
+            if "textSha256" in item:
+                require(hashlib.sha256(raw).hexdigest() == item["textSha256"], f'{item["id"]}: print edition differs from source')
             paragraphs = body.split("\n\n")
             words = len(re.findall(r"[А-Яа-яЁё]+", body))
-            require(words >= 350 and len(set(paragraphs)) / len(paragraphs) > .85,
+            minimum = 150 if "textSha256" in item else 350
+            require(words >= minimum and len(set(paragraphs)) / len(paragraphs) > .85,
                     f'{item["id"]}: incomplete or repeating body')
             books.append({"id": item["id"], "words": words, "paragraphs": len(paragraphs)})
         else:
             if item["type"] == "audiobook":
-                require(item["relatedId"] in ids and "синтез речи" in item["subtitle"].lower(),
-                        f'{item["id"]}: audio edition lacks title binding or narration label')
+                edition = print_editions.get(item["relatedId"])
+                require(edition is not None and item["title"] == edition["title"]
+                        and item["subtitle"] == edition["subtitle"] + " · синтез речи" and item["source"] == edition["source"],
+                        f'{item["id"]}: recording and printed edition must match work, author and source')
+                recordings.add(edition["id"])
             media.append(analyze(item))
     require(len(set(m["sha256"] for m in media)) == len(media), "different titles share an excerpt")
-    for kind, minimum in (("movie", 5), ("track", 10), ("book", 5), ("audiobook", 5)):
+    require(recordings == set(print_editions), "some printed works have no corresponding recording")
+    for kind, minimum in (("movie", 5), ("track", 10), ("book", 10), ("audiobook", 10)):
         require(sum(item["type"] == kind for item in catalog) >= minimum, "missing " + kind)
     report = {"schema_version": 2, "acceptance": {
         "minimum_contiguous_seconds_per_stream": 30, "maximum_initial_offset_seconds": .15,
@@ -138,10 +151,10 @@ def main():
         "minimum_changing_one_second_video_intervals": 10,
     }, "media": media, "books": books}
     if args.apk:
-        paths = [ROOT / "media/open/catalog.json", ROOT / "media/open/credits.txt", ROOT / "ios_visual/open.tsv",
-                 *index.values()]
+        paths = [ROOT / "discovery.json", ROOT / "media/open/catalog.json", ROOT / "media/open/credits.txt", ROOT / "ios_visual/open.tsv",
+                 ROOT / "ios_visual/poetry.tsv", *index.values()]
         for row in catalog:
-            if row["media"]:
+            if row.get("media"):
                 paths.append(ROOT / row["media"].removeprefix("asset:///"))
             else:
                 paths.append(ROOT / "media/open/books" / (row["id"] + ".txt"))

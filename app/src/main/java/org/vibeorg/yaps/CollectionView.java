@@ -19,7 +19,6 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -61,7 +60,6 @@ final class CollectionView extends LinearLayout {
         final Map<Section, Integer> favoriteOffsets = new EnumMap<>(Section.class);
         final Map<Section, Integer> downloadOffsets = new EnumMap<>(Section.class);
         final Set<String> hiddenDemoDownloads = new HashSet<>();
-        boolean bannerDismissed;
     }
 
     interface Actions {
@@ -82,14 +80,17 @@ final class CollectionView extends LinearLayout {
     private final ShelfState state;
     private final List<Catalog.Item> ownPlaylists;
     private final LinearLayout navigation;
+    private final FrameLayout screen;
     private final ScrollView scroll;
     private final LinearLayout content;
     private final Map<Section, List<Catalog.Item>> sections;
     private final List<Section> order;
     private boolean editing;
+    private FrameLayout orderTip;
+    private boolean reordered;
     private float widthDp;
 
-    CollectionView(MainActivity host, int shelf, List<Catalog.Item> items, List<Catalog.Item> recent,
+    CollectionView(MainActivity host, int shelf, List<Catalog.Item> items,
                    List<Catalog.Item> ownPlaylists, SharedPreferences settings, ShelfState state,
                    Actions actions) {
         super(host);
@@ -101,14 +102,14 @@ final class CollectionView extends LinearLayout {
         this.settings = settings;
         this.state = state;
         this.actions = actions;
-        this.sections = group(items, recent, ownPlaylists, shelf);
+        this.sections = group(items, ownPlaylists, shelf);
         this.order = getOrder();
         widthDp = host.getResources().getConfiguration().screenWidthDp;
         setOrientation(VERTICAL);
         setBackgroundColor(Color.BLACK);
         navigation = ui.row();
         navigation.setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        FrameLayout screen = new FrameLayout(host);
+        screen = new FrameLayout(host);
         addView(screen, new LayoutParams(-1, -1));
         scroll = new ScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
@@ -144,30 +145,105 @@ final class CollectionView extends LinearLayout {
             }
         });
         navigation.addView(tabs, new LayoutParams(0, -1, 1));
-        FrameLayout change = ui.icon(editing ? "iconDone" : "iconChangeOrder",
-                editing ? "Готово" : "Изменить порядок", 40, 20,
-                editing ? 0xffa332ff : (order.size() > 1 ? IosShelfUi.SUBTITLE : 0x4dffffff), null);
-        change.setEnabled(editing || order.size() > 1);
-        change.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-        if (order.size() > 1) change.setOnClickListener(v -> {
-            if (editing) finishEditing();
-            else editing = true;
-            drawNav();
-            drawShelf();
-        });
-        LayoutParams changeBox = new LayoutParams(ui.dp(40), ui.dp(40));
-        changeBox.leftMargin = -ui.dp(14);
-        navigation.addView(change, changeBox);
+        if (order.size() > 2) {
+            FrameLayout change = ui.icon(editing ? "iconDone" : "iconChangeOrder",
+                    editing ? "Готово" : "Изменить порядок", 40, 20,
+                    editing ? 0xffa332ff : IosShelfUi.SUBTITLE, this::toggleEditing);
+            LayoutParams changeBox = new LayoutParams(ui.dp(40), ui.dp(40));
+            changeBox.leftMargin = -ui.dp(14);
+            navigation.addView(change, changeBox);
+        }
         FrameLayout avatar = ui.profileButton(actions::openProfile);
         LayoutParams avatarBox = new LayoutParams(ui.dp(48), ui.dp(48));
         avatarBox.setMargins(ui.dp(8), 0, ui.dp(16), 0);
         navigation.addView(avatar, avatarBox);
     }
 
+    private void toggleEditing() {
+        hideTip(true);
+        if (editing) finishEditing();
+        else editing = true;
+        drawNav();
+        drawShelf();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        post(this::showOrderTip);
+    }
+
+    private void showOrderTip() {
+        if (!isAttachedToWindow() || !isShown() || editing || order.size() <= 2 || orderTip != null
+                || settings.getBoolean("collection_order_tip_seen", false)) return;
+        settings.edit().putBoolean("collection_order_tip_seen", true).apply();
+        FrameLayout bubble = new FrameLayout(host);
+        orderTip = bubble;
+        View pointer = new View(host);
+        pointer.setRotation(45);
+        pointer.setBackgroundColor(Color.WHITE);
+        FrameLayout.LayoutParams tip = new FrameLayout.LayoutParams(ui.dp(12), ui.dp(12), Gravity.TOP | Gravity.RIGHT);
+        tip.topMargin = ui.dp(4);
+        tip.rightMargin = ui.dp(32);
+        bubble.addView(pointer, tip);
+        TextView label = ui.text("Здесь можно менять порядок блоков", 15, Color.BLACK, true);
+        label.setGravity(Gravity.CENTER);
+        label.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10));
+        label.setBackground(ui.capsule(Color.WHITE, 16));
+        FrameLayout.LayoutParams textBox = new FrameLayout.LayoutParams(-2, -2);
+        textBox.topMargin = ui.dp(8);
+        bubble.addView(label, textBox);
+        bubble.setOnClickListener(v -> toggleEditing());
+        FrameLayout.LayoutParams box = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT);
+        box.setMargins(ui.dp(16), ui.dp(49), ui.dp(52), 0);
+        screen.addView(bubble, box);
+        bubble.setAlpha(0);
+        bubble.setTranslationY(ui.dp(4));
+        bubble.animate().alpha(1).translationY(0).setDuration(400).start();
+    }
+
+    private void hideTip(boolean animate) {
+        FrameLayout bubble = orderTip;
+        if (bubble == null) return;
+        bubble.animate().cancel();
+        bubble.setClickable(false);
+        if (!animate) {
+            orderTip = null;
+            screen.removeView(bubble);
+            return;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            bubble.animate().setUpdateListener(anim -> {
+                float blur = ui.dp(4) * anim.getAnimatedFraction();
+                if (blur > 0) bubble.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                        blur, blur, android.graphics.Shader.TileMode.CLAMP));
+            });
+        }
+        bubble.animate().alpha(0).scaleX(.9f).scaleY(.9f).setDuration(400).withEndAction(() -> {
+            if (orderTip == bubble) orderTip = null;
+            screen.removeView(bubble);
+        }).start();
+    }
+
+    void leave() {
+        hideTip(false);
+        if (editing) {
+            finishEditing();
+            drawNav();
+            drawShelf();
+        }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        hideTip(false);
+        super.onDetachedFromWindow();
+    }
+
     private void drawShelf() {
         content.removeAllViews();
         content.setPadding(0, ui.dp(57), 0, Math.max(ui.dp(16), host.chromeClearance() + ui.dp(16)));
-        if (selectedShelf == 1 && !state.bannerDismissed && !settings.getBoolean("collection_banner_dismissed", false)) drawSmartDownloads();
+        if (selectedShelf == 1 && !AutoDownloadCard.dismissed(settings)) {
+            AutoDownloadCard.addTo(content, host, this::drawShelf);
+        }
         if (order.isEmpty()) {
             LinearLayout empty = ui.column();
             empty.setGravity(Gravity.CENTER);
@@ -267,16 +343,14 @@ final class CollectionView extends LinearLayout {
             if (!editing) {
                 IosShelfUi.pressScale(cardView, .97f);
                 cardView.setContentDescription(item.title);
-                cardView.setOnClickListener(v -> {
-                    if (landscape && !item.media.isEmpty()) actions.play(item, items);
-                    else host.open(item);
-                });
+                cardView.setOnClickListener(v -> host.openCollectionItem(item));
                 cardView.setOnLongClickListener(v -> {
                     actions.itemMenu(item);
                     return true;
                 });
             }
-            row.addView(cardView, spaced(ui.dp(width), -2));
+            View cell = editing ? cardView : withMenu(host, ui, cardView, item, () -> actions.itemMenu(item));
+            row.addView(cell, spaced(ui.dp(width), -2));
         }
         strip.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
         block.addView(strip, new LayoutParams(-1, -2));
@@ -346,6 +420,7 @@ final class CollectionView extends LinearLayout {
     private void addTrackRow(LinearLayout column, Catalog.Item item, int index, boolean topGap, boolean bottomGap,
                              List<Catalog.Item> tracks) {
         LinearLayout row = shelves.trackRow(item, editing ? null : () -> actions.play(item, tracks));
+        if (!editing) row.setOnLongClickListener(v -> { actions.itemMenu(item); return true; });
         if (index < 2) {
             row.getChildAt(0).setId(index == 0 ? R.id.collection_first_track_cover : R.id.collection_second_track_cover);
         }
@@ -377,6 +452,18 @@ final class CollectionView extends LinearLayout {
         header.addView(ui.headline(section.title, 24, Color.WHITE), new LayoutParams(0, -2, 1));
         header.addView(grip());
         block.addView(header, new LayoutParams(-1, -2));
+    }
+
+    static FrameLayout withMenu(MainActivity host, IosShelfUi ui, View card, Catalog.Item item, Runnable action) {
+        FrameLayout frame = new FrameLayout(host);
+        frame.addView(card, new FrameLayout.LayoutParams(-1, -2));
+        FrameLayout more = ui.icon("iconMore", "Действия " + item.title, 32, 15, Color.WHITE, action);
+        View glyph = more.getChildAt(0);
+        glyph.setBackground(ui.capsule(0xaa151515, 12));
+        glyph.setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2));
+        glyph.setLayoutParams(new FrameLayout.LayoutParams(ui.dp(22), ui.dp(22), Gravity.CENTER));
+        frame.addView(more, new FrameLayout.LayoutParams(ui.dp(32), ui.dp(32), Gravity.TOP | Gravity.RIGHT));
+        return frame;
     }
 
     private View grip() {
@@ -414,6 +501,24 @@ final class CollectionView extends LinearLayout {
             setOrientation(VERTICAL);
             setContentDescription("Изменить порядок: " + section.title);
             setOnClickListener(v -> openOrReorder(section));
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            shake();
+        }
+
+        private void shake() {
+            if (!editing || dragging || !android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+            int direction = section.ordinal() % 2 == 0 ? 1 : -1;
+            android.view.animation.RotateAnimation wiggle = new android.view.animation.RotateAnimation(
+                    -.45f * direction, .45f * direction, android.view.animation.Animation.RELATIVE_TO_SELF, .5f,
+                    android.view.animation.Animation.RELATIVE_TO_SELF, .5f);
+            wiggle.setDuration(180 + section.ordinal() % 3 * 13);
+            wiggle.setRepeatCount(android.view.animation.Animation.INFINITE);
+            wiggle.setRepeatMode(android.view.animation.Animation.REVERSE);
+            wiggle.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            startAnimation(wiggle);
         }
 
         @Override public boolean onInterceptTouchEvent(MotionEvent event) { return true; }
@@ -462,6 +567,7 @@ final class CollectionView extends LinearLayout {
         private void beginDrag() {
             if (!isAttachedToWindow() || !editing) return;
             animate().cancel();
+            clearAnimation();
             dragging = true;
             getParent().requestDisallowInterceptTouchEvent(true);
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -515,6 +621,7 @@ final class CollectionView extends LinearLayout {
                 if (!dragging) {
                     setBackground(null);
                     setTranslationZ(0);
+                    shake();
                 }
             }).start();
         }
@@ -555,6 +662,7 @@ final class CollectionView extends LinearLayout {
         slideAfterLayout(other, otherY);
         if (!held) slideAfterLayout(active, activeY);
         java.util.Collections.swap(order, from, target);
+        reordered = true;
     }
 
     private void slideAfterLayout(View block, float previousY) {
@@ -577,6 +685,8 @@ final class CollectionView extends LinearLayout {
     }
 
     private void persistOrder() {
+        if (!reordered) return;
+        reordered = false;
         List<Section> persisted = getStoredOrder();
         int next = 0;
         for (int i = 0; i < persisted.size(); i++) {
@@ -634,72 +744,10 @@ final class CollectionView extends LinearLayout {
         return params;
     }
 
-    private void drawSmartDownloads() {
-        boolean smart = settings.getBoolean("collection_smart_downloads", true);
-        FrameLayout card = new FrameLayout(host);
-        GradientDrawable surface = ui.capsule(0x14ffffff, 18);
-        surface.setStroke(Math.max(1, ui.dp(.67f)), 0x14ffffff);
-        card.setBackground(surface);
-        if (smart) {
-            View glow = new View(host);
-            GradientDrawable glowShader = new GradientDrawable();
-            glowShader.setShape(GradientDrawable.OVAL);
-            glowShader.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-            glowShader.setGradientRadius(ui.dp(44));
-            glowShader.setColors(new int[]{0x55a332ff, 0x00a332ff});
-            glow.setBackground(glowShader);
-            card.addView(glow, new FrameLayout.LayoutParams(ui.dp(88), ui.dp(88), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        }
-        LinearLayout labels = ui.column();
-        labels.setGravity(Gravity.CENTER);
-        labels.setPadding(ui.dp(24), ui.dp(24), ui.dp(24), ui.dp(24));
-        labels.addView(ui.icon("iconDownload", null, 24, 24,
-                smart ? 0xffa332ff : 0x4dffffff, null));
-        TextView title = ui.headline(smart ? "Автоскачивание включено" : "Автоскачивание выключено",
-                28, Color.WHITE);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, ui.dp(12), 0, ui.dp(8));
-        labels.addView(title);
-        TextView hint = ui.text("Можно слушать Мою волну и любимые треки без сети",
-                15, IosShelfUi.SUBTITLE, false);
-        hint.setGravity(Gravity.CENTER);
-        labels.addView(hint);
-        TextView action = ui.text(smart ? "Настроить" : "Включить", 15, Color.BLACK, true);
-        action.setPadding(ui.dp(16), 0, ui.dp(16), 0);
-        action.setGravity(Gravity.CENTER);
-        action.setBackground(ui.capsule(Color.WHITE, 24));
-        action.setOnClickListener(v -> {
-            settings.edit().putBoolean("collection_smart_downloads", !smart).apply();
-            drawShelf();
-        });
-        LayoutParams actionBox = new LayoutParams(-2, ui.dp(40));
-        actionBox.topMargin = ui.dp(12);
-        labels.addView(action, actionBox);
-        card.addView(labels, new FrameLayout.LayoutParams(-1, -2));
-        FrameLayout.LayoutParams closeBox = new FrameLayout.LayoutParams(ui.dp(40), ui.dp(40), Gravity.TOP | Gravity.RIGHT);
-        card.addView(ui.icon("iconCross", "Закрыть", 40, 16, IosShelfUi.SUBTITLE, () -> {
-            state.bannerDismissed = true;
-            settings.edit().putBoolean("collection_banner_dismissed", true).apply();
-            drawShelf();
-        }), closeBox);
-        LayoutParams params = new LayoutParams(-1, -2);
-        params.setMargins(ui.dp(16), ui.dp(8), ui.dp(16), 0);
-        content.addView(card, params);
-    }
-
-    static Map<Section, List<Catalog.Item>> group(List<Catalog.Item> items, List<Catalog.Item> recent,
-                                                  List<Catalog.Item> ownPlaylists, int shelf) {
+    private static Map<Section, List<Catalog.Item>> group(List<Catalog.Item> items,
+                                                           List<Catalog.Item> ownPlaylists, int shelf) {
         Map<Section, List<Catalog.Item>> result = new EnumMap<>(Section.class);
-        Map<String, Catalog.Item> mixed = new LinkedHashMap<>();
-        if (shelf == 0) {
-            for (Catalog.Item item : recent) {
-                if (Section.forItem(item) == Section.CINEMA || Section.forItem(item) == Section.BOOKS) {
-                    mixed.putIfAbsent(item.key(), item);
-                }
-            }
-        }
-        for (Catalog.Item item : items) mixed.putIfAbsent(item.key(), item);
-        for (Catalog.Item item : mixed.values()) {
+        for (Catalog.Item item : items) {
             Section section = Section.forItem(item);
             if (section != null) result.computeIfAbsent(section, ignored -> new ArrayList<>()).add(item);
         }

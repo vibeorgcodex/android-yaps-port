@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 /** Reads only cards and shelf names rendered by the public, signed-out storefront. */
 final class PublicStorefront {
     static final String FILMS = "https://www.kinopoisk.ru/";
+    static final String HD = "https://hd.kinopoisk.ru/";
     static final String BOOKS = "https://books.yandex.ru/";
     private static final Pattern FILM = Pattern.compile("/(film|series)/(\\d+)/?");
     private static final Pattern BOOK = Pattern.compile("/(books|audiobooks)/([A-Za-z0-9_-]{3,60})/?");
@@ -26,16 +27,27 @@ final class PublicStorefront {
     static final int SHELVES = 40, CARDS = 60;
 
     static List<Catalog.Shelf> fetch(int tab) throws IOException {
-        String address = tab == 2 ? FILMS : BOOKS;
-        Document page = Jsoup.connect(address).userAgent("ProtoPlusAndroid/1.5")
+        if (tab == 2) {
+            try {
+                List<Catalog.Shelf> streaming = parse(tab, homepage(HD));
+                if (!streaming.isEmpty()) return streaming;
+            } catch (IOException unavailable) {
+                // The public streaming and editorial homepages are independently accessible.
+            }
+        }
+        return parse(tab, homepage(tab == 2 ? FILMS : BOOKS));
+    }
+
+    private static Document homepage(String address) throws IOException {
+        return Jsoup.connect(address).userAgent("ProtoPlusAndroid/1.5.1")
                 .header("Accept-Language", "ru-RU,ru;q=0.9").timeout(4000).maxBodySize(4 * 1024 * 1024)
                 .followRedirects(false).get();
-        return parse(tab, page);
     }
 
     static List<Catalog.Shelf> parse(int tab, Document page) {
-        String origin = tab == 2 ? FILMS : BOOKS;
-        if (!page.baseUri().equals(origin) || page.selectFirst("form[action*=captcha],iframe[src*=captcha]") != null)
+        String origin = page.baseUri();
+        boolean official = tab == 2 ? FILMS.equals(origin) || HD.equals(origin) : BOOKS.equals(origin);
+        if (!official || page.selectFirst("form[action*=captcha],iframe[src*=captcha]") != null)
             return Collections.emptyList();
         List<Catalog.Shelf> shelves = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -82,8 +94,17 @@ final class PublicStorefront {
         URI uri;
         try { uri = URI.create(link.absUrl("href")); }
         catch (IllegalArgumentException badUrl) { return null; }
-        if (!origin.equals("https://" + uri.getHost() + "/") || !"https".equals(uri.getScheme())) return null;
+        String host = "https://" + uri.getHost() + "/";
+        if (!"https".equals(uri.getScheme()) || !(host.equals(origin) || tab == 2 && FILMS.equals(host))) return null;
         Matcher path = (tab == 2 ? FILM : BOOK).matcher(uri.getPath());
+        if (path.matches()) return path;
+        // Streaming tile URLs can identify a video by UUID. Only an explicit catalog ID maps to a film.
+        if (!HD.equals(host) || !uri.getPath().matches("/(film|series)/[A-Za-z0-9-]+/?")) return null;
+        Element identified = link.closest("[data-kinopoisk-id],[data-kp-id]");
+        if (identified == null) return null;
+        String id = identified.hasAttr("data-kinopoisk-id") ? identified.attr("data-kinopoisk-id") : identified.attr("data-kp-id");
+        if (!id.matches("[1-9][0-9]{0,9}")) return null;
+        path = FILM.matcher((uri.getPath().startsWith("/series/") ? "/series/" : "/film/") + id + "/");
         return path.matches() ? path : null;
     }
 
@@ -126,18 +147,23 @@ final class PublicStorefront {
         if (title.isEmpty()) title = img.attr("alt").trim();
         title = title.replaceFirst("(?iu)^(?:постер|обложка)(?: фильма| книги| сериала)?\\s*[:—–-]\\s*", "");
         if (title.isEmpty() || title.length() > 180 || title.matches("(?iu)(?:постер|обложка|афиша|книга|аудиокнига|сериал|фильм)(?: книги| фильма)?")) return null;
-        String subtitle = "";
+        String subtitle = "", description = "";
         Element tile = link.parent();
         if (tile != null && tile.select("a[href]:has(img)").size() <= 1) {
             Element author = tile.selectFirst("[itemprop=author],[class*=uthor],a[href*=/authors/]");
             if (author != null) subtitle = author.text();
+            Element synopsis = tile.selectFirst("[itemprop=description],[class*=ynopsis],[class*=hortDescription],[data-testid=description]");
+            if (synopsis != null) {
+                String copy = synopsis.hasAttr("content") ? synopsis.attr("content").trim() : synopsis.text().trim();
+                if (copy.length() >= 20 && copy.length() <= 1200 && copy.split("\\s+").length >= 4) description = copy;
+            }
             if (tile.text().matches("(?s).*(?<![0-9])(?:16|18)\\s*\\+.*")) return null;
         }
         String type = tab == 2 ? (path.group(1).equals("series") ? "series" : "movie")
                 : (path.group(1).equals("books") ? "book" : "audiobook");
         String id = (tab == 2 ? "kp-" : "yb-") + path.group(2);
-        Catalog.Item item = new Catalog.Item(id, type, title, subtitle, "", image, "",
-                origin + path.group(1) + "/" + path.group(2) + "/");
+        Catalog.Item item = new Catalog.Item(id, type, title, subtitle, description, image, "",
+                (tab == 2 ? FILMS : BOOKS) + path.group(1) + "/" + path.group(2) + "/");
         return tab != 3 || DiscoveryCatalog.generalBook(item) ? item : null;
     }
 

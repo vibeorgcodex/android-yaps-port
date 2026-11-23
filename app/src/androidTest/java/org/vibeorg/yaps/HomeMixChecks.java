@@ -45,20 +45,21 @@ final class HomeMixChecks {
             }
             return null;
         });
-        ImageView play = stationControl(runner, host);
+        String gestures = HomeScrollChecks.run(runner, host);
+        findStation(runner, host);
         if (onUi(runner, host::chromeMusicPlaying)) {
-            onUi(runner, () -> {host.toggleChromePlayer(); return null;});
+            onUi(runner, () -> { host.toggleChromePlayer(); return null; });
             await(() -> onUi(runner, () -> !host.chromeMusicPlaying()), "Initial player did not pause");
         }
-        onUi(runner, play::performClick);
-        await(() -> onUi(runner, () -> playbackMatches(host, true)), "Station did not start with a Pause control");
+        onUi(runner, () -> host.findViewById(R.id.promo_center_art).performClick());
+        await(() -> onUi(runner, host::chromeMusicPlaying), "Tapping the station artwork did not start playback");
         Catalog.Item started = onUi(runner, host::chromeMusic);
-        // First playback adds a Recently entry and can replace the Home hierarchy.
-        onUi(runner, () -> host.findViewById(R.id.promo_station_play).performClick());
-        await(() -> onUi(runner, () -> playbackMatches(host, false)), "Station did not pause with a Play control");
-        if (!onUi(runner, () -> started.key().equals(host.chromeMusic().key()))) throw new AssertionError("Pause switched tracks");
+        if (onUi(runner, () -> host.findViewById(R.id.promo_station_play) != null))
+            throw new AssertionError("Playback inserted a separate button on the mix card");
+        onUi(runner, () -> host.findViewById(R.id.promo_center_art).performClick());
+        await(() -> onUi(runner, () -> !host.chromeMusicPlaying()), "Tapping the station artwork did not pause it");
         String demoAlbum = checkCleanDemo(runner, activity, host, catalog.local());
-        return "Clean demo album with portrait and artist navigation: «" + demoAlbum + "»; " + geometry + "; 8 aligned bylines at 138–272 dp, portrait and initials verified; station started and paused «" + started.title + "»";
+        return "Clean demo album with portrait and artist navigation: «" + demoAlbum + "»; " + geometry + "; " + gestures + "; 8 aligned bylines at 138–272 dp; station artwork started and paused «" + started.title + "»";
     }
 
     private static String checkCleanDemo(Instrumentation runner, Supplier<MainActivity> activity,
@@ -167,19 +168,19 @@ final class HomeMixChecks {
         if (!portrait && !"НИ".contentEquals(((TextView) avatar.getChildAt(0)).getText())) throw new AssertionError("Missing initials");
     }
 
-    private static boolean playbackMatches(MainActivity host, boolean playing) {
-        ImageView button = host.findViewById(R.id.promo_station_play);
-        return button != null && button.isShown() && button.isSelected() == playing && host.chromeMusicPlaying() == playing
-                && button.getContentDescription().toString().startsWith(playing ? "Пауза" : "Слушать");
-    }
-
-    private static ImageView stationControl(Instrumentation runner, MainActivity host) {
+    private static void findStation(Instrumentation runner, MainActivity host) {
         for (int n = 0; n < 30; n++) {
-            ImageView button = onUi(runner, () -> host.findViewById(R.id.promo_station_play));
-            if (button != null && onUi(runner,button::isShown)) return button;
+            if (onUi(runner, () -> {
+                if (host.findViewById(R.id.promo_station_play) != null) throw new AssertionError("Extra station play button in Home");
+                java.util.ArrayList<View> captions = new java.util.ArrayList<>();
+                host.findViewById(R.id.promo_pager).findViewsWithText(captions, "Моя волна", View.FIND_VIEWS_WITH_TEXT);
+                for (View view : captions) if (view instanceof TextView
+                        && ((TextView) view).getText().toString().startsWith("Моя волна")) return true;
+                return false;
+            })) return;
             advance(runner, host);
         }
-        throw new AssertionError("No playable station in the home mix");
+        throw new AssertionError("No station in the home mix");
     }
 
     private static void advance(Instrumentation runner, MainActivity host) {

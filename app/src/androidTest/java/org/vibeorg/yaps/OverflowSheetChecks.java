@@ -1,13 +1,10 @@
 package org.vibeorg.yaps;
 
 import android.app.Instrumentation;
-import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 
 /** Drive the book overflow and the track share dialog in the installed application. */
@@ -30,20 +27,20 @@ final class OverflowSheetChecks {
         bounds(runner, "Оглавление");
         bounds(runner, "Поиск по книге");
         bounds(runner, "Уже прочитано");
-        String bookFrame = capture(runner, "book");
+        String bookFrame = ScreenCapture.save(runner, "overflow", "book");
         tap(runner, "Закрыть");
         awaitHost(runner, host);
         runner.runOnMainSync(() -> host.showItemMenu(song));
         bounds(runner, "Нравится");
         bounds(runner, "Добавить в плейлист");
         bounds(runner, "Играть следующим");
-        String trackFrame = capture(runner, "track");
+        String trackFrame = ScreenCapture.save(runner, "overflow", "track");
         tap(runner, "Поделиться");
         bounds(runner, "Telegram");
         bounds(runner, "WhatsApp");
         bounds(runner, "Ссылка");
         bounds(runner, "Ещё");
-        String shareFrame = capture(runner, "share");
+        String shareFrame = ScreenCapture.save(runner, "overflow", "share");
         tap(runner, "Ссылка");
         awaitHost(runner, host);
         android.content.ClipboardManager clipboard = host.getSystemService(android.content.ClipboardManager.class);
@@ -108,17 +105,6 @@ final class OverflowSheetChecks {
 
     private static void tap(Instrumentation runner, String label) {
         if (!find(runner, label).performAction(AccessibilityNodeInfo.ACTION_CLICK)) throw new AssertionError("Tap failed: " + label);
-    }
-
-    private static String capture(Instrumentation runner, String name) throws IOException {
-        SystemClock.sleep(400);
-        Bitmap frame = runner.getUiAutomation().takeScreenshot();
-        File file = new File(runner.getTargetContext().getExternalFilesDir(null), "qa-overflow-" + name + ".png");
-        if (frame == null) throw new IOException("Missing window " + name);
-        try (FileOutputStream out = new FileOutputStream(file)) {
-            if (!frame.compress(Bitmap.CompressFormat.PNG,100,out)) throw new IOException("Save failed");
-        } finally { frame.recycle(); }
-        return "QA_SCREEN_" + name + "=" + file.getAbsolutePath();
     }
 
     private OverflowSheetChecks() {}

@@ -26,6 +26,11 @@ final class IosContentLayout {
         return Math.max(1, viewport / 2 + rotatedHalf - PEEK);
     }
 
+    static float albumShelfWidth(float viewport) {
+        int whole = Math.max(2, (int) Math.ceil((viewport - 16) / 232f - .5f));
+        return Math.max(1f, (viewport - 16 - 8 * whole) / (whole + .5f));
+    }
+
     static float mediumMusicCard(float viewportDp) {
         return shelfCard(viewportDp, 2, 8, 224);
     }

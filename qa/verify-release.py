@@ -11,6 +11,7 @@ from zipfile import ZIP_STORED, ZipFile
 root = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("apk", type=Path)
+p.add_argument("--package", choices=("org.vibeorg.yaps", "org.vibeorg.yaps.demo.plus", "org.vibeorg.yaps.demo.likes"), default="org.vibeorg.yaps")
 p.add_argument("--previous", type=Path, help="APK to update in place")
 p.add_argument("--tools", required=True, type=Path, help="Android SDK Build Tools directory")
 p.add_argument("--output", type=Path)
@@ -38,7 +39,7 @@ def inspect(apk):
 
 
 report = inspect(args.apk)
-if not report["signature_v2"] or report["package"] != "org.vibeorg.yaps":
+if not report["signature_v2"] or report["package"] != args.package:
     raise SystemExit("Unexpected signature scheme or package")
 subprocess.run([args.tools / "zipalign", "-c", "4", args.apk], check=True)
 assets = root / "app/src/main/assets"

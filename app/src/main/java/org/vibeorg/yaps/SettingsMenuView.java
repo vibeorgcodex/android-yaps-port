@@ -110,7 +110,7 @@ final class SettingsMenuView {
         page.addView(nav, new FrameLayout.LayoutParams(-1, ui.dp(56), Gravity.TOP));
         LinearLayout content = ui.column();
         scroll.addView(content);
-        content.setPadding(ui.dp(16), ui.dp(56 + 12), ui.dp(16), ui.dp(24));
+        content.setPadding(ui.dp(16), ui.dp(56 + 12), ui.dp(16), host.chromeClearance() + ui.dp(16));
         content.addView(body);
         return page;
     }

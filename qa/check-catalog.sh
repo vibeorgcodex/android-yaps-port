@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 toolchain="${YAPS_ANDROID_TOOLCHAIN:-$PWD/.android/toolchain}"
-if [[ ! -d "$toolchain" && -d /workspace/.android-yaps-toolchain ]]; then
+if [[ -z "${YAPS_ANDROID_TOOLCHAIN:-}" && ! -r "$toolchain/sdk/platforms/android-36/android.jar" && -r /workspace/.android-yaps-toolchain/sdk/platforms/android-36/android.jar ]]; then
     toolchain=/workspace/.android-yaps-toolchain
 fi
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$toolchain/sdk}}"
@@ -26,8 +26,10 @@ build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 jsoup=app/libs/jsoup-1.18.3.jar
 "$javac" --release 11 -cp "$platform:$jsoup" -d "$build_dir" \
-    app/src/main/java/org/vibeorg/yaps/{Catalog,CinemaFeed,DiscoveryCatalog,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,IosContentLayout}.java qa/CatalogLogicCheck.java
+    app/src/main/java/org/vibeorg/yaps/{Catalog,CinemaRequests,CinemaFeed,DiscoveryCatalog,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,SearchResults,IosContentLayout}.java qa/CatalogLogicCheck.java qa/SearchResultsCheck.java qa/CinemaRequestsCheck.java
 "$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.CatalogLogicCheck
+"$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.SearchResultsCheck
+"$java" -cp "$platform:$jsoup:$build_dir" org.vibeorg.yaps.CinemaRequestsCheck
 
 python3 - <<'PY'
 import json
@@ -133,6 +135,18 @@ for shelf in data['shelves']:
             assert (item['title'], item['subtitle']) == (proof['title'], proof['author'])
         else:
             assert item['id'] in film_art or item['id'] in {'kp-258687', 'kp-447301', 'local-shelf-project', 'kp-4540126', 'kp-5283168'}
+lion_books = [row for row in data['editions'] if row.get('isbn') in {'9781484751114', '9781484749500'}]
+assert len(lion_books) == 2 and len({row['image'] for row in lion_books}) == 2
+open_art = {row.split('\t')[0]: row.split('\t')[1] for row in (assets/'ios_visual/open.tsv').read_text().splitlines()}
+for row in lion_books:
+    assert row['altTitle'].startswith('Король Лев') and row['subtitle'] == 'Disney Book Group'
+    assert row['source'].endswith('package.opf') and row['coverSource'].endswith('images/001.jpg')
+    assert (assets/'ios_visual'/open_art[row['image'][6:]]).is_file()
+assert index['movie:kp-2360']['description'].startswith('После гибели')
+assert all(row['description'].strip() for row in data['editions'] if row['type'] in {'movie','series'})
+album = index['album:ost-lion-king-2019']
+assert album['altTitle'] == 'Король Лев' and album['releaseYear'] == 2019 and album['subtitle'] == 'Разные исполнители'
+assert album['coverSource'].endswith('/img/photos/music.jpg') and (assets/'ios_visual'/open_art[album['image'][6:]]).is_file()
 snippet = (assets/'media/open/books/excerpt-anna-karenina.txt').read_text()
 assert len(snippet.split()) == 711 and 'Все счастливые семьи похожи' in snippet and snippet.rstrip().endswith('не находил ответа.')
 jar = Path('app/libs/jsoup-1.18.3.jar')

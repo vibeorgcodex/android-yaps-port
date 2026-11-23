@@ -1,6 +1,6 @@
 # Проверка Android-порта
 
-Проверки собраны в [Android QA](../.github/workflows/android-qa.yml). При push, pull request или ручном запуске GitHub Actions собирает приложение и тесты, сохраняет их контрольные суммы и использует одну пару APK на API 26 и 36. Каждая платформа выполняет матрицу из четырёх размеров, сохраняет протоколы и сверяет расположение элементов главной с iOS. Для парного сравнения фотографий и записей нужны локальные архивы iOS. Измерения этой сборки приведены в [отчёте](RESULTS.md).
+Проверки собраны в [Android QA](../.github/workflows/android-qa.yml). При push, pull request или ручном запуске GitHub Actions собирает обычный APK и две демоверсии, сохраняет их контрольные суммы и тестирует те же файлы на API 26 и 36. Каждая платформа выполняет матрицу из четырёх размеров, сохраняет протоколы и сверяет расположение элементов главной с iOS. Для парного сравнения фотографий и записей нужны локальные архивы iOS. Измерения этой сборки приведены в [отчёте](RESULTS.md).
 
 
 За источник требований взят iOS-коммит `44c5135b958609d22313bf7e31fbb0e9a225dc13` репозитория [plus-proto-app](https://github.com/dimazhuravlev/plus-proto-app/tree/44c5135b958609d22313bf7e31fbb0e9a225dc13). Геометрические тесты сверяют правила и формулы из Swift. Для проверки внешнего вида предусмотрено отдельное сравнение кадров.
@@ -78,9 +78,9 @@ Android-захват настраивает область приложения 
 Проверка выполняется в процессе Android с отдельным пространством хранения. Установите отладочную сборку и тестовый APK с той же подписью.
 
 ```sh
-./scripts/gradle-android-linux.sh :app:assembleDebug :app:assembleDebugAndroidTest
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+./scripts/gradle-android-linux.sh :app:assembleDebug :app:assembleStandardDebugAndroidTest
+adb install -r app/build/outputs/apk/standard/debug/app-standard-debug.apk
+adb install -r app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk
 adb shell am instrument -w -r org.vibeorg.yaps.test/org.vibeorg.yaps.LibraryChecks
 ```
 
@@ -118,8 +118,8 @@ python3 qa/android_smoke.py --profiles reference --rounds 8 --starts 5 --json /t
 
 ```sh
 python3 qa/regression-matrix.py \
-  --apk app/build/outputs/apk/release/app-release.apk \
-  --test-apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+  --apk app/build/outputs/apk/standard/release/app-standard-release.apk \
+  --test-apk app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk \
   --profiles reference compact landscape tablet \
   --output build/reports/regression-matrix
 ```
@@ -154,7 +154,9 @@ python3 qa/check-visual-transitions.py "$IOS_REFERENCE_PART2" \
 
 ## Девменю и деморежим
 
-Из обычного профиля полушторку открывает Люмен на «Главной» или пункт профиля. В деморежиме действующий путь проходит через «Профиль» → «Настройки» → «Девменю». Переключатель «Демо-режим» находится на вкладке «Общее». Кнопка «Демо-режим опросов» в соседней секции открывает последовательность форм сервиса Отклика.
+Из обычного профиля полушторку открывает Люмен на «Главной» или пункт профиля. Переключатель «Демо-режим» находится на вкладке «Общее». Кнопка «Демо-режим опросов» в соседней секции открывает последовательность форм сервиса Отклика.
+
+В демосессии и Люмен, и «Профиль» → «Настройки» → «Девменю» открывают одну шторку. В ней шесть контролов — четыре действия для заполнения и очистки ПП и «Моего», выбор пары реакций «❌➕» или «👎🏻👍» и выход. Сценарии `demo-enable` и `demo-return` проверяют оба входа, содержимое шторки, повторные операции, независимость коллекции и ПП, рисунок кнопок в самой карусели, перезапуск процесса и восстановление обычного профиля.
 
 | Вкладка | Реализованные настройки |
 |---|---|
@@ -243,6 +245,15 @@ python3 qa/check-status-backdrop.py "$IOS_REFERENCE_ARCHIVE" --android build/rep
   --apk distribution/ProtoPlus-Android-1.2.apk
 ```
 
+Для «Моей волны» сравниваются два кадра с открытой вкладки. В каждом из двух прямоугольников — под системными иконками и в центре подсветки — средняя абсолютная разница по RGB должна достигать двух уровней из 255, минимум 3% пикселей должны измениться на 12 уровней хотя бы по одному каналу. Оба кадра должны содержать видимую подсветку. Отчёт сохраняет длительность наблюдения и счётчики декодера Android. Переход через верхнюю границу дополнительно сверяется с кадром iPhone.
+
+```sh
+python3 qa/capture-android.py --serial "$ANDROID_SERIAL" --profile reference \
+  --ordinary-navigation --tabs music --wave-motion --output build/reports/music-wave
+python3 qa/check-status-backdrop.py "$IOS_REFERENCE_ARCHIVE" --android build/reports/music-wave \
+  --screens music --apk distribution/ProtoPlus-Android-1.5.1.apk
+```
+
 В образе AOSP API 26 переход из планшетного портрета в альбомное окно может завершить системный Launcher3 с ошибкой `MultiStateAlphaController`. Его диалог перехватывает фокус до первого действия приложения. Для отдельного тестового эмулятора доступен `--settings-backdrop` — матрица открывает Android Settings перед переходом в альбомное окно, затем запускает обычную тестовую Activity. Первоначальная ошибка и результат повтора записываются в разные папки.
 
 Для расширенной проверки добавьте `--repeat-demo`, чтобы проходить оба сценария входа/выхода и восстановления профиля на каждом размере, включая компактное и альбомное окно. При `--suites demo details library playback media-frames load --load-profile reference` матрица также сохраняет шесть настоящих кадров читалки, видео и аудио в подпапке `media-frames` и измеряет нагрузку на эталонном окне.
@@ -317,9 +328,9 @@ python3 qa/check-profile-frame.py --ios reference/screenshots/12-profile-top.jpg
 Следующие команды запускают проверки для той же пары APK, которую установили на эмулятор. Пути `qa-output/collection-15` и `qa-output/controls-15` должны быть свободны. При нескольких подключённых устройствах задайте `ANDROID_SERIAL`.
 
 ```sh
-./gradlew :app:assembleRelease :app:assembleDebugAndroidTest
-release_apk=app/build/outputs/apk/release/app-release.apk
-checks_apk=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+./gradlew :app:assembleRelease :app:assembleStandardDebugAndroidTest
+release_apk=app/build/outputs/apk/standard/release/app-standard-release.apk
+checks_apk=app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk
 adb install -r "$release_apk"
 adb install -r "$checks_apk"
 
@@ -332,4 +343,35 @@ python3 qa/regression-matrix.py --apk "$release_apk" --test-apk "$checks_apk" \
   --output qa-output/controls-15
 ```
 
-`music-controls` проверяет два состояния строки поиска и мини-плеера и перелистывание очереди, `services` — переходы по заголовкам сервисных полок и жесты в промокаруселях. `mix-art` проверяет свечение, подписи и воспроизведение станций в миксе. `book-reading` проходит через карточку книги, читалку и аудиоплеер. `overflow` сверяет геометрию и действия общей шторки. В каталоге результата `matrix.json` содержит SHA-256 установленных APK, а текстовые протоколы — размер окна и результаты каждого набора.
+`music-controls` проверяет однократное нажатие в поиск из обоих состояний, ширину капсул после возврата, вертикальное растяжение и перелистывание очереди, `services` — переходы по заголовкам сервисных полок и жесты в промокаруселях. `mix-art` проверяет свечение, подписи и воспроизведение станций в миксе. `book-reading` проходит через карточку книги, читалку и аудиоплеер. `overflow` сверяет геометрию и действия общей шторки. В каталоге результата `matrix.json` содержит SHA-256 установленных APK, а текстовые протоколы — размер окна и результаты каждого набора.
+
+В сценарии `music-controls` файл `*-swipe.png` содержит кадр мини-плеера с двумя треками во время движения пальца. В `*-player-fade.png` рядом стоят фон предыдущего трека, промежуточный кадр кроссфейда и фон следующего трека на паузе. Тест измеряет среднее абсолютное различие RGB между ними и повторяет быстрый переход туда и обратно. Сценарий `playback` проверяет старт исторической записи с 40% длительности локального демофрагмента и перемотку фильма на ±10 секунд.
+
+### Три варианта первого запуска
+
+Для каждого APK тест запускает обычную launcher activity, открывает профиль и меню Люмена. В обычной версии проверяются персональное имя, непустая ПП и вкладки полного девменю. В обеих демоверсиях — имя «Пользователь», пустая ПП, состав действий и выбранный вариант реакций. Проверяется и свойство выбора в дереве Android, и подсветка на снимке экрана по медианной яркости двух сегментов. В каталоге результата сохраняются хеши APK с устройства, три кадра каждого варианта и `matrix.json`.
+
+```sh
+python3 qa/check-launch-presets.py --serial emulator-5554 \
+  --standard distribution/ProtoPlus-Android-1.5.1.apk \
+  --demo-plus distribution/ProtoPlus-Android-1.5.1-Demo-Plus.apk \
+  --demo-likes distribution/ProtoPlus-Android-1.5.1-Demo-Likes.apk \
+  --output qa-output/launch-presets
+```
+
+Тест устанавливает отсутствующие пакеты. На уже использованном эмуляторе добавьте `--reset` только для повторной проверки с очисткой данных трёх вариантов в текущем Android-профиле. На физическом устройстве эта опция заблокирована.
+
+### Спортивный календарь 1.5.1
+
+Снимок от 23 ноября 2026 года содержит 380 матчей Серии А, 306 матчей Бундеслиги, 272 матча регулярного сезона НФЛ и шесть сессий заключительных трёх Гран-при Формулы-1. Изображения эмблем и схем трасс лежат в APK. Происхождение и лицензии изображений перечислены в [credits.txt](../app/src/main/assets/sports/credits.txt).
+
+В 20:30 мск 23 ноября в программе «Монца» и «Фиорентина», в 22:45 — «Ювентус» и «Венеция». Матч НФЛ в Вашингтоне вечером 23 ноября по местному времени попадает на 24 ноября в 04:15 мск. В источнике календаря Формулы-1 у гонки в Катаре указано 29 ноября, 19:00 мск. Фиксированные версии источников — [OpenFootball](https://github.com/openfootball/football.json/tree/e6744429ee395bc86f247348c6184bb08d4eb361/2026-27), [nflverse](https://github.com/nflverse/nfldata/blob/3525f47e73256f6cbdcada71c981cde4b44285b7/data/games.csv), [F1 Calendar](https://github.com/sportstimes/f1/blob/d6cd947d8b3a78d5d07256f6a6176f6622156771/_db/f1/2026.json).
+
+Хостовый тест без сети проверяет уникальность матчей, участников, изображения, формат опубликованного счёта и перевод времени. На Android сценарий проходит из фильтра «Спорт» в карточку матча и обратно, переключает день, открывает полный календарь турнира и измеряет ширину выступающей карточки. Первая команда работает на исходниках, вторая — на установленной паре APK.
+
+```sh
+python3 qa/check-sports-calendar.py
+python3 qa/regression-matrix.py --profiles reference compact --suites sports --output build/qa/sports
+```
+
+Для обновления снимка перед сборкой запустите `python3 scripts/update-sports-calendar.py`. Статус завершённого матча требует опубликованного счёта. Прошедшая дата с неизвестным результатом остаётся в архиве расписания.

@@ -14,7 +14,7 @@ from pathlib import Path
 from android_smoke import Device, PACKAGE, PROFILES, measure
 
 RUNNER = PACKAGE + '.test/' + PACKAGE + '.LibraryChecks'
-UI15 = ('collection-pages', 'music-controls', 'services', 'mix-art', 'book-reading', 'overflow')
+UI15 = ('search-target', 'search-entities', 'smart-downloads', 'collection-pages', 'music-controls', 'services', 'sports', 'mix-art', 'book-reading', 'overflow')
 SCOPES = UI15 + ('demo', 'details', 'components', 'design', 'material', 'music-feed', 'library', 'playback', 'import-ui', 'public-votes', 'load')
 
 

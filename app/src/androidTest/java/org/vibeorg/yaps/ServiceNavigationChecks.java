@@ -32,7 +32,26 @@ final class ServiceNavigationChecks {
         this.host = host;
     }
 
+    private void cinemaImagesSurviveCache() {
+        try {
+            org.json.JSONObject row = new org.json.JSONObject()
+                    .put("id", 490).put("name", "Проверка").put("shortDescription", "Короткий сюжет")
+                    .put("logo", new org.json.JSONObject().put("url", "https://example.org/title.png"))
+                    .put("backdrop", new org.json.JSONObject().put("url", "https://example.org/scene.jpg"));
+            Catalog.Item api = Catalog.movie(row);
+            Catalog.Item older = new Catalog.Item(api.id, "movie", api.title, "1994", "", "", "", "");
+            Catalog.Item restored = Catalog.Item.fromJson(Catalog.merge(older, api).withMedia("").toJson());
+            CinemaPromoArtwork promo = CinemaPromoArtwork.forFilm(host, restored);
+            check(promo.logo.equals("https://example.org/title.png") && promo.scene.equals("https://example.org/scene.jpg")
+                    && promo.lead.equals("Короткий сюжет"), "Lost cinema presentation fields while caching");
+            check(CinemaPromoArtwork.forFilm(host, older).lead.isEmpty(), "Year promoted to film synopsis");
+        } catch (org.json.JSONException malformed) {
+            throw new AssertionError(malformed);
+        }
+    }
+
     private String run() {
+        cinemaImagesSurviveCache();
         shelf(0, "Кино для вас");
         shelf(2, "Топ кино за месяц");
         shelf(3, "Мировая классика");

@@ -53,6 +53,13 @@ final class DeveloperMenuView {
     private boolean dirty;
     private final Runnable applyHomeChanges = this::refreshHomeIfNeeded;
 
+    static final String DEMO_PLUS_REACTIONS = "demoPlusReactions";
+    private static final String[] DEMO_REACTION_LABELS = {"❌➕", "👎🏻👍"};
+
+    static boolean plusReactions(MainActivity host) {
+        return settings(host).getBoolean(DEMO_PLUS_REACTIONS, host.getResources().getBoolean(R.bool.initial_plus_reactions));
+    }
+
     static SharedPreferences settings(MainActivity host) {
         return host.sessionPreferences("developer");
     }
@@ -120,18 +127,21 @@ final class DeveloperMenuView {
         header.addView(closeButton(dialog::dismiss), new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)));
         LinearLayout pinned = ui.column();
         pinned.addView(header);
-        LinearLayout segmented = segments();
-        LinearLayout.LayoutParams tabsFrame = new LinearLayout.LayoutParams(-1, -2);
-        tabsFrame.topMargin = ui.dp(12);
-        tabsFrame.bottomMargin = ui.dp(12);
-        pinned.addView(segmented, tabsFrame);
         scroll = new ScrollView(host);
-        tabs = choices(segmented, TABS, selected -> {
-            tab = selected;
-            render();
-            scroll.post(() -> scroll.scrollTo(0, 0));
-        });
-
+        if (host.isDemoMode()) {
+            tabs = new TextView[0];
+        } else {
+            LinearLayout segmented = segments();
+            LinearLayout.LayoutParams tabsFrame = new LinearLayout.LayoutParams(-1, -2);
+            tabsFrame.topMargin = ui.dp(12);
+            tabsFrame.bottomMargin = ui.dp(12);
+            pinned.addView(segmented, tabsFrame);
+            tabs = choices(segmented, TABS, selected -> {
+                tab = selected;
+                render();
+                scroll.post(() -> scroll.scrollTo(0, 0));
+            });
+        }
         scroll.setVerticalScrollBarEnabled(false);
         FrameLayout body = new FrameLayout(host);
         sheet.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -270,8 +280,27 @@ final class DeveloperMenuView {
     }
 
     private void render() {
-        select(tabs, tab);
         content.removeAllViews();
+        if (host.isDemoMode()) {
+            action("Очистить ПП", () -> host.replaceDemoRecent(false));
+            action("Наполнить ПП", () -> host.replaceDemoRecent(true));
+            action("Очистить Моё", () -> host.replaceDemoCollection(false));
+            action("Наполнить Моё", () -> host.replaceDemoCollection(true));
+            LinearLayout reactions = segments();
+            reactions.setContentDescription("Реакции карусели");
+            LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, -2);
+            frame.topMargin = ui.dp(8);
+            content.addView(reactions, frame);
+            TextView[] options = choices(reactions, DEMO_REACTION_LABELS, index -> {
+                prefs.edit().putBoolean(DEMO_PLUS_REACTIONS, index == 0).apply();
+                homeChanged.run();
+                render();
+            });
+            select(options, plusReactions(host) ? 0 : 1);
+            action("Выйти из деморежима", () -> host.setDemoMode(false));
+            return;
+        }
+        select(tabs, tab);
         if (tab == 0) layoutControls();
         else if (tab == 1) contentControls();
         else generalControls();
@@ -351,7 +380,7 @@ final class DeveloperMenuView {
             dialog.dismiss();
             host.setDemoMode(enabled);
         });
-        hint("Новая сессия с пустой ПП-каруселью и профилем «Пользователь». Вход в девменю через настройки.");
+        hint("Новая сессия с пустой ПП-каруселью и профилем «Пользователь». Девменю открывается из настроек и по нажатию на Люмена.");
         title("Опросы");
         action("Демо-режим опросов", () -> survey(-1));
         for (int i = 0; i < SURVEY_NAMES.length; i++) {

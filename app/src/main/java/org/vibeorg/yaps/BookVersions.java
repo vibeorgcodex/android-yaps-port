@@ -5,6 +5,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.text.NumberFormat;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -15,7 +19,7 @@ final class BookVersions {
     static final class Print {
         final Catalog.Item item;
         final String publisher, published, maturity;
-        final int pages;
+        final int pages, readers;
         final List<String> categories = new ArrayList<>();
 
         Print(Catalog.Item item, JSONObject info) {
@@ -23,7 +27,9 @@ final class BookVersions {
             publisher = info.optString("publisher");
             published = info.optString("publishedDate");
             maturity = "MATURE".equals(info.optString("maturityRating")) ? "Для взрослых" : "";
-            pages = Math.max(0, info.optInt("pageCount"));
+            int providerPages = info.optInt("pageCount");
+            pages = providerPages > 0 ? providerPages : sourcePages(item.source);
+            readers = info.optInt("readersCount", -1);
             JSONArray values = info.optJSONArray("categories");
             if (values != null) {
                 for (int i = 0; i < values.length(); i++) {
@@ -38,7 +44,7 @@ final class BookVersions {
         final Catalog.Item album;
         final List<Catalog.Item> chapters;
         final String label;
-        final int duration;
+        final int duration, listens, chapterCount;
 
         Audio(Catalog.Item album, List<Catalog.Item> chapters, JSONObject details) {
             this.album = album;
@@ -50,6 +56,9 @@ final class BookVersions {
                 seconds += chapter.duration;
             }
             label = details.optString("label");
+            listens = details.optInt("listensCount", -1);
+            chapterCount = Math.max(details.optInt("nb_tracks"), !this.chapters.isEmpty()
+                    ? this.chapters.size() : album != null && !album.media.isEmpty() ? 1 : 0);
             int albumDuration = album == null ? 0 : album.duration;
             duration = details.optInt("duration") > 0 ? details.optInt("duration") : Math.max(seconds, albumDuration);
         }
@@ -68,6 +77,45 @@ final class BookVersions {
         }
         Catalog.Item detailed = info == null ? item : catalog.details(item);
         return new Print(detailed, info == null ? new JSONObject() : info);
+    }
+
+    // Tolstoy Digital TEI filenames encode the inclusive page range of the 90-volume edition.
+    // Its <biblScope> and page-break marks identify the same start and end pages.
+    private static final Pattern TOLSTOY_PAGES = Pattern.compile(
+            "https://github\\.com/tolstoydigital/TEI/blob/[a-f0-9]{40}/texts/(?:works|azbuka)/v[0-9]+_([0-9]{1,4})_([0-9]{1,4})_[^/]+\\.xml");
+
+    static int sourcePages(String source) {
+        Matcher pages = TOLSTOY_PAGES.matcher(source);
+        if (!pages.matches()) return -1;
+        int first = Integer.parseInt(pages.group(1)), last = Integer.parseInt(pages.group(2));
+        return first > 0 && last >= first ? last - first + 1 : -1;
+    }
+
+    static String statCount(int value) {
+        if (value < 0) return "—";
+        if (value < 1000) return Integer.toString(value);
+        NumberFormat formatter = NumberFormat.getNumberInstance(new Locale("ru", "RU"));
+        formatter.setMaximumFractionDigits(1);
+        return formatter.format(value / 1000d) + "\u00a0тыс.";
+    }
+
+    static String statHours(int seconds) {
+        if (seconds <= 0) return "—";
+        if (seconds < 18) return "<0,01";
+        NumberFormat formatter = NumberFormat.getNumberInstance(new Locale("ru", "RU"));
+        formatter.setMaximumFractionDigits(seconds < 3600 ? 2 : 1);
+        return formatter.format(seconds / 3600d);
+    }
+
+    static String author(Catalog.Item item) {
+        return item.subtitle.replace(" · синтез речи", "");
+    }
+
+    static String plural(int value, String one, String few, String many) {
+        int tail = value % 100;
+        if (tail >= 11 && tail <= 14) return many;
+        int last = value % 10;
+        return last == 1 ? one : last >= 2 && last <= 4 ? few : many;
     }
 
     static String surname(String authors) {

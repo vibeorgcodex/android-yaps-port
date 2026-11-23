@@ -26,13 +26,13 @@ final class HomeFeedbackChecks {
         int albums = 0;
         for (Catalog.Item item : HomeFixture.mix(local, local)) {
             if ("album".equals(item.type)) {
-                checkAlbum(host, item);
+                checkAlbum(runner, host, item);
                 albums++;
             }
         }
         // Check every bundled seed even when the randomized current deck contains fewer albums.
         for (Catalog.Item item : local) {
-            if ("album".equals(item.type)) checkAlbum(host, item);
+            if ("album".equals(item.type)) checkAlbum(runner, host, item);
         }
 
         runner.runOnMainSync(() -> host.showTab(0));
@@ -153,7 +153,18 @@ final class HomeFeedbackChecks {
         }
     }
 
-    private static void checkAlbum(MainActivity host, Catalog.Item item) {
+    private static void checkAlbum(Instrumentation runner, MainActivity host, Catalog.Item item) {
+        if (HomeMusicCaption.compilation(item)) {
+            boolean correct = onUi(runner, () -> {
+                HomeMusicCaption caption = new HomeMusicCaption(host, item, java.util.Collections.emptyList(), ignored -> {});
+                return IosAssets.image(host, IosAssets.artworkKey(item), 96) != null
+                        && caption.findViewById(R.id.promo_album_artist) == null && !caption.isClickable();
+            });
+            if (!correct) {
+                throw new AssertionError("Compilation must have its own sleeve and no individual-artist target: " + item.id);
+            }
+            return;
+        }
         Catalog.Item artist = new Catalog.Item("dz-" + item.relatedId, "artist", item.subtitle, "", "", "", "", "");
         if (item.relatedId.isEmpty() || IosAssets.image(host, IosAssets.artworkKey(artist), 48) == null
                 || IosAssets.image(host, IosAssets.artworkKey(item), 96) == null) {

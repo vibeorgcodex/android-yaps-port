@@ -1,0 +1,34 @@
+Расписание
+
+Футбол. Сезон 2026/27. Матчи, пары команд, локальные даты и результаты из OpenFootball, public domain.
+https://github.com/openfootball/football.json/tree/master/2026-27
+
+НФЛ. Регулярный сезон 2026 года. Даты, команды, стадионы и опубликованные результаты из nflverse.
+https://github.com/nflverse/nfldata/blob/master/data/games.csv
+
+Формула-1. Последние три этапа сезона 2026 года. Календарь квалификаций и гонок F1 Calendar. MIT. Copyright (c) 2021 Andrew Yates, Si Jobling, Andy Higgs.
+https://github.com/sportstimes/f1/blob/main/_db/f1/2026.json
+
+Иллюстрации
+
+Обзорная фотография Национального стадиона в Токио. RuinDig / Yuki Uchida. CC BY 4.0. Оригинал уменьшен, переведён в WebP и кадрируется в спортивной витрине. Фотография иллюстрирует раздел футбола.
+https://github.com/RuinDig/Japan-National-Stadium-field-area-tour/blob/main/Photos/Japan-National-Stadium-field-area-tour_023.JPG
+https://creativecommons.org/licenses/by/4.0/
+
+Эмблемы клубов принадлежат их правообладателям. Использованы для обозначения участников расписания. Изображения уменьшены и переведены в WebP.
+https://github.com/luukhopman/football-logos/tree/master/logos
+https://github.com/nflverse/nflverse-pbp/tree/master/squared_logos
+
+Схемы трасс. Tomislav Bacinger, 2019–2025. Контуры построены из координат GeoJSON, уменьшены, растеризованы. MIT.
+https://github.com/bacinger/f1-circuits/blob/master/f1-circuits.geojson
+
+MIT License
+
+Copyright (c) 2019–2025 Tomislav Bacinger
+Copyright (c) 2021 Andrew Yates, Si Jobling, Andy Higgs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions.
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

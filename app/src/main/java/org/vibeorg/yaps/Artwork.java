@@ -7,6 +7,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
 import android.widget.ImageView;
+import android.view.View;
+import android.view.ViewTreeObserver;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -35,18 +41,50 @@ final class Artwork {
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(
             2, 2, 15, TimeUnit.SECONDS, new ArrayBlockingQueue<>(24));
     private final Map<String, List<ImageView>> pending = new HashMap<>();
+    private final java.util.concurrent.ExecutorService portraits = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     Artwork() {
         worker.allowCoreThreadTimeOut(true);
     }
 
     void load(String url, ImageView view) {
+        load(url, view, "", "");
+    }
+
+    void loadPortrait(String url, ImageView view, String artistId, String release) {
+        if (view.getGlobalVisibleRect(new android.graphics.Rect())) {
+            load(url, view, artistId, release);
+            return;
+        }
+        if (("await:" + artistId).equals(view.getTag())) return;
+        view.setTag("await:" + artistId);
+        class Visible implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+            final android.graphics.Rect bounds = new android.graphics.Rect();
+            public boolean onPreDraw() {
+                if (view.getGlobalVisibleRect(bounds)) {
+                    view.getViewTreeObserver().removeOnPreDrawListener(this);
+                    view.removeOnAttachStateChangeListener(this);
+                    load(url, view, artistId, release);
+                }
+                return true;
+            }
+            public void onViewAttachedToWindow(View v) { v.getViewTreeObserver().addOnPreDrawListener(this); }
+            public void onViewDetachedFromWindow(View v) {
+                if (v.getViewTreeObserver().isAlive()) v.getViewTreeObserver().removeOnPreDrawListener(this);
+            }
+        }
+        Visible visible = new Visible();
+        view.addOnAttachStateChangeListener(visible);
+        if (view.isAttachedToWindow()) view.getViewTreeObserver().addOnPreDrawListener(visible);
+    }
+
+    private void load(String url, ImageView view, String artistId, String release) {
         if (!url.startsWith("https://")) return;
         int longestSide = Math.max(view.getWidth(), view.getHeight());
         int target = 96;
         while (target < longestSide && target < MAX_DIMENSION) target *= 2;
-        int resolution = target;
-        String key = resolution + ":" + url;
+        int resolution = artistId.isEmpty() ? target : MAX_DIMENSION;
+        String key = artistId.isEmpty() ? resolution + ":" + url : "portrait:" + artistId;
         view.setTag(key);
         Bitmap known = cache.get(key);
         if (known != null) {
@@ -62,12 +100,17 @@ final class Artwork {
         }
         pending.put(key, new ArrayList<>(java.util.Collections.singletonList(view)));
         try {
-            worker.execute(() -> {
-                Bitmap bitmap = loadCover(url, resolution);
+            (artistId.isEmpty() ? worker : portraits).execute(() -> {
+                File directory = new File(view.getContext().getCacheDir(), "artist-portraits");
+                android.net.ConnectivityManager connections = view.getContext().getSystemService(android.net.ConnectivityManager.class);
+                boolean online = !artistId.isEmpty() && connections != null && connections.getActiveNetwork() != null;
+                Bitmap bitmap = artistId.isEmpty() ? loadCover(url, resolution)
+                        : portrait(directory, artistId, url, release, online);
+                boolean remember = artistId.isEmpty() || new File(directory, artistId + ".jpg").isFile();
                 main.post(() -> {
                     List<ImageView> views = pending.remove(key);
                     if (bitmap == null || views == null) return;
-                    cache.put(key, bitmap);
+                    if (remember) cache.put(key, bitmap);
                     for (ImageView candidate : views) {
                         if (key.equals(candidate.getTag())) candidate.setImageBitmap(bitmap);
                     }
@@ -76,6 +119,43 @@ final class Artwork {
         } catch (RejectedExecutionException ignored) {
             pending.remove(key);
         }
+    }
+
+    private static Bitmap portrait(File directory, String id, String url, String release, boolean online) {
+        // Only stable numeric Deezer artist IDs enter here. A track's album cover never becomes its portrait.
+        File file = new File(directory, id + ".jpg");
+        Bitmap saved = file.isFile() ? BitmapFactory.decodeFile(file.getPath()) : null;
+        if (saved != null && System.currentTimeMillis() - file.lastModified() < TimeUnit.DAYS.toMillis(7)) return saved;
+        Bitmap fresh = online ? loadCover(url, MAX_DIMENSION) : null;
+        if (fresh == null) {
+            if (saved != null || release.isEmpty()) return saved;
+            file = new File(directory, id + "-release.jpg");
+            if (file.isFile()) {
+                Bitmap cover = BitmapFactory.decodeFile(file.getPath());
+                if (cover != null) return cover;
+            }
+            fresh = online ? loadCover(release, MAX_DIMENSION) : null;
+            if (fresh == null) return null;
+        }
+        if (!directory.isDirectory() && !directory.mkdirs()) return fresh;
+        File part = null;
+        try {
+            part = File.createTempFile("portrait-", ".part", directory);
+            try (FileOutputStream output = new FileOutputStream(part)) {
+                if (!fresh.compress(Bitmap.CompressFormat.JPEG, 91, output)) return fresh;
+            }
+            Files.move(part.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            File[] files = directory.listFiles((dir, name) -> name.endsWith(".jpg"));
+            if (files != null && files.length > 48) {
+                java.util.Arrays.sort(files, java.util.Comparator.comparingLong(File::lastModified));
+                for (int i = 0; i < files.length - 48; i++) files[i].delete();
+            }
+        } catch (IOException cacheUnavailable) {
+            // The currently decoded portrait remains available in memory.
+        } finally {
+            if (part != null) part.delete();
+        }
+        return fresh;
     }
 
     private static Bitmap loadCover(String url, int resolution) {
@@ -129,6 +209,7 @@ final class Artwork {
     }
 
     void close() {
+        portraits.shutdownNow();
         worker.shutdownNow();
         pending.clear();
         cache.evictAll();

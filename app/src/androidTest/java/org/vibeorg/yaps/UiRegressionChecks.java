@@ -60,9 +60,11 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         }
         application.registerActivityLifecycleCallbacks(this);
         try {
-            runner.startActivitySync(new Intent(target, MainActivity.class)
-                    .putExtra("qa_session", session)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            Intent launch = new Intent(target, MainActivity.class).putExtra("qa_session", session)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            // Only Dune/Дюна have an archived search response. Cross-domain and offline checks use the real catalog.
+            if ("search-target".equals(scope)) launch.putExtra("qa_tab", 0);
+            runner.startActivitySync(launch);
             // A first Android 12 boot under CPU emulation can resume the activity tens of
             // seconds before WindowManager gives it focus. Workload timing starts afterwards.
             await("Home is attached and accepts input", this::homeReady, 90_000);
@@ -70,9 +72,13 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             long startWall = SystemClock.elapsedRealtime();
             long initialPss = android.os.Debug.getPss();
             switch (scope) {
+                case "search-target": searchTarget(); break;
+                case "search-entities": passed.add(SearchEntityChecks.run(runner, host)); break;
+                case "smart-downloads": passed.add(SmartDownloadChecks.run(runner, host)); break;
                 case "collection-pages": passed.add(CollectionNavigationChecks.run(runner, host)); break;
                 case "music-controls": passed.add(MusicControlChecks.run(runner, host)); break;
                 case "services": passed.add(ServiceNavigationChecks.run(runner, host)); break;
+                case "sports": passed.add(SportsShowcaseChecks.run(runner, host)); break;
                 case "mix-art": passed.add(HomeMixChecks.run(runner, () -> host)); break;
                 case "book-reading": passed.add(BookReadingChecks.run(runner, host)); break;
                 case "overflow": passed.add(OverflowSheetChecks.run(runner, host)); break;
@@ -191,19 +197,18 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         await("shared settings navigation opens", () -> routeTag("Настройки"));
         tapText("Назад");
         await("settings back returns to profile", () -> routeTag("Профиль"));
+        tapId(R.id.profile_search_button);
+        await("profile search opens the global overlay", () -> routeTag("Поиск"));
+        tapText("Назад");
+        await("closing search returns to the profile", () -> routeTag("Профиль"));
         tapText("Назад");
         tapId(R.id.tab_home);
-
-        tap(() -> description(byId(R.id.main_content), "Музыка"), "Избранная музыка на Главной");
-        await("favorite shortcut pushes its list on Home", () ->
-                routeTag("Музыка") && byId(R.id.tab_home).isSelected() && !byId(R.id.tab_collection).isSelected());
+        await("Home has no duplicate collection entry", () -> homeReady()
+                && text(byId(R.id.main_content), "Моё избранное") == null);
         tapId(R.id.tab_collection);
-        await("independent collection tab still has its own shelf", () ->
-                measured(text(activityRoot(), "Изменить порядок")));
+        await("the fifth tab opens the shared collection", () -> byId(R.id.tab_collection).isSelected());
         tapId(R.id.tab_home);
-        await("return to Home tab restores the shortcut list", () -> routeTag("Музыка"));
-        tapText("Назад");
-        await("favorite list back returns to the Home feed", this::homeReady);
+        await("Home restores its feed after visiting the collection", this::homeReady);
 
         android.content.SharedPreferences dev = read(() -> DeveloperMenuView.settings(host));
         boolean oldLayout = dev.getBoolean("searchCarousels", false);
@@ -212,14 +217,11 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         try {
             recent.clear();
             dev.edit().putBoolean("searchCarousels", true).apply();
-            boolean compactSearch = read(() -> byId(R.id.search_button).getWidth() <= host.dp(61));
             tapId(R.id.search_button);
-            if (compactSearch) tapId(R.id.search_button);
             await("empty search has three catalogue shelves", () -> {
                 if (!routeTag("Поиск")) return false;
-                for (int domain = 1; domain <= 3; domain++) {
-                    Catalog.Shelf shelf = host.discoveryShelf(domain);
-                    if (shelf.items.isEmpty() || text(activityRoot(), shelf.title) == null) return false;
+                for (String title : new String[]{"Что смотреть на выходных", "Музыка для вас", "Вам может понравиться"}) {
+                    if (text(activityRoot(), title) == null) return false;
                 }
                 return true;
             });
@@ -269,6 +271,78 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             dev.edit().putBoolean("searchCarousels", oldLayout).apply();
             recent.clear();
             for (int i = previous.size() - 1; i >= 0; i--) recent.remember(previous.get(i));
+        }
+    }
+
+    /** The IME runs in another window. Use the accessibility screen rectangle and system touch dispatch. */
+    private void tapSearchControl(String title) {
+        await("search control has screen bounds: " + title, () -> shown(clickable(text(activeRoot(), title))));
+        Rect bounds = read(() -> {
+            View target = clickable(text(activeRoot(), title));
+            android.view.accessibility.AccessibilityNodeInfo node = target.createAccessibilityNodeInfo();
+            Rect screen = new Rect();
+            try { node.getBoundsInScreen(screen); } finally { node.recycle(); }
+            return screen;
+        });
+        if (bounds.isEmpty()) throw new AssertionError("Missing search control bounds: " + title);
+        String command = "input touchscreen tap " + bounds.centerX() + " " + bounds.centerY();
+        try (java.io.InputStream result = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                runner.getUiAutomation().executeShellCommand(command))) {
+            byte[] data = new byte[256];
+            while (result.read(data) != -1) { /* wait until both touch events have been dispatched */ }
+        } catch (java.io.IOException error) { throw new AssertionError(error); }
+    }
+
+    private void searchTarget() {
+        android.content.SharedPreferences settings = read(() -> DeveloperMenuView.settings(host));
+        boolean previousLayout = settings.getBoolean("searchCarousels", false);
+        String previousQuery = read(() -> host.sessionSearchQuery);
+        try {
+            settings.edit().putBoolean("searchCarousels", false).apply();
+            tapId(R.id.search_button);
+            await("one tap opens global search", () -> routeTag("Поиск"));
+            android.widget.EditText query = read(() -> (android.widget.EditText) byId(R.id.search_query));
+            onMain(() -> query.setText("Король Лев"));
+            await("one page contains film, soundtrack and the Disney edition", () ->
+                    shown(text(activeRoot(), "1994")) && shown(text(activeRoot(), "Disney Book Group"))
+                            && shown(text(activeRoot(), "Разные исполнители"))
+                            && shown(text(activeRoot(), "Книги")) && shown(text(activeRoot(), "Музыка")));
+            tapSearchControl("Книги");
+            await("Books shows a real Disney Press edition", () ->
+                    text(activeRoot(), "Книги").isSelected() && shown(text(activeRoot(), "Disney Book Group")));
+            onMain(() -> query.setText("The Lion King"));
+            await("refining a query keeps the selected service", () -> shown(text(activeRoot(), "Книги"))
+                    && text(activeRoot(), "Книги").isSelected());
+            tapSearchControl("Назад");
+            await("back from a service filter returns straight to Home", this::homeReady);
+            tapId(R.id.tab_books);
+            tapId(R.id.search_button);
+            await("global search preserves the query across tabs", () -> routeTag("Поиск")
+                    && "The Lion King".contentEquals(((android.widget.EditText) byId(R.id.search_query)).getText()));
+            tapSearchControl("Стереть запрос");
+            await("clear empties and focuses the field", () -> {
+                android.widget.EditText field = (android.widget.EditText) byId(R.id.search_query);
+                return field.length() == 0 && field.hasFocus() && (shown(text(activeRoot(), "Искали недавно"))
+                        || shown(text(activeRoot(), "Что смотреть на выходных")));
+            });
+            onMain(() -> ((android.widget.EditText) byId(R.id.search_query)).setText("Dune"));
+            await("the next search starts on All", () -> shown(text(activeRoot(), "Всё"))
+                    && text(activeRoot(), "Всё").isSelected());
+            tapSearchControl("Книги");
+            await("a successful provider with zero matches shows the empty service", () ->
+                    text(activeRoot(), "Книги").isSelected() && shown(text(activeRoot(), "Ничего такого не нашлось")));
+            android.net.ConnectivityManager network = host.getSystemService(android.net.ConnectivityManager.class);
+            if (network.getActiveNetwork() == null) {
+                onMain(() -> ((android.widget.EditText) byId(R.id.search_query)).setText("x8qy70wz1-absent"));
+                await("without connectivity an unavailable search offers retry", () -> shown(text(activeRoot(), "Нет подключения к интернету"))
+                        && shown(text(activeRoot(), "Попробовать снова")));
+                tapSearchControl("Попробовать снова");
+                await("offline retry keeps the query", () -> "x8qy70wz1-absent".contentEquals(
+                        ((android.widget.EditText) byId(R.id.search_query)).getText()));
+            }
+        } finally {
+            onMain(() -> host.sessionSearchQuery = previousQuery);
+            settings.edit().putBoolean("searchCarousels", previousLayout).apply();
         }
     }
 
@@ -422,11 +496,10 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         tapId(R.id.home_lumen);
         toggleDemo(true);
         checkEmptyHome();
-        tapId(R.id.home_lumen);
-        require("Lumen leaves focus and route on demo Home", this::homeReady);
-        require("Lumen cannot present developer menu in demo", () -> !developerVisible());
+        exerciseDemoControls();
         require("normal favorite is isolated", () -> !host.isSaved(normal));
         checkEmptyCollection();
+        new MusicFeedChecks(host, runner, passed).demoFilters();
 
         tapProfile();
         require("demo profile uses generic name", () -> text(activityRoot(), "Пользователь") != null);
@@ -436,6 +509,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         await("profile settings route opens", () -> routeTag("Настройки"));
         tapText("Девменю");
         await("settings opens developer menu", this::developerVisible);
+        checkDemoControls();
         onMain(() -> host.developerDialog.dismiss());
         await("settings regains focus", () -> !developerVisible() && host.hasWindowFocus());
         onMain(() -> host.showTab(0));
@@ -460,6 +534,89 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         require("demo favorite exists before restart", () -> host.isSaved(marker("demo")));
     }
 
+    private void checkDemoControls() {
+        await("compact developer menu is shown", this::developerVisible);
+        await("demo menu exposes the four library actions, one reaction selector and one exit", () -> {
+            for (String label : new String[]{"Очистить ПП", "Наполнить ПП", "Очистить Моё", "Наполнить Моё",
+                    "❌➕", "👎🏻👍", "Выйти из деморежима"}) {
+                View action = text(activeRoot(), label);
+                if (!measured(action) || !action.isClickable()) return false;
+            }
+            ViewGroup controls = (ViewGroup) text(activeRoot(), "Очистить ПП").getParent();
+            return controls.getChildCount() == 6 && text(activeRoot(), "Макет") == null && text(activeRoot(), "Контент") == null
+                    && text(activeRoot(), "Общее") == null && text(activeRoot(), "Демо-режим") == null;
+        });
+    }
+
+    private String libraryRows(String shelf) {
+        return host.sessionPreferences("library").getString(shelf, "[]");
+    }
+
+    private void exerciseDemoControls() {
+        tapId(R.id.home_lumen);
+        checkDemoControls();
+        require("demo defaults to cross and plus", () -> text(activeRoot(), "❌➕").isSelected());
+        tapText("Наполнить ПП");
+        await("demo recent cards appear behind the sheet", () -> measured(byId(R.id.recent_first_art)));
+        String recent = read(() -> libraryRows("recent"));
+        tapText("Наполнить ПП");
+        require("repeated recent fill preserves exact contents and empty favorites", () ->
+                !recent.equals("[]") && recent.equals(libraryRows("recent")) && libraryRows("saved").equals("[]"));
+        tapText("Наполнить Моё");
+        await("first collection fill publishes favorites", () -> !libraryRows("saved").equals("[]"));
+        String favorites = read(() -> libraryRows("saved"));
+        tapText("Наполнить Моё");
+        require("repeated collection fill preserves exact contents and recent items", () ->
+                !favorites.equals("[]") && favorites.equals(libraryRows("saved")) && recent.equals(libraryRows("recent")));
+        tapText("Очистить ПП");
+        tapText("Очистить ПП");
+        await("clearing recent twice hides the strip and preserves favorites", () ->
+                byId(R.id.recent_row) == null && favorites.equals(libraryRows("saved")));
+        tapText("Закрыть");
+        tapId(R.id.tab_collection);
+        await("filled demo collection renders real film and book sections", () ->
+                measured(activityRoot().findViewWithTag(CollectionView.Section.CINEMA))
+                        && measured(activityRoot().findViewWithTag(CollectionView.Section.BOOKS)));
+        tapId(R.id.tab_home);
+        tapId(R.id.home_lumen);
+        tapText("Наполнить ПП");
+        tapText("Очистить Моё");
+        tapText("Очистить Моё");
+        await("clearing favorites twice preserves recent and removes all favorites", () ->
+                libraryRows("saved").equals("[]") && recent.equals(libraryRows("recent")));
+        tapText("Очистить ПП");
+        tapText("👎🏻👍");
+        await("thumb selector changes the displayed negative and positive artwork", () ->
+                text(activeRoot(), "👎🏻👍").isSelected() && reactionPair("promoDislike", "promoLike", "Рекомендовать"));
+        tapText("❌➕");
+        await("plus selector changes the displayed negative and positive artwork", () ->
+                text(activeRoot(), "❌➕").isSelected() && reactionPair("iconCross", "iconAdd", "Сохранить в «Моё»"));
+        tapText("👎🏻👍");
+        tapText("Закрыть");
+        await("demo actions return to Home", this::homeReady);
+        tapId(R.id.promo_save_reaction);
+        await("positive thumb records a recommendation without adding it to favorites", () ->
+                byId(R.id.promo_save_reaction) == null && libraryRows("saved").equals("[]"));
+    }
+
+    private boolean reactionPair(String negative, String positive, String accessibleName) {
+        View dismiss = description(activityRoot(), "Не рекомендовать");
+        View save = byId(R.id.promo_save_reaction);
+        if (!(dismiss instanceof android.widget.ImageView) || save == null
+                || !TextUtils.equals(accessibleName, save.getContentDescription())) return false;
+        View saveIcon = save instanceof ViewGroup ? ((ViewGroup) save).getChildAt(0) : save;
+        return sameIcon(dismiss, negative) && sameIcon(saveIcon, positive);
+    }
+
+    private boolean sameIcon(View view, String name) {
+        if (!(view instanceof android.widget.ImageView)) return false;
+        android.graphics.drawable.Drawable actual = ((android.widget.ImageView) view).getDrawable();
+        android.graphics.drawable.Drawable expected = IosAssets.image(host, name);
+        return actual instanceof android.graphics.drawable.BitmapDrawable && expected instanceof android.graphics.drawable.BitmapDrawable
+                && ((android.graphics.drawable.BitmapDrawable) actual).getBitmap()
+                .sameAs(((android.graphics.drawable.BitmapDrawable) expected).getBitmap());
+    }
+
     private void verifyColdDemo() {
         require("demo mode survives process death", host::isDemoMode);
         require("demo favorite survives process death", () -> host.isSaved(marker("demo")));
@@ -467,7 +624,9 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         String bookTitle = host.sessionPreferences("reader").getString("qa_expected_first_book", "");
         require("previous run recorded the book selected on Home", () -> !bookTitle.isEmpty());
         require("demo reading history survives process death", () -> text(byId(R.id.recent_row), bookTitle) != null);
-        openSettingsDev();
+        tapId(R.id.home_lumen);
+        checkDemoControls();
+        require("demo reaction selection survives restart", () -> text(activeRoot(), "👎🏻👍").isSelected());
         toggleDemo(false);
         require("normal recent row restored", () -> shown(byId(R.id.recent_first_art)));
         require("normal favorite restored", () -> host.isSaved(marker("normal")));
@@ -481,6 +640,16 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         toggleDemo(true);
         checkEmptyHome();
         require("reenabling demo clears previous demo favorite", () -> !host.isSaved(marker("demo")));
+        await("fresh demo resets the reaction mode to plus", () ->
+                reactionPair("iconCross", "iconAdd", "Сохранить в «Моё»"));
+        String first = read(() -> byId(R.id.promo_center_art).getContentDescription().toString());
+        tapText("Не рекомендовать");
+        await("negative reaction advances the promo card and leaves favorites empty", () -> {
+            View art = byId(R.id.promo_center_art);
+            return art != null && !TextUtils.equals(first, art.getContentDescription()) && libraryRows("saved").equals("[]");
+        });
+        tapId(R.id.promo_save_reaction);
+        await("positive plus adds the next card to the demo collection", () -> !libraryRows("saved").equals("[]"));
         openSettingsDev();
         toggleDemo(false);
         require("repeated demo sessions preserve normal favorites", () -> host.isSaved(marker("normal")));
@@ -488,9 +657,14 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
     }
 
     private void toggleDemo(boolean enabled) {
-        tapText("Общее");
-        await("demo switch available", () -> measured(text(activeRoot(), "Демо-режим")));
-        tapText("Демо-режим");
+        if (enabled) {
+            tapText("Общее");
+            await("demo switch available", () -> measured(text(activeRoot(), "Демо-режим")));
+            tapText("Демо-режим");
+        } else {
+            checkDemoControls();
+            tapText("Выйти из деморежима");
+        }
         await(enabled ? "entered demo at Home" : "exited demo at Home",
                 () -> homeReady() && host.isDemoMode() == enabled);
     }
@@ -500,7 +674,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         await("fresh favorites show the centered empty state with no phantom playlist", () -> {
             View hint = text(activityRoot(), "Здесь будет любимое");
             return shown(hint) && text(activityRoot(), "Мои плейлисты") == null
-                    && !text(activityRoot(), "Изменить порядок").isEnabled();
+                    && text(activityRoot(), "Изменить порядок") == null;
         });
         tapCollectionShelf("Скачанное");
         await("fresh downloads show the banner and empty hint underneath", () -> {
@@ -585,6 +759,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
     }
 
     private void details() {
+        passed.add(DetailLoadChecks.run(runner, host));
         passed.add(FilmFactsChecks.run(host));
         String[][] examples = {{"open-film-sintel", "Смотреть"}, {"open-tolstoy-prisoner", "Читать"},
                 {"open-macleod-outfoxing", "Слушать"}};
@@ -793,15 +968,18 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             strip.scrollTo(tile.getLeft(), 0);
         });
         tap(() -> clickable(text(byId(R.id.movie_episodes), episode.title)), "second episode");
+        MediaController player;
+        try {
+            java.lang.reflect.Field field = MainActivity.class.getDeclaredField("media");
+            field.setAccessible(true);
+            player = (MediaController) field.get(host);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("Episode player is unavailable", error);
+        }
         await("second episode opens as the current player item", () -> {
-            if (host.hasWindowFocus()) return false;
-            String value = host.sessionPreferences("interface").getString("last_player", "");
-            try {
-                org.json.JSONObject playing = new org.json.JSONObject(value);
-                return episode.id.equals(playing.optString("id")) && episode.title.equals(playing.optString("title"));
-            } catch (org.json.JSONException ignored) {
-                return false;
-            }
+            Catalog.Item playing = player.current();
+            return !host.hasWindowFocus() && playing != null && episode.key().equals(playing.key())
+                    && episode.title.equals(playing.title) && player.isPlaying();
         });
         runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
         await("closing episode player restores the same series", () -> host.hasWindowFocus() && routeItem(show));

@@ -3,7 +3,8 @@ package org.vibeorg.yaps;
 /** Short catalogue notes for the print titles that ship without Google Books volume metadata. */
 final class BookDescriptions {
     static String synopsis(Catalog.Item item, String fullText) {
-        if (!item.description.isEmpty()) return item.description;
+        String title = Catalog.normalize(item.title);
+        if (!item.description.isEmpty() && !Catalog.normalize(item.description).equals(title)) return item.description;
         switch (item.id) {
             case "gb-E_xrEAAAQBAJ": return "Уинстон Смит переписывает старые газеты в Министерстве правды. Дневник, который он решается вести тайком, ставит под угрозу его жизнь.";
             case "gb-JY5EDwAAQBAJ": return "Студент Родион Раскольников проверяет свою теорию о праве сильного. После преступления ему предстоит решить, как жить с его последствиями.";
@@ -13,7 +14,10 @@ final class BookDescriptions {
             case "local-shelf-dragons": return "В мире накануне очередного Катаклизма появляются люди из других реальностей. Виктор и его спутница Тэль оказываются в центре борьбы магических кланов.";
             case "local-shelf-atomic": return "Роман по миру Atomic Heart переносит действие в альтернативный Советский Союз, где открытия в области робототехники меняют жизнь целой страны.";
             default:
-                if (!fullText.isEmpty()) return fullText.split("\n", 2)[0];
+                for (String paragraph : fullText.split("\n")) {
+                    String excerpt = paragraph.trim();
+                    if (excerpt.length() > 24 && !Catalog.normalize(excerpt).equals(title)) return excerpt;
+                }
                 return "";
         }
     }

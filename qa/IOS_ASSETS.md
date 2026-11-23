@@ -2,8 +2,9 @@
 
 Импорт привязан к ревизии `44c5135b958609d22313bf7e31fbb0e9a225dc13`. `IosAssets.image` и `IosAssets.apply` принимают ключи исходных `.imageset` без расширения. Например, для вкладки «Главная» используется `tabGlyphPlus`. Для каталога `IosAssets.artworkKey` сопоставляет локальные постеры, обложки и портреты с идентификаторами записей, а `recentArtworkKey` возвращает горизонтальные кадры для истории. Остальные элементы используют URL из тех же поставщиков данных.
 
-- 172 растровых файла, четыре шрифта YS, иконка приложения и четыре ролика H.264 совпадают с файлами в исходниках по SHA-256.
+- 172 растровых файла, четыре шрифта YS, иконка приложения и три ролика H.264 совпадают с файлами в исходниках по SHA-256.
 - 87 SVG экспортированы в PNG при масштабе 3×. Проверены размеры и наличие непрозрачных пикселей. Фильтры SVG растрирует Inkscape, их внешний вид следует проверять на итоговых кадрах.
+- Android воспроизводит фон «Моей волны» из полной петли 480×480 при 15 кадрах/с. Исходник iOS — 1080×1080 при 30 кадрах/с с SHA-256 `77e68729844ab390aa8311b70094825b39147f6c9e6b1b7869939aa2062f787c`. Длительность после преобразования 13,267 с, исходная 13,233 с. SSIM 0,994338 по 199 кадрам на сетке Android. Воспроизводимость проверяет `check-ios-assets.py`. [Видео в исходниках iOS](https://github.com/dimazhuravlev/plus-proto-app/blob/44c5135b958609d22313bf7e31fbb0e9a225dc13/PlusProtoApp/Videos/my-vibe-shader.mp4)
 - Два коротких HEVC-ролика переведены в H.264 для декодеров Android. SSIM с декодированными оригиналами составляет 0,997065 для `lumenHead` и 0,998274 для `musicMicroShader`. Все шесть MP4 открываются декодером FFmpeg.
 - `shelfTopIcon` в исходной ревизии не зарегистрирован, а `shelfChevron`, `shelfMusicDivider`, `shelfMusicPlay` и `shelfRank1` ссылаются на отсутствующие SVG. Текущие SwiftUI-экраны эти ключи не используют.
 
@@ -53,3 +54,5 @@ python3 qa/check-collection-covers.py "$ANDROID_FRAMES/collection.png" --apk "$A
 ```sh
 python3 qa/check-collection-covers.py --calibrate-known-cover
 ```
+
+The bundled Kanye West portrait is David Shankbone’s photograph at the 2009 Tribeca Film Festival. The Android WebP preserves its crop and scales it to 576 × 768. The photographer released the original to the public domain. [Commons record](https://commons.wikimedia.org/wiki/File:Kanye_West_at_the_2009_Tribeca_Film_Festival_(cropped).jpg) · [Source image in the public mirror](https://raw.githubusercontent.com/alexianjjohnston-ai/FiveNightsAtDiddys/aab1b14492321f63f69c569c0968b54367c134dc/assets/characters/kanye.jpg)

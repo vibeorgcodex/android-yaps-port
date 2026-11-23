@@ -24,6 +24,7 @@ final class BookCoverPager extends FrameLayout {
     private final int slop, fling;
     private float downX, downY, downPosition, position;
     private int selected;
+    private int heightLimit = Integer.MAX_VALUE;
     private VelocityTracker velocity;
     private ValueAnimator animator;
 
@@ -60,9 +61,16 @@ final class BookCoverPager extends FrameLayout {
         audio.addView(item.image.startsWith("asset:") ? host.exactArtwork(item.image.substring(6), 12) : host.art(item, 12), new LayoutParams(-1, -1));
     }
 
+    void limitHeight(int pixels) {
+        if (heightLimit == pixels) return;
+        heightLimit = pixels;
+        forceLayout();
+        ((View) getParent()).forceLayout();
+    }
+
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
-        int height = Math.min(host.dp(252), Math.max(host.dp(100), width - host.dp(64)));
+        int height = Math.min(heightLimit, Math.min(host.dp(252), Math.max(host.dp(100), width - host.dp(64))));
         setMeasuredDimension(width, height + host.dp(16));
         for (int i = 0; i < getChildCount(); i++) {
             Drawable cover = printArt.getDrawable();

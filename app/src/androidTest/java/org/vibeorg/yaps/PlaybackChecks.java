@@ -38,7 +38,8 @@ final class PlaybackChecks {
         Catalog.Item video = fixture(catalog, "open-film-sintel");
         Catalog.Item book = fixture(catalog, "open-tolstoy-jump");
         Catalog.Item reading = fixture(catalog, "open-reading-jump");
-        Catalog.Item film = fixture(catalog, "kp-42664");
+        Catalog.Item film = Catalog.Item.fromJson(fixture(catalog, "kp-42664").toJson()
+                .put("duration", 7200).put("position", 2880));
         MainActivity activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                 .putExtra("qa_session", "regression").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         SharedPreferences library = activity.sessionPreferences("library");
@@ -110,7 +111,7 @@ final class PlaybackChecks {
             return String.format(Locale.ROOT, "audio %d ms, paused at %d ms, resumed at %d ms, "
                             + "video %d ms, seek %d → %d ms, full text and matching audiobook played, "
                             + "cyclic queue preserves pause, unavailable music is paused, "
-                            + "decoded film preview %d ms accepts ±10 s and plays past 29 s, "
+                            + "historical 40%% resumes at 40%% of decoded film preview %d ms, accepts ±10 s and plays past 29 s, "
                             + "reader hides and restores its controls, mini-player toggles playback, "
                             + "left/right mini-player swipes preserve pause. %s",
                     audioDuration, pausedAt, resumedAt, videoDuration, videoAt, videoAfterSeek, filmDuration, inventory);
@@ -143,8 +144,11 @@ final class PlaybackChecks {
     private void requirePausedPill(MainActivity activity, Catalog.Item expected) {
         await("expanded paused mini-player shows " + expected.title, () -> {
             View pill = activity.findViewById(R.id.mini_player);
-            return activity.hasWindowFocus() && hasControl(pill, "Продолжить воспроизведение")
-                    && containsText(pill, expected.title);
+            Catalog.Item selected = activity.chromeMusic();
+            return activity.hasWindowFocus() && selected != null && selected.key().equals(expected.key())
+                    && !activity.chromeMusicPlaying() && pill != null && pill.isLaidOut() && !pill.isLayoutRequested()
+                    && pill.getWidth() > activity.dp(BottomChromeView.BAR_HEIGHT)
+                    && hasControl(pill, "Продолжить воспроизведение") && containsText(pill, expected.title);
         });
     }
 
@@ -213,7 +217,9 @@ final class PlaybackChecks {
             player[0] = media.showPlayer();
         });
         try {
-            await("bundled trailer begins for catalogue film", () -> media.isPlaying() && media.positionMs() > 300);
+            int expected = (int) (encodedDuration * .4);
+            await("40% of a historical 2-hour film resumes at 40% of the real encoded preview", () -> media.isPlaying()
+                    && media.positionMs() >= expected - 400 && media.positionMs() <= expected + 4000);
             check(Math.abs(read(media::durationMs) - encodedDuration) <= 250, "player shows encoded preview duration");
             pauseAndCheck();
             instrumentation.runOnMainSync(() -> media.seek(1000));
@@ -231,6 +237,12 @@ final class PlaybackChecks {
             await("seek to preview's final seconds", () -> Math.abs(media.positionMs() - 28_000) <= 350);
             instrumentation.runOnMainSync(media::toggle);
             await("decoded playback past 29 seconds", () -> media.isPlaying() && media.positionMs() >= 29_000);
+            Catalog.Item real = Catalog.Item.fromJson(film.toJson().put("media", "https://example.org/actual-film.mp4")
+                    .put("position", 8).put("duration", 7200));
+            check(OpenMedia.initialVideoPosition(real, encodedDuration) == 8_000,
+                    "actual recording keeps absolute playback seconds");
+            check(OpenMedia.initialVideoPosition(Catalog.Item.fromJson(film.toJson().put("position", 0)), encodedDuration) == 0,
+                    "unstarted film stays at zero");
             return encodedDuration;
         } finally {
             instrumentation.runOnMainSync(media::close);

@@ -53,7 +53,8 @@ def bounds(node):
 
 
 class Device:
-    def __init__(self, adb, serial):
+    def __init__(self, adb, serial, package=PACKAGE):
+        self.package = package
         self.prefix = [adb]
         if serial:
             self.prefix += ['-s', serial]
@@ -70,7 +71,7 @@ class Device:
         xml = self.shell(f'rm -f {DUMP_PATH} && uiautomator dump --compressed {DUMP_PATH} >/dev/null'
                          f' && cat {DUMP_PATH}')
         tree = ET.fromstring(xml)
-        return [node for node in tree.iter('node') if node.get('package') == PACKAGE]
+        return [node for node in tree.iter('node') if node.get('package') == self.package]
 
     def wait(self, label, field=None, clickable=False, timeout=15):
         deadline = time.monotonic() + timeout
@@ -106,11 +107,7 @@ class Device:
         self.tap(TAB_IDS[label], 'resource-id')
 
     def search(self, query):
-        finder = self.wait('Поиск')
-        left, top, right, bottom = bounds(finder)
-        self.tap_node(finder)
-        if right - left <= bottom - top + 2:
-            self.tap('Поиск')
+        self.tap_node(self.wait('Поиск'))
         self.tap('Поисковый запрос', 'content-desc', clickable=False)
         self.shell('input', 'text', query.replace(' ', '%s'))
         if 'mInputShown=true' in self.shell('dumpsys', 'input_method'):

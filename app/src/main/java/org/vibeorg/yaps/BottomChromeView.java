@@ -16,6 +16,9 @@ import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.VelocityTracker;
+import android.view.animation.OvershootInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,7 +45,7 @@ final class BottomChromeView extends FrameLayout {
             "tabGlyphPlus", "tabGlyphMusic", "tabGlyphKinopoisk", "tabGlyphBooks", "tabGlyphCollection"
     };
     private static final String[] LUMEN_PHRASES = {"Обсудить кино…", "Посоветовать музыку…", "Найти книгу…"};
-    private static final String[] PHRASES = {"Послушать...", "Посмотреть...", "Почитать...", "Найти..."};
+    private static final String[] PHRASES = {"Найти…", "Посмотреть…", "Почитать…", "Послушать…"};
     private static final float[][] GLYPH_BOUNDS = {
             {7.468f, 0, 32.532f, 31.249f}, {3.75f, 3.75f, 32.5f, 32.5f},
             {11.25f, 5.625f, 28.75f, 28.75f}, {0, 7.5f, 28.75f, 32.5f}, {4, 4, 32, 32}
@@ -62,9 +65,8 @@ final class BottomChromeView extends FrameLayout {
     private final DoubleSupplier progress;
     private final TabButton[] tabButtons = new TabButton[TITLES.length];
     private Catalog.Item playback;
-    private Catalog.Item book;
     private boolean playing;
-    private boolean musicExpanded = true;
+    private boolean musicExpanded;
     private ValueAnimator widthAnimation;
     private boolean saved;
     private TextView placeholder;
@@ -77,12 +79,23 @@ final class BottomChromeView extends FrameLayout {
             if (!isAttachedToWindow() || getWindowVisibility() != VISIBLE || getVisibility() != VISIBLE) {
                 return;
             }
-            phrase = (phrase + 1) % phrases.length;
-            if (placeholder != null) {
-                placeholder.setText(phrases[phrase]);
-                placeholder.setAlpha(0);
-                placeholder.setTranslationY(-host.dp(4));
-                placeholder.animate().alpha(1).translationY(0).setDuration(180).start();
+            TextView label = placeholder;
+            if (label != null) {
+                phrase = (phrase + 1) % phrases.length;
+                if (ValueAnimator.areAnimatorsEnabled()) {
+                    String next = phrases[phrase];
+                    label.animate().alpha(0).translationY(host.dp(4)).setStartDelay(0).setDuration(260)
+                            .setInterpolator(new android.view.animation.PathInterpolator(.4f, 0, .6f, 1))
+                            .withEndAction(() -> {
+                                if (label != placeholder || !label.isAttachedToWindow()) return;
+                                label.setText(next);
+                                label.setTranslationY(-host.dp(4));
+                                label.animate().alpha(1).translationY(0).setStartDelay(100).setDuration(360)
+                                        .setInterpolator(new android.view.animation.PathInterpolator(.23f, 1, .32f, 1)).start();
+                            }).start();
+                } else {
+                    label.setText(phrases[phrase]);
+                }
             }
             postDelayed(this, 4_000);
         }
@@ -109,7 +122,7 @@ final class BottomChromeView extends FrameLayout {
         chromeColumn.setClipToPadding(false);
         addView(chromeColumn, new LayoutParams(-1, -2, Gravity.BOTTOM));
 
-        action = new LinearLayout(host);
+        action = new ActionRow();
         action.setId(R.id.action_bar);
         action.setClipChildren(false);
         action.setGravity(Gravity.CENTER_VERTICAL);
@@ -162,18 +175,35 @@ final class BottomChromeView extends FrameLayout {
 
     void setPlayback(Catalog.Item item, boolean playing, boolean saved) {
         boolean changed = playback != item || this.playing != playing || this.saved != saved;
-        if (item != null && (playback == null || !playback.key().equals(item.key()))) {
-            if (playback == null || book != null || host.isVideo(playback)) musicExpanded = true;
-            book = null;
-        }
         playback = item;
         this.playing = playing;
         this.saved = saved;
         if (changed) renderAction();
     }
 
-    void setBook(Catalog.Item item) {
-        book = item;
+    Catalog.Item musicItem() { return playback; }
+
+    void beginSearch() {
+        FrameLayout outgoing = mini;
+        FrameLayout root = host.overlayRoot();
+        if (outgoing == null || !outgoing.isShown() || outgoing.getWidth() == 0 || !ValueAnimator.areAnimatorsEnabled()) {
+            setMusicExpanded(false);
+            return;
+        }
+        if (widthAnimation != null) widthAnimation.cancel();
+        int[] point = new int[2], origin = new int[2];
+        outgoing.getLocationInWindow(point);
+        root.getLocationInWindow(origin);
+        int x = point[0] - origin[0], y = point[1] - origin[1];
+        int width = outgoing.getWidth(), height = outgoing.getHeight();
+        root.getOverlay().add(outgoing);
+        outgoing.layout(x, y, x + width, y + height);
+        // The focused field replaces the row. Its outgoing sibling keeps its real artwork and
+        // moves beyond the trailing edge while the overlay and keyboard appear.
+        outgoing.animate().translationX(root.getWidth() - x + host.dp(8)).alpha(0)
+                .setInterpolator(new DecelerateInterpolator()).setDuration(320)
+                .withEndAction(() -> root.getOverlay().remove(outgoing)).start();
+        musicExpanded = false;
         renderAction();
     }
 
@@ -288,11 +318,11 @@ final class BottomChromeView extends FrameLayout {
             widthAnimation.cancel();
             widthAnimation = null;
         }
+        if (placeholder != null) placeholder.animate().cancel();
         action.removeAllViews();
         placeholder = null;
         mini = null;
-        boolean video = book == null && playback != null && host.isVideo(playback);
-        boolean audio = book == null && playback != null && !video;
+        boolean audio = playback != null;
         boolean lumen = DeveloperMenuView.settings(host).getBoolean("lumenInSearch", false);
         LinearLayout finder = searchField(host, lumen, false);
         finder.setId(R.id.search_button);
@@ -308,23 +338,12 @@ final class BottomChromeView extends FrameLayout {
             textParams.leftMargin = host.dp(lumen ? 12 : 8);
             finder.addView(placeholder, textParams);
         }
-        finder.setOnClickListener(v -> {
-            if (audio && musicExpanded) setMusicExpanded(false);
-            else host.showChromeSearch();
-        });
-        IosShelfUi.pressScale(finder, .95f);
+        finder.setOnClickListener(v -> host.showChromeSearch());
         LinearLayout.LayoutParams finderParams = audio && musicExpanded
                 ? new LinearLayout.LayoutParams(host.dp(BAR_HEIGHT), -1)
                 : new LinearLayout.LayoutParams(0, -1, 1);
         action.addView(finder, finderParams);
-        if (book != null || playback != null) {
-            if (book != null || video) {
-                addActionChild(mediaChip(book != null ? book : playback, video),
-                        host.dp(video ? 91.552f : 48.08f), 0);
-            } else {
-                addActionChild(makeMini(), musicExpanded ? 0 : host.dp(BAR_HEIGHT), musicExpanded ? 1 : 0);
-            }
-        }
+        if (audio) addActionChild(makeMini(), musicExpanded ? 0 : host.dp(BAR_HEIGHT), musicExpanded ? 1 : 0);
     }
 
     private void bindFrost(View target, Glass glass) {
@@ -335,28 +354,6 @@ final class BottomChromeView extends FrameLayout {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, -1, weight);
         params.leftMargin = host.dp(8);
         action.addView(view, params);
-    }
-
-    private View mediaChip(Catalog.Item item, boolean video) {
-        FrameLayout space = new FrameLayout(host);
-        if (video) {
-            space.setId(R.id.mini_player);
-            mini = space;
-        }
-        FrameLayout frame = new FrameLayout(host);
-        frame.setBackground(new Glass(host, 8, .08f, .67f));
-        frame.setRotation(video ? -4 : 4);
-        frame.setPadding(host.dp(4), host.dp(4), host.dp(4), host.dp(4));
-        View cover = video ? host.art(item, 4) : new BookFigure(host, host.art(item, 0), 4);
-        frame.addView(cover, new LayoutParams(-1, -1));
-        space.addView(frame, new LayoutParams(host.dp(video ? 88 : 44), host.dp(video ? 54 : 60), Gravity.CENTER));
-        space.setContentDescription(video ? "Открыть плеер, " + item.title : "Продолжить чтение, " + item.title);
-        space.setOnClickListener(v -> {
-            if (video) host.openChromePlayer();
-            else host.openRecent(item);
-        });
-        IosShelfUi.pressScale(space, .95f);
-        return space;
     }
 
     private View makeMini() {
@@ -389,7 +386,7 @@ final class BottomChromeView extends FrameLayout {
         mini.setContentDescription((musicExpanded ? "Открыть плеер, " : "Развернуть мини-плеер, ") + playback.title);
         mini.setOnClickListener(v -> {
             if (musicExpanded) host.openChromePlayer();
-            else setMusicExpanded(true);
+            else { host.prepareChromeMusic(); setMusicExpanded(true); }
         });
         return mini;
     }
@@ -413,6 +410,97 @@ final class BottomChromeView extends FrameLayout {
         return lane;
     }
 
+    /** Own the upwards axis before either the search field or a nested transport button receives a click. */
+    private final class ActionRow extends LinearLayout {
+        private View target;
+        private float startX, startY;
+        private int axis;
+        private boolean ticked;
+        private VelocityTracker speed;
+
+        ActionRow() { super(host); }
+
+        @Override public boolean dispatchTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                finishDrag(false);
+                for (int i = 0; i < getChildCount(); i++) {
+                    View child = getChildAt(i);
+                    if (event.getX() >= child.getLeft() && event.getX() < child.getRight()) {
+                        target = child;
+                        break;
+                    }
+                }
+                if (target != null) {
+                    startX = event.getRawX();
+                    startY = event.getRawY();
+                    speed = VelocityTracker.obtain();
+                }
+            }
+            if (target == null) return super.dispatchTouchEvent(event);
+            speed.addMovement(event);
+            float travel = startY - event.getRawY();
+            float horizontal = Math.abs(event.getRawX() - startX);
+            if (action == MotionEvent.ACTION_MOVE && axis == 0 && Math.max(Math.abs(travel), horizontal) >= host.dp(8)) {
+                axis = travel > horizontal ? 1 : -1;
+                if (axis == 1) {
+                    MotionEvent cancel = MotionEvent.obtain(event);
+                    cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel);
+                    cancel.recycle();
+                    target.animate().cancel();
+                    target.setPivotX(target.getWidth() * .5f);
+                    target.setPivotY(target.getHeight());
+                }
+            }
+            if (axis == 1) {
+                if (action == MotionEvent.ACTION_MOVE) {
+                    float pull = Math.max(0, travel);
+                    float progress = pull / (pull + host.dp(10 / .55f));
+                    target.setScaleY(1 + progress * host.dp(10) / Math.max(1, target.getHeight()));
+                    target.setScaleX(1 - progress * host.dp(16) / Math.max(1, target.getWidth()));
+                    if (!ticked && travel >= host.dp(44)) {
+                        target.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        ticked = true;
+                    } else if (travel < host.dp(36)) ticked = false;
+                }
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    speed.computeCurrentVelocity(1000);
+                    boolean trigger = action == MotionEvent.ACTION_UP && (travel >= host.dp(44)
+                            || travel >= host.dp(16) && -speed.getYVelocity() > host.dp(500));
+                    boolean search = target.getId() == R.id.search_button;
+                    if (trigger && !ticked) target.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    finishDrag(true);
+                    if (trigger) {
+                        if (search) host.showChromeSearch();
+                        else host.openChromePlayer();
+                    }
+                }
+                return true;
+            }
+            boolean accepted = super.dispatchTouchEvent(event);
+            if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) finishDrag(false);
+            return accepted;
+        }
+
+        private void finishDrag(boolean animate) {
+            if (speed != null) { speed.recycle(); speed = null; }
+            if (target != null && axis == 1) {
+                if (animate) target.animate().scaleX(1).scaleY(1).setDuration(280)
+                        .setInterpolator(new OvershootInterpolator(1.1f)).start();
+                else { target.setScaleX(1); target.setScaleY(1); }
+            }
+            axis = 0;
+            ticked = false;
+            target = null;
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            finishDrag(false);
+            super.onDetachedFromWindow();
+        }
+    }
+
     private final class MusicPill extends TrackSwipeView {
         FrameLayout pages;
         View current, companion;
@@ -421,7 +509,6 @@ final class BottomChromeView extends FrameLayout {
         MusicPill() { super(host); }
         @Override float pageWidth() { return pages.getWidth(); }
         @Override boolean canStep(int direction) { return host.chromeNeighbor(direction) != null; }
-        @Override void pullUp() { host.openChromePlayer(); }
         @Override void step(int direction) { host.stepChromeTrack(direction); }
 
         @Override void drawOffset(float offset) {

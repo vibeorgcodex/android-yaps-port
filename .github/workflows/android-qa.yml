@@ -27,26 +27,25 @@ jobs:
           python3 qa/check-ios-assets.py
           python3 qa/check-collection-covers.py --calibrate-known-cover
           python3 qa/check-film-art.py
+          python3 qa/check-cinema-promos.py
+          python3 qa/check-sports-calendar.py
           python3 -m unittest discover -s qa -p 'test_*.py'
       - name: Build and lint
-        run: ./gradlew --no-daemon --max-workers=2 :app:assembleRelease :app:assembleDebugAndroidTest :app:lintDebug
+        run: ./gradlew --no-daemon --max-workers=2 :app:assembleStandardRelease :app:assembleDemoPlusRelease :app:assembleDemoLikesRelease :app:assembleStandardDebugAndroidTest :app:lintStandardDebug
       - name: Decode and measure every bundled preview
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y ffmpeg
           fi
-          python3 qa/music-shader.py --apk app/build/outputs/apk/release/app-release.apk
-          python3 qa/check-open-media.py --apk app/build/outputs/apk/release/app-release.apk --output open-media.json
-      - name: Save the exact pair that will run on both devices
+          python3 qa/music-shader.py --apk app/build/outputs/apk/standard/release/app-standard-release.apk
+          python3 qa/check-open-media.py --apk app/build/outputs/apk/standard/release/app-standard-release.apk --output open-media.json
+      - name: Verify and publish all three signed applications
         run: |
-          mkdir apks
+          python3 scripts/package-android.py --output apks --tools "$ANDROID_HOME/build-tools/36.0.0" --report apks/package.json
           cp open-media.json apks/
-          cp app/build/outputs/apk/release/app-release.apk apks/ProtoPlus.apk
-          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apks/checks.apk
-          python3 qa/verify-release.py apks/ProtoPlus.apk --tools "$ANDROID_HOME/build-tools/36.0.0" --output apks/package.json
-          cd apks
-          sha256sum ProtoPlus.apk checks.apk > SHA256SUMS
+          cp app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk apks/checks.apk
+          (cd apks && cat *.apk.sha256 > SHA256SUMS && sha256sum checks.apk >> SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: Android-APKs
@@ -70,6 +69,20 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install Pillow numpy
+      - name: Resolve the verified APK names
+        run: |
+          python - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+          packages = json.loads(Path("apks/package.json").read_text())
+          with open(os.environ["GITHUB_ENV"], "a") as output:
+              for flavor, suffix, variable in (("standard", "", "APK_STANDARD"), ("demoPlus", "-Demo-Plus", "APK_DEMO_PLUS"), ("demoLikes", "-Demo-Likes", "APK_DEMO_LIKES")):
+                  apk = Path("apks") / f"ProtoPlus-Android-{packages[flavor]['version_name']}{suffix}.apk"
+                  if not apk.is_file():
+                      raise FileNotFoundError(apk)
+                  print(f"{variable}={apk}", file=output)
+          PYTHON
       - name: Enable KVM on the hosted runner
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -83,22 +96,23 @@ jobs:
           disable-animations: true
           script: |
             (cd apks && sha256sum -c SHA256SUMS)
-            adb install -r apks/ProtoPlus.apk
+            adb install -r "$APK_STANDARD"
             adb install -r apks/checks.apk
             adb shell svc wifi disable
             adb shell svc data disable
             python qa/capture-android.py --profile reference --ordinary-navigation --tabs collection --require-fresh --require-offline --output evidence/ordinary-offline
-            python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --geometry evidence/ordinary-offline/android-geometry.json --seeded-covers --apk apks/ProtoPlus.apk
+            python qa/check-collection-covers.py evidence/ordinary-offline/collection.png --geometry evidence/ordinary-offline/android-geometry.json --seeded-covers --apk "$APK_STANDARD"
             adb shell settings put global animator_duration_scale 1
-            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/design --profiles reference --suites design material music-feed
+            python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/design --profiles reference --suites design material music-feed search-target
             adb shell svc wifi enable
             adb shell svc data enable
-            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/interaction --profiles reference --suites collection-pages music-controls services mix-art book-reading overflow
-            python qa/check-shared-film-home.py --apk apks/ProtoPlus.apk --output evidence/shared-film-home
-            python qa/regression-matrix.py --apk apks/ProtoPlus.apk --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details components library playback import-ui public-votes media-frames load --repeat-demo --settings-backdrop --rounds 2
+            python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/interaction --profiles reference --suites search-target search-entities smart-downloads collection-pages music-controls services sports mix-art book-reading overflow
+            python qa/check-shared-film-home.py --apk "$APK_STANDARD" --output evidence/shared-film-home
+            python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details components library playback import-ui public-votes media-frames load --repeat-demo --settings-backdrop --rounds 2
             python qa/capture-android.py --profile reference --tabs home collection --output evidence/screens
             python qa/check-home-reactions.py evidence/screens/home.png
-            python qa/check-collection-covers.py evidence/screens/collection.png --apk apks/ProtoPlus.apk
+            python qa/check-collection-covers.py evidence/screens/collection.png --apk "$APK_STANDARD"
+            python qa/check-launch-presets.py --adb "$(command -v adb)" --serial "$(adb get-serialno)" --standard "$APK_STANDARD" --demo-plus "$APK_DEMO_PLUS" --demo-likes "$APK_DEMO_LIKES" --reset --output evidence/launch-presets
       - uses: actions/upload-artifact@v4
         if: always()
         with:

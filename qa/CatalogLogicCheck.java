@@ -1,6 +1,5 @@
 package org.vibeorg.yaps;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -13,14 +12,16 @@ public final class CatalogLogicCheck {
         equal("Reader short words", Catalog.bindShortWords("В метро и на улице."),
               "В\u00a0метро и\u00a0на улице.");
 
-        Method match = Catalog.class.getDeclaredMethod("match", String.class, String.class);
-        match.setAccessible(true);
-        equal("Joined title", match.invoke(null, "shortparis", "short paris"), 1.0);
-        equal("Leading article", match.invoke(null, "the mars volta", "mars volta"), 1.0);
-        equal("Prefix score", match.invoke(null, "the field mice", "field"), 0.7);
-        equal("Whole word score", match.invoke(null, "судно борис рыжии", "борис"), 0.45);
-        equal("Substring score", match.invoke(null, "abcd", "bc"), 0.25);
-        equal("Unrelated title", match.invoke(null, "radiohead", "nirvana"), 0.0);
+        String[][] ranking = {
+                {"shortparis", "short paris", "0"}, {"the mars volta", "mars volta", "0"},
+                {"the field mice", "field", "1"}, {"судно борис рыжий", "борис", "2"},
+                {"abcd", "bc", "3"}, {"radiohead", "nirvana", "6"}
+        };
+        for (String[] example : ranking) {
+            Catalog.Item hit = new Catalog.Item("id", "album", example[0], "", "", "", "", "");
+            equal("Title rank: " + example[0], SearchResults.tier(hit, SearchResults.normalizeTitle(example[1])),
+                    Integer.valueOf(example[2]));
+        }
 
         Catalog.Item item = new Catalog.Item("dz-42", "artist", "A", null, null, null, null, null);
         equal("Cross-domain identity", item.key(), "artist:dz-42");
@@ -69,7 +70,8 @@ public final class CatalogLogicCheck {
         equal("Provider punctuation cannot reintroduce the 18+ essay", DiscoveryCatalog.generalBook(
                 new Catalog.Item("other-edition", "book", "Главная тайная истина мира…", "", "", "", "", "")), false);
         String image = "<img alt='Постер' src='https://st.kp.yandex.net/a.jpg'>";
-        String tile = "<article><a href='/film/%1$d/'>" + image + "<h2>%2$s</h2></a></article>";
+        String tile = "<article><a href='/film/%1$d/'>" + image + "<h2>%2$s</h2></a>"
+                + "<p itemprop='description'>Герои отправляются в дальнюю дорогу.</p></article>";
         String split = "<article><a href='/film/%1$d/'>" + image + "</a><div role='heading'>"
                 + "<a href='/film/%1$d/'>%2$s</a></div></article>";
         String first = "<section><a href='/lists/movies/premieres/'><h2>Премьеры</h2></a>"
@@ -86,7 +88,16 @@ public final class CatalogLogicCheck {
         equal("Second section starts with its own film", linked.get(1).items.get(0).id, "kp-71");
         equal("Read H2 inside film link", linked.get(0).items.get(0).title, "Новый фильм");
         equal("Read film link inside role heading", linked.get(0).items.get(1).title, "Новая история");
-        System.out.println("Public homepage parser assertions passed: 19");
+        equal("Public promo uses the publisher synopsis", linked.get(0).items.get(0).description, "Герои отправляются в дальнюю дорогу.");
+        String streaming = "<section><h2>Смотрят сейчас</h2>"
+                + "<article data-kinopoisk-id='2360'><a href='/film/ae98ccfa/'><img alt='Король Лев' src='https://avatars.mds.yandex.net/one.jpg'></a></article>"
+                + "<a href='https://www.kinopoisk.ru/film/540/'><img alt='Красавица и Чудовище' src='https://avatars.mds.yandex.net/two.jpg'></a>"
+                + "<a href='/film/cafef00d/'><img alt='Без номера' src='https://avatars.mds.yandex.net/three.jpg'></a></section>";
+        List<Catalog.Shelf> hd = PublicStorefront.parse(2, org.jsoup.Jsoup.parse(streaming, PublicStorefront.HD));
+        equal("Streaming shelf retains its original attribution", hd.get(0).url, PublicStorefront.HD);
+        equal("A streaming UUID without a catalog ID is skipped", hd.get(0).items.size(), 2);
+        equal("HD ID resolves to the canonical catalog route", hd.get(0).items.get(0).url, PublicStorefront.FILMS + "film/2360/");
+        System.out.println("Public homepage parser assertions passed: 23");
     }
 
     private static void cinemaShelves() {
@@ -102,11 +113,31 @@ public final class CatalogLogicCheck {
         }
         java.util.Map<String,List<Catalog.Item>> online = new java.util.HashMap<>();
         online.put("top", Arrays.asList(films.get(2), films.get(40), films.get(40)));
-        online.put(CinemaFeed.SECTIONS[0][0], Arrays.asList(films.get(44), films.get(44)));
+        String section = CinemaFeed.SECTIONS[0][0];
+        Catalog.Item posterOnly = films.get(44);
+        Catalog.Item withLettering = films.get(43);
+        // The host-side Android jar stubs JSONObject. Provider decoding is covered on the device.
+        // Set the two immutable provider fields on this standalone fixture, leaving application constructors private.
+        for (String field : Arrays.asList("cinemaLogo", "cinemaBackdrop")) {
+            try {
+                java.lang.reflect.Field art = Catalog.Item.class.getDeclaredField(field);
+                art.setAccessible(true);
+                art.set(withLettering, "https://example.org/43/" + field);
+            } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+        }
         for (int salt = 0; salt < 16; salt++) {
+            online.put(section, Arrays.asList(posterOnly, posterOnly));
+            CinemaFeed plain = CinemaFeed.compose(bundled, online, salt);
+            equal("Unrecognized provider film without lettering cannot replace a complete promo",
+                    plain.promos.stream().allMatch(bundled.get("promo")::contains), true);
+            equal("Fallback covers the entire six slide rail", plain.promos.size(), 6);
+            equal("Poster-only film stays discoverable on editorial shelf",
+                    plain.rows.get(0).items.contains(posterOnly), true);
+            online.put(section, Arrays.asList(posterOnly, withLettering, withLettering));
             CinemaFeed feed = CinemaFeed.compose(bundled, online, salt);
             equal("Six distinct featured slides", feed.promos.size(), 6);
-            equal("Fresh source before local promos", feed.promos.get(0).id, "kp-44");
+            equal("Fresh provider hero plus lettering leads the rail", feed.promos.get(0), withLettering);
+            equal("Poster-only title stays off decorated rail", feed.promos.contains(posterOnly), false);
             equal("Ranked shelf refills after deduplication", feed.top.size(), 10);
             equal("All six themes have a source", feed.rows.size(), 6);
             List<Catalog.Item> screen = new ArrayList<>(feed.promos);
@@ -118,7 +149,7 @@ public final class CatalogLogicCheck {
                     screen.stream().map(item -> item.title).distinct().count(), (long) screen.size());
             equal("Tab revisit preserves the promo order", CinemaFeed.compose(bundled, online, salt).promos, feed.promos);
         }
-        System.out.println("Cinema provider fallback, identity and repeatability assertions passed: 112");
+        System.out.println("Cinema provider artwork, fallback, identity and repeatability assertions passed: 176");
     }
 
     private static void kinopoiskDocuments() throws Exception {
@@ -160,7 +191,22 @@ public final class CatalogLogicCheck {
         List<Catalog.Item> rows = List.of(work, edition, exact, otherWork, otherEdition, edition);
         equal("Other print editions omit current work and deduplicate volumes", BookVersions.selectBooks(rows, work, true), List.of(edition));
         equal("Related works omit editions and group the same title", BookVersions.selectBooks(rows, work, false), List.of(otherWork));
-        System.out.println("Print and audiobook matching JVM assertions passed: 6");
+        int[] amounts = {0, 1, 2, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111};
+        String[] forms = {"глав", "глава", "главы", "главы", "глав", "глав", "глав", "глав",
+                "глава", "главы", "глав", "глава", "глав"};
+        for (int i = 0; i < amounts.length; i++) {
+            equal("Russian chapter unit at " + amounts[i], BookVersions.plural(amounts[i], "глава", "главы", "глав"), forms[i]);
+        }
+        equal("Minutes shown as hours with Russian decimal separator", BookVersions.statHours(180), "0,05");
+        equal("Round long audio to one fractional hour", BookVersions.statHours(5400), "1,5");
+        equal("Absent duration", BookVersions.statHours(0), "—");
+        equal("Absent reach", BookVersions.statCount(-1), "—");
+        equal("Reported zero", BookVersions.statCount(0), "0");
+        equal("Compact reach", BookVersions.statCount(12400), "12,4\u00a0тыс.");
+        equal("Printed pages in cited complete Tolstoy edition", BookVersions.sourcePages("https://github.com/tolstoydigital/TEI/blob/"
+                + "91b92a6b6fe77abbf2302e5654c02dc27ecfdb54/texts/azbuka/v21_185_187_Akula.xml"), 3);
+        equal("No printed pagination supplied", BookVersions.sourcePages("https://example.org/audiobook"), -1);
+        System.out.println("Print, audiobook matching, metadata and Russian plural JVM assertions passed: " + (14 + amounts.length));
     }
 
     private static void searchHistory() {

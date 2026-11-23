@@ -47,6 +47,11 @@ final class Library {
     private static final String STARTED_FILMS = "collection.startedFilms";
     private static final String FINISHED_BOOKS = "collection.finishedBooks";
     private static final String DOWNLOADED = "downloaded";
+    private static final String GROUPS = "download.groups";
+    private static final String MEMBERS = "download.members.";
+    private static final String GROUP_FILE = "download.groupFile.";
+    private static final String ACTION_COUNT = "collection.actionCount";
+    private static final String ACTION = "collection.action.";
     private static final String BUNDLED_MEDIA = "asset:///media/";
     static final Object DOWNLOAD_LOCK = new Object();
     private static final Pattern ALBUM_TRACK = Pattern.compile("^dz-(\\d+)-t(\\d+)$");
@@ -59,6 +64,7 @@ final class Library {
     private final Catalog catalog;
     private final SharedPreferences state;
     private final File downloadRoot;
+    private final boolean demo;
 
     Library(Context context, Catalog catalog) {
         this(context, catalog, "library");
@@ -72,6 +78,7 @@ final class Library {
     Library(Context context, Catalog catalog, String namespace, boolean initialLibrary) {
         this.context = context.getApplicationContext();
         this.catalog = catalog;
+        this.demo = !initialLibrary;
         state = context.getSharedPreferences(namespace, Context.MODE_PRIVATE);
         downloadRoot = new File(context.getFilesDir(), namespace + "-downloads");
         synchronized (state) {
@@ -177,10 +184,71 @@ final class Library {
         }
     }
 
+    void replaceDemoRecent(List<Catalog.Item> items) {
+        if (!demo) return;
+        synchronized (state) {
+            SharedPreferences.Editor edit = state.edit();
+            if (!state.contains(HEARD)) edit.putString(HEARD, encode(heardEntries()));
+            for (String history : new String[]{STARTED_BOOKS, STARTED_FILMS}) {
+                if (!state.contains(history)) edit.putString(history, encode(serviceEntries(history)));
+            }
+            edit.putString(RECENT, encode(initial(items, true))).apply();
+        }
+    }
+
+    // The two demo controls are independent. A collection reset must not erase the continue rail.
+    void replaceDemoCollection(boolean populate) {
+        if (!demo) return;
+        synchronized (DOWNLOAD_LOCK) {
+            synchronized (state) {
+                SharedPreferences.Editor edit = state.edit().remove(HAS_KINO_IMPORT).remove(KINO_IMPORTED).remove(GROUPS)
+                        .remove(ACTION_COUNT).putString(DOWNLOADED, "[]").putString(FINISHED_BOOKS, "[]");
+                for (String key : state.getAll().keySet()) {
+                    if (key.startsWith(KINO_RATING) || key.startsWith("open-preview:") || key.startsWith(ACTION)
+                            || key.startsWith(MEMBERS) || key.startsWith(GROUP_FILE)) edit.remove(key);
+                }
+                List<Entry> favorites = populate ? initial(catalog.initialCollection(), false) : new ArrayList<>();
+                edit.putString(SAVED, encode(favorites));
+                for (String history : new String[]{STARTED_BOOKS, STARTED_FILMS}) {
+                    List<Entry> started = new ArrayList<>();
+                    if (populate) for (Catalog.Item item : catalog.initialRecents()) {
+                        if (history.equals(serviceHistory(item))) started.add(new Entry(itemKey(item), item));
+                    }
+                    edit.putString(history, encode(started));
+                }
+                edit.apply();
+                // Removing the index first keeps the visible library consistent after interruption.
+                File[] leftovers = downloadRoot.listFiles();
+                if (leftovers != null) for (File file : leftovers) {
+                    if (file.getName().endsWith(".media") || file.getName().endsWith(".part")) file.delete();
+                }
+            }
+        }
+    }
+
     List<Catalog.Item> saved() {
         synchronized (state) {
             return items(load(SAVED), Integer.MAX_VALUE);
         }
+    }
+
+    // Older stores have ordered lists but no cross-source clock. A stable merge retains their
+    // order until the next real playback or save establishes which item was touched last.
+    List<Catalog.Item> collectionFavorites(List<Catalog.Item> started, List<Catalog.Item> saved) {
+        synchronized (state) {
+            Map<String, Catalog.Item> unique = new java.util.LinkedHashMap<>();
+            for (Catalog.Item item : started) unique.putIfAbsent(itemKey(item), item);
+            for (Catalog.Item item : saved) unique.putIfAbsent(itemKey(item), item);
+            List<Catalog.Item> merged = new ArrayList<>(unique.values());
+            merged.sort((a, b) -> Long.compare(state.getLong(ACTION + itemKey(b), 0),
+                    state.getLong(ACTION + itemKey(a), 0)));
+            return merged;
+        }
+    }
+
+    private void noteActivity(SharedPreferences.Editor edit, Catalog.Item item) {
+        long revision = state.getLong(ACTION_COUNT, 0) + 1;
+        edit.putLong(ACTION_COUNT, revision).putLong(ACTION + itemKey(item), revision);
     }
 
     private static String kinoId(Catalog.Item item) {
@@ -243,6 +311,9 @@ final class Library {
                 if (row.rating > 0 || !state.contains(key)) edit.putInt(key, row.rating);
             }
             if (!added.isEmpty()) {
+                long revision = state.getLong(ACTION_COUNT, 0);
+                for (int i = added.size() - 1; i >= 0; i--) edit.putLong(ACTION + added.get(i).key, ++revision);
+                edit.putLong(ACTION_COUNT, revision);
                 added.addAll(saved);
                 edit.putString(SAVED, encode(added));
             }
@@ -254,10 +325,16 @@ final class Library {
     List<Catalog.Item> downloaded() {
         synchronized (state) {
             List<Catalog.Item> result = new ArrayList<>();
+            Set<String> available = new HashSet<>();
             for (Entry entry : load(DOWNLOADED)) {
                 if (downloadedFile(entry.key).length() > 0) {
                     result.add(entry.item);
+                    available.add(entry.key);
                 }
+            }
+            for (Entry group : load(GROUPS)) {
+                List<Entry> members = load(MEMBERS + group.key);
+                if (!members.isEmpty() && members.stream().allMatch(entry -> available.contains(entry.key))) result.add(group.item);
             }
             return result;
         }
@@ -272,18 +349,20 @@ final class Library {
             List<Entry> entries = load(RECENT);
             String key = recentKey(item, container);
             String service = serviceHistory(item);
+            SharedPreferences.Editor edit = state.edit();
             if (service != null) {
                 List<Entry> started = serviceEntries(service);
                 started.removeIf(entry -> itemKey(entry.item).equals(itemKey(item)));
                 started.add(0, new Entry(itemKey(item), persistentItem(item)));
-                store(service, started);
+                edit.putString(service, encode(started));
+                noteActivity(edit, item);
             }
             entries.removeIf(entry -> entry.key.equals(key));
             entries.add(0, new Entry(key, persistentItem(item)));
             if (entries.size() > RECENT_LIMIT) {
                 entries.subList(RECENT_LIMIT, entries.size()).clear();
             }
-            store(RECENT, entries);
+            edit.putString(RECENT, encode(entries)).apply();
         }
     }
 
@@ -310,7 +389,9 @@ final class Library {
             } else {
                 entries.add(0, new Entry(key, persistentItem(item)));
             }
-            store(SAVED, entries);
+            SharedPreferences.Editor edit = state.edit().putString(SAVED, encode(entries));
+            if (index < 0 && serviceHistory(item) != null) noteActivity(edit, item);
+            edit.apply();
             return index < 0;
         }
     }
@@ -327,7 +408,12 @@ final class Library {
         }
     }
 
+    static boolean isTrackGroup(Catalog.Item item) {
+        return item.media.isEmpty() && ("album".equals(item.type) || "playlist".equals(item.type));
+    }
+
     boolean canDownload(Catalog.Item item) {
+        if (isTrackGroup(item)) return true;
         if (OpenMedia.bundledVideoPreview(item) || OpenMedia.hasBook(item)) return true;
         if ("book".equals(item.type)) return !item.text.isEmpty() || !item.description.isEmpty();
         return (item.media.startsWith(BUNDLED_MEDIA) && MEDIA_FILE.matcher(item.media.substring(BUNDLED_MEDIA.length())).matches())
@@ -337,12 +423,16 @@ final class Library {
     boolean isDownloaded(Catalog.Item item) {
         synchronized (state) {
             String key = itemKey(item);
+            if (isTrackGroup(item)) {
+                List<Entry> members = load(MEMBERS + key);
+                return !members.isEmpty() && members.stream().allMatch(entry -> downloadedFile(entry.key).length() > 0);
+            }
             return indexOf(load(DOWNLOADED), key) >= 0 && downloadedFile(key).length() > 0;
         }
     }
 
     Catalog.Item playable(Catalog.Item item) {
-        if ("book".equals(item.type)) return item;
+        if ("book".equals(item.type) || isTrackGroup(item)) return item;
         synchronized (state) {
             String key = itemKey(item);
             File file = downloadedFile(key);
@@ -383,13 +473,59 @@ final class Library {
 
     // Called from an I/O executor. The state lock is held only while publishing the index.
     void download(Catalog.Item item) throws IOException {
+        if (isTrackGroup(item)) {
+            List<Catalog.Item> tracks = catalog.children(item);
+            downloadGroup(item, tracks);
+        } else download(item, () -> true);
+    }
+
+    List<Catalog.Item> downloadedMembers(Catalog.Item item) {
+        if (!isTrackGroup(item)) return java.util.Collections.emptyList();
+        synchronized (state) {
+            return items(load(MEMBERS + itemKey(item)), Integer.MAX_VALUE);
+        }
+    }
+
+    // Track files are shared across playlists and albums. Publish the group only when its
+    // entire known track list is offline. A retry reuses any tracks that already succeeded.
+    void downloadGroup(Catalog.Item group, List<Catalog.Item> children) throws IOException {
+        List<Catalog.Item> tracks = new ArrayList<>();
+        for (Catalog.Item child : children) if ("track".equals(child.type)) tracks.add(child);
+        List<Entry> wanted = initial(tracks, false);
+        if (wanted.isEmpty()) throw new IOException("У подборки нет доступных записей");
+        synchronized (DOWNLOAD_LOCK) {
+            int ready = 0;
+            for (Entry entry : wanted) {
+                if (isDownloaded(entry.item)) { ready++; continue; }
+                try {
+                    Catalog.Item track = canDownload(entry.item) ? entry.item : entry.item.withMedia(catalog.preview(entry.item));
+                    if (download(track, () -> true)) {
+                        state.edit().putBoolean(GROUP_FILE + entry.key, true).apply();
+                        ready++;
+                    }
+                } catch (IOException ignored) {
+                    // Other titles can still be downloaded. Report the exact partial count below.
+                }
+            }
+            if (ready != wanted.size()) throw new IOException("Скачано треков: " + ready + " из " + wanted.size());
+            synchronized (state) {
+                String key = itemKey(group);
+                List<Entry> groups = load(GROUPS);
+                groups.removeIf(e -> e.key.equals(key));
+                groups.add(0, new Entry(key, group));
+                if (!state.edit().putString(GROUPS, encode(groups)).putString(MEMBERS + key, encode(wanted)).commit()) {
+                    throw new IOException("Не удалось сохранить подборку");
+                }
+            }
+        }
+    }
+
+    boolean download(Catalog.Item item, java.util.function.BooleanSupplier stillWanted) throws IOException {
         if (!canDownload(item)) {
             throw new IOException("У этого материала нет доступного файла");
         }
         synchronized (DOWNLOAD_LOCK) {
-            if (isDownloaded(item)) {
-                return;
-            }
+            if (!stillWanted.getAsBoolean() || isDownloaded(item)) return false;
             if (!downloadRoot.isDirectory() && !downloadRoot.mkdirs()) {
                 throw new IOException("Не удалось создать папку загрузок");
             }
@@ -413,6 +549,7 @@ final class Library {
                     copyMedia(source, temporary, available);
                 }
                 synchronized (state) {
+                    if (!stillWanted.getAsBoolean()) return false;
                     Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE,
                         StandardCopyOption.REPLACE_EXISTING);
                     List<Entry> entries = load(DOWNLOADED);
@@ -425,6 +562,7 @@ final class Library {
                         throw new IOException("Не удалось сохранить список загрузок");
                     }
                 }
+                return true;
             } finally {
                 Files.deleteIfExists(temporary.toPath());
             }
@@ -436,10 +574,23 @@ final class Library {
         synchronized (DOWNLOAD_LOCK) {
             synchronized (state) {
                 String key = itemKey(item);
+                if (isTrackGroup(item)) {
+                    List<Entry> members = load(MEMBERS + key);
+                    List<Entry> groups = load(GROUPS);
+                    groups.removeIf(entry -> entry.key.equals(key));
+                    if (!state.edit().remove(MEMBERS + key).putString(GROUPS, encode(groups)).commit())
+                        throw new IOException("Не удалось удалить подборку");
+                    Set<String> shared = new HashSet<>();
+                    for (Entry group : groups) for (Entry entry : load(MEMBERS + group.key)) shared.add(entry.key);
+                    for (Entry entry : members) {
+                        if (!shared.contains(entry.key) && state.getBoolean(GROUP_FILE + entry.key, false)) removeDownload(entry.item);
+                    }
+                    return;
+                }
                 Files.deleteIfExists(downloadedFile(key).toPath());
                 List<Entry> entries = load(DOWNLOADED);
                 if (entries.removeIf(entry -> entry.key.equals(key))
-                    && !state.edit().remove("open-preview:" + key).putString(DOWNLOADED, encode(entries)).commit()) {
+                    && !state.edit().remove("open-preview:" + key).remove(GROUP_FILE + key).putString(DOWNLOADED, encode(entries)).commit()) {
                     throw new IOException("Не удалось обновить список загрузок");
                 }
             }

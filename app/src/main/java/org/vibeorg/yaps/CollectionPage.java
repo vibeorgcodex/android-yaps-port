@@ -90,7 +90,7 @@ final class CollectionPage extends ScrollView {
                 return purchases;
             case READING:
                 List<Catalog.Item> reading = library.startedItems(true);
-                reading.removeIf(item -> host.bookFraction(item) <= 0 || host.isBookFinished(item));
+                reading.removeIf(host::isBookFinished);
                 return reading;
             case FINISHED:
                 Map<String, Catalog.Item> finished = new LinkedHashMap<>();
@@ -116,7 +116,7 @@ final class CollectionPage extends ScrollView {
     private void drawService() {
         if ("cinema".equals(route)) {
             List<Catalog.Item> watching = library.startedItems(false);
-            watching.removeIf(item -> host.movieFraction(item) <= 0 || host.movieFraction(item) >= 1);
+            watching.removeIf(item -> host.movieFraction(item) >= 1);
             drawRail("Смотрю", null, watching);
             drawRail(title(LATER, shelf), LATER, items(LATER));
             drawRail(title(PURCHASES, shelf), PURCHASES, items(PURCHASES));
@@ -159,17 +159,14 @@ final class CollectionPage extends ScrollView {
                 }
                 card.setContentDescription(accessibility);
                 IosShelfUi.pressScale(card, .97f);
-                card.setOnClickListener(v -> {
-                    if (watching || READING.equals(child)) host.openRecent(item);
-                    else host.open(item);
-                });
+                card.setOnClickListener(v -> host.openCollectionItem(item));
                 card.setOnLongClickListener(v -> { showMenu(item); return true; });
                 // Round successive edges, so fractional card widths do not accumulate into a smaller peek.
                 float start = i * (slot + 8);
                 int end = ui.dp(start + slot);
                 LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(end - ui.dp(start), -2);
                 if (i != items.size() - 1) box.rightMargin = ui.dp(start + slot + 8) - end;
-                row.addView(card, box);
+                row.addView(CollectionView.withMenu(host, ui, card, item, () -> showMenu(item)), box);
             }
         }), new LinearLayout.LayoutParams(-1, -2));
     }
@@ -183,6 +180,7 @@ final class CollectionPage extends ScrollView {
     }
 
     private void drawTracks() {
+        if (shelf == 1) AutoDownloadCard.addTo(body, host, null);
         tracks = items(route);
         if (hasHero()) {
             FrameLayout cover = new FrameLayout(host) {
@@ -218,6 +216,7 @@ final class CollectionPage extends ScrollView {
         if (tracks.isEmpty()) { empty(); return; }
         for (Catalog.Item item : tracks) {
             LinearLayout row = shelves.trackRow(item, () -> host.playSearchResult(item, tracks));
+            row.setOnLongClickListener(v -> { showMenu(item); return true; });
             row.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
             row.addView(ui.icon("iconMore", "Действия " + item.title, 40, 20, IosShelfUi.SUBTITLE, () -> showMenu(item)));
             body.addView(row);
@@ -284,9 +283,8 @@ final class CollectionPage extends ScrollView {
             row.addView(names, box);
             row.addView(ui.icon("iconMore", "Действия " + item.title, 40, 20, IosShelfUi.SUBTITLE, () -> showMenu(item)));
             row.setOnClickListener(v -> {
-                if (READING.equals(route)) host.openRecent(item);
-                else if ("track".equals(item.type)) host.playSearchResult(item, items);
-                else host.open(item);
+                if ("track".equals(item.type)) host.playSearchResult(item, items);
+                else host.openCollectionItem(item);
             });
             row.setOnLongClickListener(v -> { showMenu(item); return true; });
             body.addView(row);

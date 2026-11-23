@@ -1,0 +1,294 @@
+{
+  "AC Milan": {
+    "name": "Милан",
+    "image": "marks/seriea-00.webp"
+  },
+  "AC Monza": {
+    "name": "Монца",
+    "image": "marks/seriea-01.webp"
+  },
+  "ACF Fiorentina": {
+    "name": "Фиорентина",
+    "image": "marks/seriea-02.webp"
+  },
+  "AS Roma": {
+    "name": "Рома",
+    "image": "marks/seriea-03.webp"
+  },
+  "Atalanta BC": {
+    "name": "Аталанта",
+    "image": "marks/seriea-04.webp"
+  },
+  "Bologna FC 1909": {
+    "name": "Болонья",
+    "image": "marks/seriea-05.webp"
+  },
+  "Cagliari Calcio": {
+    "name": "Кальяри",
+    "image": "marks/seriea-06.webp"
+  },
+  "Como 1907": {
+    "name": "Комо",
+    "image": "marks/seriea-07.webp"
+  },
+  "FC Internazionale Milano": {
+    "name": "Интер",
+    "image": "marks/seriea-08.webp"
+  },
+  "Frosinone Calcio": {
+    "name": "Фрозиноне",
+    "image": "marks/seriea-09.webp"
+  },
+  "Genoa CFC": {
+    "name": "Дженоа",
+    "image": "marks/seriea-10.webp"
+  },
+  "Juventus FC": {
+    "name": "Ювентус",
+    "image": "marks/seriea-11.webp"
+  },
+  "Parma Calcio 1913": {
+    "name": "Парма",
+    "image": "marks/seriea-12.webp"
+  },
+  "SS Lazio": {
+    "name": "Лацио",
+    "image": "marks/seriea-13.webp"
+  },
+  "SSC Napoli": {
+    "name": "Наполи",
+    "image": "marks/seriea-14.webp"
+  },
+  "Torino FC": {
+    "name": "Торино",
+    "image": "marks/seriea-15.webp"
+  },
+  "US Lecce": {
+    "name": "Лечче",
+    "image": "marks/seriea-16.webp"
+  },
+  "US Sassuolo Calcio": {
+    "name": "Сассуоло",
+    "image": "marks/seriea-17.webp"
+  },
+  "Udinese Calcio": {
+    "name": "Удинезе",
+    "image": "marks/seriea-18.webp"
+  },
+  "Venezia FC": {
+    "name": "Венеция",
+    "image": "marks/seriea-19.webp"
+  },
+  "1. FC Köln": {
+    "name": "Кёльн",
+    "image": "marks/bundesliga-00.webp"
+  },
+  "1. FC Union Berlin": {
+    "name": "Унион Берлин",
+    "image": "marks/bundesliga-01.webp"
+  },
+  "1. FSV Mainz 05": {
+    "name": "Майнц",
+    "image": "marks/bundesliga-02.webp"
+  },
+  "Bayer 04 Leverkusen": {
+    "name": "Байер",
+    "image": "marks/bundesliga-03.webp"
+  },
+  "Borussia Dortmund": {
+    "name": "Боруссия Дортмунд",
+    "image": "marks/bundesliga-04.webp"
+  },
+  "Borussia Mönchengladbach": {
+    "name": "Боруссия Мёнхенгладбах",
+    "image": "marks/bundesliga-05.webp"
+  },
+  "Eintracht Frankfurt": {
+    "name": "Айнтрахт",
+    "image": "marks/bundesliga-06.webp"
+  },
+  "FC Augsburg": {
+    "name": "Аугсбург",
+    "image": "marks/bundesliga-07.webp"
+  },
+  "FC Bayern München": {
+    "name": "Бавария",
+    "image": "marks/bundesliga-08.webp"
+  },
+  "FC Schalke 04": {
+    "name": "Шальке",
+    "image": "marks/bundesliga-09.webp"
+  },
+  "Hamburger SV": {
+    "name": "Гамбург",
+    "image": "marks/bundesliga-10.webp"
+  },
+  "RB Leipzig": {
+    "name": "РБ Лейпциг",
+    "image": "marks/bundesliga-11.webp"
+  },
+  "SC Freiburg": {
+    "name": "Фрайбург",
+    "image": "marks/bundesliga-12.webp"
+  },
+  "SC Paderborn 07": {
+    "name": "Падерборн",
+    "image": "marks/bundesliga-13.webp"
+  },
+  "SV 07 Elversberg": {
+    "name": "Эльверсберг",
+    "image": "marks/bundesliga-14.webp"
+  },
+  "SV Werder Bremen": {
+    "name": "Вердер",
+    "image": "marks/bundesliga-15.webp"
+  },
+  "TSG 1899 Hoffenheim": {
+    "name": "Хоффенхайм",
+    "image": "marks/bundesliga-16.webp"
+  },
+  "VfB Stuttgart": {
+    "name": "Штутгарт",
+    "image": "marks/bundesliga-17.webp"
+  },
+  "ARI": {
+    "name": "Аризона Кардиналс",
+    "image": "marks/nfl-00.webp"
+  },
+  "ATL": {
+    "name": "Атланта Фэлконс",
+    "image": "marks/nfl-01.webp"
+  },
+  "BAL": {
+    "name": "Балтимор Рэйвенс",
+    "image": "marks/nfl-02.webp"
+  },
+  "BUF": {
+    "name": "Баффало Биллс",
+    "image": "marks/nfl-03.webp"
+  },
+  "CAR": {
+    "name": "Каролина Пантерс",
+    "image": "marks/nfl-04.webp"
+  },
+  "CHI": {
+    "name": "Чикаго Беарс",
+    "image": "marks/nfl-05.webp"
+  },
+  "CIN": {
+    "name": "Цинциннати Бенгалс",
+    "image": "marks/nfl-06.webp"
+  },
+  "CLE": {
+    "name": "Кливленд Браунс",
+    "image": "marks/nfl-07.webp"
+  },
+  "DAL": {
+    "name": "Даллас Ковбойс",
+    "image": "marks/nfl-08.webp"
+  },
+  "DEN": {
+    "name": "Денвер Бронкос",
+    "image": "marks/nfl-09.webp"
+  },
+  "DET": {
+    "name": "Детройт Лайонс",
+    "image": "marks/nfl-10.webp"
+  },
+  "GB": {
+    "name": "Грин-Бэй Пэкерс",
+    "image": "marks/nfl-11.webp"
+  },
+  "HOU": {
+    "name": "Хьюстон Тексанс",
+    "image": "marks/nfl-12.webp"
+  },
+  "IND": {
+    "name": "Индианаполис Колтс",
+    "image": "marks/nfl-13.webp"
+  },
+  "JAX": {
+    "name": "Джэксонвилл Джагуарс",
+    "image": "marks/nfl-14.webp"
+  },
+  "KC": {
+    "name": "Канзас-Сити Чифс",
+    "image": "marks/nfl-15.webp"
+  },
+  "LA": {
+    "name": "Лос-Анджелес Рэмс",
+    "image": "marks/nfl-16.webp"
+  },
+  "LAC": {
+    "name": "Лос-Анджелес Чарджерс",
+    "image": "marks/nfl-17.webp"
+  },
+  "LV": {
+    "name": "Лас-Вегас Рэйдерс",
+    "image": "marks/nfl-18.webp"
+  },
+  "MIA": {
+    "name": "Майами Долфинс",
+    "image": "marks/nfl-19.webp"
+  },
+  "MIN": {
+    "name": "Миннесота Вайкингс",
+    "image": "marks/nfl-20.webp"
+  },
+  "NE": {
+    "name": "Нью-Ингленд Пэтриотс",
+    "image": "marks/nfl-21.webp"
+  },
+  "NO": {
+    "name": "Нью-Орлеан Сэйнтс",
+    "image": "marks/nfl-22.webp"
+  },
+  "NYG": {
+    "name": "Нью-Йорк Джайентс",
+    "image": "marks/nfl-23.webp"
+  },
+  "NYJ": {
+    "name": "Нью-Йорк Джетс",
+    "image": "marks/nfl-24.webp"
+  },
+  "PHI": {
+    "name": "Филадельфия Иглс",
+    "image": "marks/nfl-25.webp"
+  },
+  "PIT": {
+    "name": "Питтсбург Стилерс",
+    "image": "marks/nfl-26.webp"
+  },
+  "SEA": {
+    "name": "Сиэтл Сихокс",
+    "image": "marks/nfl-27.webp"
+  },
+  "SF": {
+    "name": "Сан-Франциско Форти Найнерс",
+    "image": "marks/nfl-28.webp"
+  },
+  "TB": {
+    "name": "Тампа-Бэй Бакканирс",
+    "image": "marks/nfl-29.webp"
+  },
+  "TEN": {
+    "name": "Теннесси Тайтенс",
+    "image": "marks/nfl-30.webp"
+  },
+  "WAS": {
+    "name": "Вашингтон Коммандерс",
+    "image": "marks/nfl-31.webp"
+  },
+  "Qatar": {
+    "name": "Гран-при Катара",
+    "image": "marks/qa-2004.webp"
+  },
+  "Abu Dhabi": {
+    "name": "Гран-при Абу-Даби",
+    "image": "marks/ae-2009.webp"
+  },
+  "Las Vegas": {
+    "name": "Гран-при Лас-Вегаса",
+    "image": "marks/us-2023.webp"
+  }
+}

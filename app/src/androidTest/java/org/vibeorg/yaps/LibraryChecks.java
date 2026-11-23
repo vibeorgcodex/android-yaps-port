@@ -53,7 +53,9 @@ public final class LibraryChecks extends Instrumentation {
             checkHistory(library, context, catalog, namespace);
             checkCollection(library, context, catalog, namespace);
             checkCollectionHistory(context, catalog, namespace + "-shelves");
+            checkCollectionActions(context, catalog, namespace + "-actions");
             checkDownloads(library, context, catalog, namespace);
+            checkDownloadGroups(library, context, catalog, namespace);
             checkConcurrentUpdates(library, context, catalog, namespace);
             report.putString("stream", "\nPASS LibraryChecks: charts, freshness, ten offline books, history, collection, and downloads\n");
         } catch (Throwable error) {
@@ -159,6 +161,52 @@ public final class LibraryChecks extends Instrumentation {
         }
     }
 
+    private static void checkCollectionActions(Context context, Catalog catalog, String namespace) throws IOException {
+        try {
+            Library demo = new Library(context, catalog, namespace, false);
+            Catalog.Item first = item("started", "movie"), second = item("saved", "movie");
+            demo.record(first);
+            demo.toggleSaved(second);
+            check(ids(demo.collectionFavorites(demo.startedItems(false), demo.saved()))
+                    .equals(Arrays.asList("saved", "started")), "a later save precedes earlier playback");
+            demo.toggleSaved(first);
+            demo.record(second);
+            demo.record(first);
+            Library again = new Library(context, catalog, namespace, false);
+            check(ids(again.collectionFavorites(again.startedItems(false), again.saved()))
+                    .equals(Arrays.asList("started", "saved")), "replay precedes last save after restart; no duplicate movies");
+
+            Catalog.Item open = null;
+            for (Catalog.Item candidate : catalog.local()) if (OpenMedia.hasBook(candidate)) { open = candidate; break; }
+            check(open != null, "bundled book for the offline collection");
+            again.download(open);
+            again.setBookFinished(open, true, false);
+            again.replaceDemoRecent(Arrays.asList(open));
+            check(again.startedItems(false).size() == 2 && again.saved().size() == 2,
+                    "demo continue list replacement leaves the collection intact");
+            again.replaceDemoCollection(false);
+            check(again.saved().isEmpty() && again.startedItems(false).isEmpty() && again.finishedBooks(false).isEmpty()
+                            && again.downloaded().isEmpty() && ids(again.recent()).equals(Arrays.asList(open.id)),
+                    "collection reset clears every shelf while preserving the independent continue list");
+            File[] files = new File(context.getFilesDir(), namespace + "-downloads").listFiles();
+            check(files == null || files.length == 0, "removed demo downloads release their private files");
+            again.replaceDemoCollection(true);
+            check(again.saved().size() == catalog.initialCollection().size() && !again.startedItems(false).isEmpty(),
+                    "populate restores multiple media sections");
+            Library ordinary = new Library(context, catalog, namespace);
+            ordinary.replaceDemoCollection(false);
+            ordinary.replaceDemoRecent(new ArrayList<>());
+            check(ordinary.saved().size() == catalog.initialCollection().size() && ordinary.recent().size() == 1,
+                    "demo controls cannot mutate a regular library");
+        } finally {
+            context.deleteSharedPreferences(namespace);
+            File root = new File(context.getFilesDir(), namespace + "-downloads");
+            File[] files = root.listFiles();
+            if (files != null) for (File file : files) file.delete();
+            root.delete();
+        }
+    }
+
     private static void checkCollection(Library library, Context context, Catalog catalog, String namespace) {
         Catalog.Item searchTrack = item("track-99872231", "track");
         Catalog.Item albumTrack = item("dz-123-t99872231", "track");
@@ -175,6 +223,32 @@ public final class LibraryChecks extends Instrumentation {
         check(reopened.saved().get(0).type.equals("track"), "new order persists");
         check(!reopened.toggleSaved(albumTrack) && !library.isSaved(searchTrack) && library.isSaved(movie),
             "unfavoriting from album updates only the shared track record");
+    }
+
+    private static void checkDownloadGroups(Library library, Context context, Catalog catalog, String namespace) throws IOException {
+        Catalog.Item song = item("album-song", "track").withMedia("asset:///media/demo-audio.m4a");
+        Catalog.Item single = item("owned-song", "track").withMedia("asset:///media/demo-audio.m4a");
+        Catalog.Item album = item("offline-album", "album"), playlist = item("offline-list", "playlist");
+        library.download(single);
+        try {
+            library.downloadGroup(album, Arrays.asList(song, item("unavailable-song", "track")));
+            throw new AssertionError("incomplete album incorrectly saved");
+        } catch (IOException expected) {
+            check(expected.getMessage().contains("1 из 2") && !library.isDownloaded(album)
+                    && !ids(library.downloaded()).contains(album.id), "partial counts do not create a complete album");
+        }
+        library.downloadGroup(album, Arrays.asList(song, single));
+        library.downloadGroup(playlist, Arrays.asList(song));
+        Library reopened = new Library(context, catalog, namespace);
+        check(reopened.isDownloaded(album) && reopened.isDownloaded(playlist)
+                        && ids(reopened.downloadedMembers(album)).equals(Arrays.asList(song.id, single.id))
+                        && reopened.playable(song).media.startsWith("file:"), "shared track lists and playable files survive restart");
+        reopened.removeDownload(album);
+        check(!library.isDownloaded(album) && library.isDownloaded(playlist) && library.isDownloaded(single),
+                "removing an album preserves independently downloaded and shared songs");
+        library.removeDownload(playlist);
+        check(!library.isDownloaded(song) && library.isDownloaded(single), "last playlist releases only its group-owned file");
+        library.removeDownload(single);
     }
 
     private static void checkDownloads(Library library, Context context, Catalog catalog, String namespace) throws IOException {

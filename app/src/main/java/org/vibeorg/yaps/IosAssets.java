@@ -87,6 +87,23 @@ public final class IosAssets {
         return true;
     }
 
+    static void transitionIcon(ImageView target, String key) {
+        Drawable next = image(target.getContext(), key);
+        if (next == null) return;
+        Drawable previous = target.getDrawable();
+        if (previous == null || !target.isShown() || !target.isLaidOut() || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            target.setImageDrawable(next);
+            return;
+        }
+        if (previous instanceof android.graphics.drawable.TransitionDrawable) {
+            previous = ((android.graphics.drawable.TransitionDrawable) previous).getDrawable(1);
+        }
+        android.graphics.drawable.TransitionDrawable fade = new android.graphics.drawable.TransitionDrawable(new Drawable[]{previous, next});
+        fade.setCrossFadeEnabled(true);
+        target.setImageDrawable(fade);
+        fade.startTransition(180);
+    }
+
     /** Swift's YS Text Semibold resolves to the original 700-weight Bold file. */
     public static Typeface text(Context context, boolean bold) {
         return typeface(context, "ys_text_" + (bold ? "bold" : "medium"));
@@ -132,7 +149,10 @@ public final class IosAssets {
             readIndex(context, "reference.tsv", loaded);
             readIndex(context, "collection.tsv", loaded);
             readIndex(context, "home-albums.tsv", loaded);
+            loaded.put("artistAquariumPortrait", new Entry("portraits/aquarium.png", 0));
+            loaded.put("artistKanyeWestPortrait", new Entry("portraits/kanye-west.webp", 0));
             readIndex(context, "films.tsv", loaded);
+            readIndex(context, "promo.tsv", loaded);
             readIndex(context, "open.tsv", loaded);
             readIndex(context, "poetry.tsv", loaded);
             index = Collections.unmodifiableMap(loaded);
@@ -158,7 +178,10 @@ public final class IosAssets {
     public static String artworkKey(Catalog.Item item) {
         if (item == null) return "";
         if (item.image.startsWith("asset:open")) return item.image.substring(6);
+        if ("artist".equals(item.type) && ("dz-230".equals(item.id) || "Kanye West".equalsIgnoreCase(item.title)))
+            return "artistKanyeWestPortrait";
         switch (item.id) {
+            case "dz-4179081": return "artistAquariumPortrait";
             case "kp-447301": return "collectionInception";
             case "kp-5283168": return "collectionPerfectDays";
             case "kp-2000461": return "recentStill2000461";

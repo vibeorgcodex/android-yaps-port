@@ -2,6 +2,7 @@
 """Rebuild or verify the alpha-only atlas used for the iOS micro-shader on Android."""
 import argparse
 import gzip
+import json
 from pathlib import Path
 import subprocess
 
@@ -42,6 +43,20 @@ print(f"150 source frames, 5 seconds at 30 fps, transparent corners, first-frame
 
 report = {"source_frames": len(alpha), "fps": 30, "first_frame_alpha_mae_255": round(float(first_mae), 3)}
 
+wave_video = media / "my-vibe-shader.mp4"
+wave = json.loads(subprocess.check_output([
+    "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+    "stream=codec_name,width,height,r_frame_rate,nb_frames,duration", "-of", "json", str(wave_video),
+], text=True))["streams"][0]
+assert wave["codec_name"] == "h264" and (wave["width"], wave["height"]) == (480, 480)
+assert wave["r_frame_rate"] == "15/1" and int(wave["nb_frames"]) == 199 and abs(float(wave["duration"]) - 397/30) < 1/15
+small = subprocess.check_output(["ffmpeg", "-v", "error", "-threads", "1", "-i", str(wave_video),
+                                "-vf", "scale=48:48:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+sequence = np.frombuffer(small, np.uint8).reshape(199, 48, 48, 3)
+wave["distinct_adjacent_frames"] = int(np.any(sequence[1:] != sequence[:-1], axis=(1, 2, 3)).sum())
+assert wave["distinct_adjacent_frames"] == 198, "frozen or duplicated wave frames"
+report["wave"] = wave
+
 
 def best_dice(region, glyph):
     height, width = glyph.shape
@@ -62,6 +77,7 @@ if args.apk:
     with zipfile.ZipFile(args.apk) as apk:
         packaged = apk.read("assets/media/ios/" + target.name)
         assert packaged == target.read_bytes(), "Atlas filename/bytes changed during Android packaging"
+        assert apk.read("assets/media/ios/" + wave_video.name) == wave_video.read_bytes(), "Packaged wave differs from decoded video"
     report["apk_sha256"] = hashlib.sha256(args.apk.read_bytes()).hexdigest()
 
 if args.ios_screen:
@@ -86,5 +102,4 @@ if args.ios_screen:
     report["numeral_glyph_dice"] = evidence
     print("iOS numeral Dice", {key: scores["ys_display_bold"] for key, scores in evidence.items()})
 if args.output:
-    import json
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

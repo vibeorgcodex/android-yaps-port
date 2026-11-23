@@ -7,6 +7,7 @@ import io
 import json
 from pathlib import Path
 import re
+import subprocess
 import xml.etree.ElementTree as ET
 
 from PIL import Image, ImageChops, ImageStat
@@ -15,6 +16,26 @@ from PIL import Image, ImageChops, ImageStat
 def digest(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").digest()
+
+
+def check_wave(source, android):
+    def video(path):
+        report = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                                          "-show_entries", "stream=codec_name,width,height,r_frame_rate,nb_frames,duration",
+                                          "-of", "json", str(path)], text=True)
+        return json.loads(report)["streams"][0]
+
+    original, clip = video(source), video(android)
+    assert clip["codec_name"] == "h264" and (clip["width"], clip["height"]) == (480, 480), clip
+    assert clip["r_frame_rate"] == "15/1" and int(clip["nb_frames"]) == 199, clip
+    assert abs(float(original["duration"]) - float(clip["duration"])) < 1 / 15, clip
+    output = subprocess.run(["ffmpeg", "-hide_banner", "-threads", "1", "-i", str(source),
+                             "-threads", "1", "-i", str(android), "-filter_complex",
+                             "[0:v]fps=15,scale=480:480:flags=lanczos,setsar=1[a];[1:v]setsar=1[b];[a][b]ssim",
+                             "-an", "-f", "null", "-"], check=True, capture_output=True, text=True)
+    score = float(re.search(r"SSIM .*All:([\d.]+)", output.stderr).group(1))
+    assert score >= .99, f"wave composition changed: SSIM {score}"
+    print(f"Wave: {clip['nb_frames']} frames, {clip['duration']} seconds, SSIM {score:.6f}")
 
 
 def reference_images(root):
@@ -118,7 +139,11 @@ def check(reference, archive):
         icon = source / "Assets.xcassets/AppIcon.appiconset/AppIcon.png"
         assert digest(icon) == digest(app / "res/drawable-nodpi/ios_app_icon.png"), "launcher icon changed"
         for movie in (source / "Videos").glob("*.mp4"):
-            assert digest(movie) == digest(app / "assets/media/ios" / movie.name), f"video changed: {movie.name}"
+            android = app / "assets/media/ios" / movie.name
+            if movie.name == "my-vibe-shader.mp4":
+                check_wave(movie, android)
+            else:
+                assert digest(movie) == digest(android), f"video changed: {movie.name}"
     print(f"Decoded {len(keys)} bundled images."
           + (f" Preserved {exact} source rasters and verified {vectors} SVG exports." if source else ""))
     supplements = directory / "reference.tsv"

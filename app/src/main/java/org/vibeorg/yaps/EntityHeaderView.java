@@ -301,6 +301,7 @@ final class EntityHeaderView extends FrameLayout {
     }
 
     private View photo(Catalog.Item item, String key) {
+        if ("artist".equals(item.type)) return host.art(item, 0);
         return key.isEmpty() ? host.art(item, 0) : host.exactArtwork(key, 0);
     }
 

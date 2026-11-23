@@ -241,6 +241,15 @@ final class DiscoveryCatalog {
                 if (label(row, "im:contentAdvisoryRating").toLowerCase(Locale.ROOT).contains("explicit")) continue;
                 Catalog.Item track = new Catalog.Item("itunes-track-" + id, "track", title, artist, "", storeCover(row),
                         media, "https://music.apple.com/ru/song/" + id);
+                JSONObject album = row.optJSONObject("im:collection");
+                if (album != null) {
+                    JSONObject link = album.optJSONObject("link");
+                    JSONObject attributes = link == null ? null : link.optJSONObject("attributes");
+                    String release = label(album, "im:name");
+                    java.util.regex.Matcher releaseId = java.util.regex.Pattern.compile("/(?:id)?([0-9]+)(?:[/?#]|$)")
+                            .matcher(attributes == null ? "" : attributes.optString("href"));
+                    if (!release.isEmpty() && releaseId.find()) track = track.withAlbum("itunes-album-" + releaseId.group(1), release);
+                }
                 accepted.putIfAbsent(track.key(), track);
                 if (accepted.size() == LIMIT) break;
             }

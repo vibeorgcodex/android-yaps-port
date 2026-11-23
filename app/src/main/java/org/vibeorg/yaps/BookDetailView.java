@@ -10,11 +10,9 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
-import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
@@ -31,7 +29,6 @@ final class BookDetailView extends ScrollView {
     private final BookCoverPager covers;
     private final Catalog.Item selected;
     private final String bundledText;
-    private final int bundledWords;
     private BookVersions.Print print;
     private BookVersions.Audio audio;
     private List<Catalog.Item> editions, readTogether, listenTogether = Collections.emptyList();
@@ -53,7 +50,6 @@ final class BookDetailView extends ScrollView {
         selected = item;
         Catalog.Item work = BookVersions.printEdition(catalog, item);
         bundledText = OpenMedia.bookText(host, work);
-        bundledWords = bundledText.isEmpty() ? 0 : bundledText.trim().split("\\s+").length;
         print = new BookVersions.Print(work, new JSONObject());
         audio = BookVersions.availableAudio(catalog, work, item);
         editions = BookVersions.localShelf(catalog, work, true);
@@ -64,6 +60,7 @@ final class BookDetailView extends ScrollView {
         covers = new BookCoverPager(host, work, page -> {
             audioSelected = page == 1;
             renderVersion();
+            host.bookEditionChanged(this);
         });
         if (!BookVersions.usesExample(audio, work)) covers.setAudioCover(audio.album);
         content.addView(covers, new LinearLayout.LayoutParams(-1, -2));
@@ -72,6 +69,7 @@ final class BookDetailView extends ScrollView {
         content.addView(names);
         stats = ui.row();
         stats.setGravity(Gravity.CENTER);
+        stats.setPadding(ui.dp(40), 0, ui.dp(40), 0);
         content.addView(stats);
         actions = ui.row();
         actions.setGravity(Gravity.CENTER);
@@ -83,6 +81,12 @@ final class BookDetailView extends ScrollView {
         renderNames();
         renderVersion();
         if ("audiobook".equals(item.type)) covers.restorePage(1);
+    }
+
+    Catalog.Item currentEdition() {
+        if (audioSelected && audio.album != null && (!BookVersions.usesExample(audio, print.item)
+                || "audiobook".equals(selected.type))) return "audiobook".equals(selected.type) ? selected : audio.album;
+        return print.item;
     }
 
     void savePosition(android.os.Bundle state) {
@@ -169,6 +173,30 @@ final class BookDetailView extends ScrollView {
         if (content.getPaddingTop() != top || content.getPaddingBottom() != bottom) {
             content.setPadding(0, top, 0, bottom);
         }
+        int width = MeasureSpec.getSize(widthSpec);
+        int statWidth = Math.min(ui.dp(88), Math.max(1, (width - stats.getPaddingLeft() - stats.getPaddingRight())
+                / Math.max(1, stats.getChildCount())));
+        for (int i = 0; i < stats.getChildCount(); i++) {
+            View stat = stats.getChildAt(i);
+            if (stat.getLayoutParams().width != statWidth) {
+                stat.getLayoutParams().width = statWidth;
+                stat.forceLayout();
+                stats.forceLayout();
+            }
+        }
+        int free = MeasureSpec.getSize(heightSpec) - host.chromeClearance() - top - ui.dp(24);
+        int childWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY);
+        int wrap = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        names.measure(childWidth, wrap);
+        actions.measure(childWidth, wrap);
+        free -= names.getMeasuredHeight() + actions.getMeasuredHeight() - actions.getPaddingBottom();
+        if (stats.getVisibility() == VISIBLE) {
+            stats.measure(childWidth, wrap);
+            free -= stats.getMeasuredHeight();
+        }
+        // The original 252 dp cover may shrink in short windows so the first primary action
+        // remains above the floating search and player. Longer pages continue scrolling.
+        covers.limitHeight(Math.max(ui.dp(100), free));
         super.onMeasure(widthSpec, heightSpec);
     }
 
@@ -188,37 +216,23 @@ final class BookDetailView extends ScrollView {
 
     private void renderVersion() {
         stats.removeAllViews();
+        boolean actualRecording = !BookVersions.usesExample(audio, print.item);
         if (audioSelected) {
-            if (audio.duration >= 3600) {
-                NumberFormat format = NumberFormat.getNumberInstance(new Locale("ru", "RU"));
-                format.setMaximumFractionDigits(1);
-                addStat(format.format(audio.duration / 3600d), "Часов");
-            } else if (audio.duration >= 60) {
-                addStat(Integer.toString((audio.duration + 30) / 60), "Минут");
-            } else if (audio.duration > 0) {
-                addStat(Integer.toString(audio.duration), "Секунд");
-            }
-            addStat(Integer.toString(Math.max(1, audio.chapters.size())), "Глав");
-        } else if (print.pages > 0) {
-            addStat(Integer.toString(print.pages), "Страниц");
-        } else if (!bundledText.isEmpty()) {
-            addStat(Integer.toString(bundledWords), "Слов");
-            addStat(Integer.toString(Math.max(1, Math.round(bundledWords / 200f))), "Мин. чтения");
+            addStat(BookVersions.statHours(actualRecording ? audio.duration : 0), "Часов");
+            addStat(BookVersions.statCount(actualRecording ? audio.listens : -1), "Прослушивания");
         } else {
-            String year = BookDescriptions.originalYear(print.item);
-            if (!year.isEmpty()) addStat(year, "Публикация");
+            addStat(print.pages > 0 ? Integer.toString(print.pages) : "—", "Страницы");
+            addStat(BookVersions.statCount(print.readers), "Читатели");
         }
-        stats.setVisibility(stats.getChildCount() == 0 ? GONE : VISIBLE);
         actions.removeAllViews();
-        View read = host.detailButton("Читать", "iconRead", "Читать", 48, !audioSelected, () -> host.read(print.item));
+        View read = host.detailButton("Читать", "iconRead", "Читать", 48, !audioSelected, () -> {
+            if (audioSelected) covers.settle(0);
+            else host.read(print.item);
+        });
         actions.addView(read, new LinearLayout.LayoutParams(-2, ui.dp(48)));
         View listen = host.detailButton("Слушать", "iconHeadphones", "Слушать", 52, audioSelected, () -> {
-            covers.settle(1);
-            if (BookVersions.usesExample(audio, print.item)) {
-                android.widget.Toast.makeText(host, "Демозапись: «" + audio.album.title + "» · Лев Толстой",
-                        android.widget.Toast.LENGTH_SHORT).show();
-            }
-            host.playBookAudio(print.item, audio);
+            if (!audioSelected) covers.settle(1);
+            else host.playBookAudio(print.item, audio);
         });
         LinearLayout.LayoutParams listenBox = new LinearLayout.LayoutParams(-2, ui.dp(52));
         listenBox.leftMargin = ui.dp(8);
@@ -230,8 +244,13 @@ final class BookDetailView extends ScrollView {
         LinearLayout stat = ui.column();
         stat.setGravity(Gravity.CENTER);
         stat.setPadding(0, ui.dp(8), 0, 0);
-        stat.addView(ui.text(value, 18, Color.WHITE, true));
-        stat.addView(ui.text(label, 12, IosShelfUi.SUBTITLE, false));
+        TextView number = ui.text(value, 18, Color.WHITE, true);
+        TextView caption = ui.text(label, 13, IosShelfUi.SUBTITLE, false);
+        number.setGravity(Gravity.CENTER);
+        caption.setGravity(Gravity.CENTER);
+        stat.setContentDescription(value + " " + label);
+        stat.addView(number);
+        stat.addView(caption);
         stats.addView(stat, new LinearLayout.LayoutParams(ui.dp(88), -2));
     }
 
@@ -240,11 +259,7 @@ final class BookDetailView extends ScrollView {
         LinearLayout body = ui.column();
         body.setPadding(ui.dp(16), 0, ui.dp(16), 0);
         sections.addView(body);
-        if (audioSelected && BookVersions.usesExample(audio, print.item)) {
-            TextView example = ui.text("Доступна демозапись «" + audio.album.title + "» · Лев Толстой",
-                    14, IosShelfUi.SUBTITLE, false);
-            body.addView(example);
-        }
+        boolean realAudio = audioSelected && audio.album != null && !BookVersions.usesExample(audio, print.item);
         String synopsis = BookDescriptions.synopsis(print.item, bundledText);
         if (!synopsis.isEmpty()) {
             TextView description = ui.text(Catalog.bindShortWords(synopsis), 16, Color.WHITE, false);
@@ -255,17 +270,21 @@ final class BookDetailView extends ScrollView {
         LinearLayout details = ui.column();
         addDetail(details, "Автор", print.item.subtitle);
         addDetail(details, "Формат", audioSelected ? "Аудиокнига" : "Электронная книга");
+        if (realAudio && audio.chapterCount > 0) {
+            addDetail(details, "Оглавление", audio.chapterCount + " "
+                    + BookVersions.plural(audio.chapterCount, "глава", "главы", "глав"));
+        }
         if (!print.item.altTitle.isEmpty() && !print.item.title.equalsIgnoreCase(print.item.altTitle)) {
             addDetail(details, "Оригинальное название", print.item.altTitle);
         }
         addDetail(details, "Первая публикация", BookDescriptions.originalYear(print.item));
         addDetail(details, "Возраст", print.maturity);
-        if (audioSelected && audio.album != null && audio.album.media.isEmpty() && !audio.album.subtitle.equalsIgnoreCase(print.item.subtitle)) {
+        if (realAudio && audio.album.media.isEmpty() && !audio.album.subtitle.equalsIgnoreCase(print.item.subtitle)) {
             addDetail(details, "Исполнитель", audio.album.subtitle);
         }
         addDetail(details, "Издательство", audioSelected ? audio.label : print.publisher);
         if (!audioSelected) addDetail(details, "Дата издания", print.published);
-        String source = audioSelected && audio.album != null ? audio.album.source : print.item.source;
+        String source = realAudio ? audio.album.source : print.item.source;
         if (source.startsWith("https://")) {
             String site = android.net.Uri.parse(source).getHost();
             if (site != null) {
@@ -277,7 +296,7 @@ final class BookDetailView extends ScrollView {
         } else {
             addDetail(details, "Источник", source);
         }
-        if (audioSelected && audio.album != null && !audio.album.media.isEmpty()) {
+        if (realAudio && !audio.album.media.isEmpty()) {
             addDetail(details, "Запись", audio.album.description);
         }
         if (details.getChildCount() > 0) {

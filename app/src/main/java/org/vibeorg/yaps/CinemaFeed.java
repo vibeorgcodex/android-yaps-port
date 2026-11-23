@@ -23,11 +23,12 @@ final class CinemaFeed {
             {"box-russia-dollar", "Смотреть на выходных"}, {"oscar-best-film", "Оскароносцы"},
             {"top_100_scifi_by_total_scifi_online", "Фантастика"}, {"top_100_animation_by_time_out", "Мультфильмы"}
     };
-    final List<Catalog.Item> promos, top;
+    final List<Catalog.Item> promos, offlinePromos, top;
     final List<Catalog.Shelf> rows;
 
-    private CinemaFeed(List<Catalog.Item> promos, List<Catalog.Item> top, List<Catalog.Shelf> rows) {
+    private CinemaFeed(List<Catalog.Item> promos, List<Catalog.Item> offlinePromos, List<Catalog.Item> top, List<Catalog.Shelf> rows) {
         this.promos = promos;
+        this.offlinePromos = offlinePromos;
         this.top = top;
         this.rows = rows;
     }
@@ -102,13 +103,17 @@ final class CinemaFeed {
         List<Catalog.Item> promoPool = new ArrayList<>(bundled.get("promo"));
         // The opening film from the reference remains available offline. Rotate the neighbouring slides per session.
         Collections.shuffle(promoPool.subList(1, promoPool.size()), new Random(salt));
+        Set<String> bundledArt = new HashSet<>();
+        for (Catalog.Item film : promoPool) bundledArt.add(film.id);
         List<Catalog.Item> livePromos = new ArrayList<>();
         for (String[] spec : SECTIONS) {
             for (Catalog.Item film : online.getOrDefault(spec[0], Collections.emptyList())) {
-                if (!film.image.isEmpty() && !film.description.isEmpty()) livePromos.add(film);
+                if (!film.description.isEmpty() && (bundledArt.contains(film.id)
+                        || !film.cinemaLogo.isEmpty() && !film.cinemaBackdrop.isEmpty())) livePromos.add(film);
             }
         }
         Collections.shuffle(livePromos, new Random(salt));
+        livePromos.sort(java.util.Comparator.comparing(film -> film.cinemaLogo.isEmpty()));
         livePromos.addAll(promoPool);
         List<Catalog.Item> promos = select(livePromos, 6, ids, titles);
         List<Catalog.Item> ranked = new ArrayList<>(online.getOrDefault("top", Collections.emptyList()));
@@ -125,7 +130,7 @@ final class CinemaFeed {
             List<Catalog.Item> chosen = select(candidates, 15, ids, titles);
             if (!chosen.isEmpty()) sections.add(new Catalog.Shelf(spec[1], "", "", false, chosen));
         }
-        return new CinemaFeed(promos, top, sections);
+        return new CinemaFeed(promos, promoPool, top, sections);
     }
 
     private static List<Catalog.Item> select(List<Catalog.Item> candidates, int count, Set<String> ids, Set<String> titles) {

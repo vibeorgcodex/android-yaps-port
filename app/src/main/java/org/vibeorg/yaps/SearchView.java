@@ -32,14 +32,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.function.BiConsumer;
 
 final class SearchView extends FrameLayout implements TextWatcher {
-    private static final long DEBOUNCE_MS = 400;
+    private static final long DEBOUNCE_MS = 180;
+    private static final long SKELETON_DELAY_MS = 600;
+    private static final int PAGE_TILES = 24;
+    private static final String FOCUS_HINT = "Поиск по всему";
     private static final int RESULT_LIMIT = 45;
     private static final String[] DOMAINS = {"Всё", "Музыка", "Кино", "Книги"};
     private static final String[][] SUBFILTERS = {
@@ -66,8 +68,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private final EditText query;
     private final View clear;
     private final LinearLayout bar;
-    private final View back;
-    private final FrameLayout compactPlayer;
+    private final LinearLayout field;
     private final LinearLayout header;
     private final ChromeFade headerShade;
     private final LinearLayout content;
@@ -85,7 +86,28 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private boolean dismissOnDrag;
     private float downX;
     private float downY;
-    private String compactItemKey = "";
+    private SearchResults results;
+    private int tileLimit = PAGE_TILES;
+    private boolean paging;
+    private Mosaic resultGrid;
+    private int renderedCount;
+    private View pageFooter;
+    private boolean restoringScroll;
+    private boolean needsRedraw;
+    private String similarArtistKey = "";
+    private List<Catalog.Item> relatedArtists = Collections.emptyList();
+    private boolean retainingResults;
+    private Runnable delayedSkeleton;
+    private boolean stretching;
+    private int hintCharacters;
+    private final Runnable typeHint = new Runnable() {
+        @Override public void run() {
+            if (!isAttachedToWindow() || query.length() != 0) return;
+            hintCharacters = Math.min(hintCharacters + 1, FOCUS_HINT.length());
+            query.setHint(FOCUS_HINT.substring(0, hintCharacters));
+            if (hintCharacters < FOCUS_HINT.length()) postDelayed(this, 42);
+        }
+    };
     private final ViewTreeObserver.OnGlobalLayoutListener keyboardLayout = this::updateBar;
 
     SearchView(MainActivity host, Catalog catalog, SearchRecents recents, ExecutorService network,
@@ -117,19 +139,22 @@ final class SearchView extends FrameLayout implements TextWatcher {
         addView(header, new LayoutParams(-1, -2, Gravity.TOP));
         bar = ui.row();
         bar.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(12));
-        back = ui.icon("iconDropleft", "Назад", 60, 24, Color.WHITE, close);
+        View back = ui.icon("iconDropleft", "Назад", 60, 24, Color.WHITE, () -> {
+            if (!historyExpanded || !collapseExpandedSection()) close.run();
+        });
         back.setBackground(ui.glass());
         LinearLayout.LayoutParams leading = new LinearLayout.LayoutParams(ui.dp(60), ui.dp(60));
         leading.rightMargin = ui.dp(8);
         bar.addView(back, leading);
 
         boolean lumen = DeveloperMenuView.settings(host).getBoolean("lumenInSearch", false);
-        LinearLayout field = BottomChromeView.searchField(host, lumen, true);
+        field = BottomChromeView.searchField(host, lumen, true);
         field.setId(R.id.search_focused_field);
         query = new EditText(host);
         query.setId(R.id.search_query);
         query.setContentDescription("Поисковый запрос");
-        query.setHint("Поиск по всему");
+        query.setText(host.sessionSearchQuery);
+        query.setSelection(query.length());
         query.setHintTextColor(0x4dffffff);
         query.setTextColor(Color.WHITE);
         query.setTextSize(18);
@@ -149,20 +174,18 @@ final class SearchView extends FrameLayout implements TextWatcher {
             return true;
         });
         field.addView(query, new LinearLayout.LayoutParams(0, -1, 1));
-        clear = ui.icon("iconCross", "Стереть запрос", 24, 24, Color.WHITE, () -> query.setText(""));
+        clear = ui.icon("iconCross", "Стереть запрос", 24, 24, Color.WHITE, () -> {
+            query.setText("");
+            focusQuery();
+        });
         clear.setVisibility(GONE);
         field.addView(clear);
         bar.addView(field, new LinearLayout.LayoutParams(0, ui.dp(60), 1));
-        compactPlayer = new FrameLayout(host);
-        compactPlayer.setBackground(ui.glass());
-        compactPlayer.setContentDescription("Открыть плеер");
-        compactPlayer.setOnClickListener(v -> host.openChromePlayer());
-        LinearLayout.LayoutParams trailing = new LinearLayout.LayoutParams(ui.dp(60), ui.dp(60));
-        trailing.leftMargin = ui.dp(8);
-        bar.addView(compactPlayer, trailing);
         addView(bar, new LayoutParams(-1, -2, Gravity.BOTTOM));
         results.bindGlassIn(bar);
-        compactPlayer.setVisibility(GONE);
+        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            if (!restoringScroll && y > oldY && y + scroll.getHeight() >= content.getHeight() - ui.dp(180)) loadMore();
+        });
     }
 
     private void addBackdrop(BackdropSource results, View source) {
@@ -204,12 +227,40 @@ final class SearchView extends FrameLayout implements TextWatcher {
             downX = event.getX();
             downY = event.getY();
             dismissOnDrag = keyboard && downY < bar.getTop();
-        } else if (dismissOnDrag && event.getActionMasked() == MotionEvent.ACTION_MOVE
-                && Math.max(Math.abs(event.getX() - downX), Math.abs(event.getY() - downY)) > ui.dp(12)) {
-            dismissOnDrag = false;
-            hideIme();
+            stretching = keyboard && downY >= bar.getTop() && downX >= field.getLeft() + bar.getLeft();
+        } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            float dy = event.getY() - downY;
+            if (dismissOnDrag && Math.max(Math.abs(event.getX() - downX), Math.abs(dy)) > ui.dp(12)) {
+                dismissOnDrag = false;
+                hideIme();
+            } else if (stretching && dy > ui.dp(6) && dy > Math.abs(event.getX() - downX)) {
+                float share = dy / (dy + ui.dp(10) / .55f);
+                field.setPivotY(0);
+                field.setScaleY(1 + ui.dp(10) * share / Math.max(1, field.getHeight()));
+                field.setScaleX(1 - ui.dp(16) * share / Math.max(1, field.getWidth()));
+                if (dy >= ui.dp(24)) {
+                    field.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    hideIme();
+                    releaseStretch();
+                }
+            }
+        } else if (stretching && (event.getActionMasked() == MotionEvent.ACTION_UP
+                || event.getActionMasked() == MotionEvent.ACTION_CANCEL)) {
+            releaseStretch();
         }
         return super.dispatchTouchEvent(event);
+    }
+
+    private void releaseStretch() {
+        stretching = false;
+        field.animate().scaleX(1).scaleY(1).setDuration(160).start();
+    }
+
+    private void startHint() {
+        removeCallbacks(typeHint);
+        hintCharacters = 0;
+        query.setHint("");
+        post(typeHint);
     }
 
     private void hideIme() {
@@ -221,13 +272,22 @@ final class SearchView extends FrameLayout implements TextWatcher {
         super.onAttachedToWindow();
         getViewTreeObserver().addOnGlobalLayoutListener(keyboardLayout);
         query.addTextChangedListener(this);
+        refreshTrackPlayback(host.chromeMusic(), host.chromeMusicPlaying());
+        if (query.length() == 0) startHint();
         if (!term().equals(settledTerm)) update();
+        else if (term().isEmpty()) draw();
+        else if (needsRedraw) redrawAt(scroll.getScrollY());
+        needsRedraw = false;
     }
 
     @Override protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnGlobalLayoutListener(keyboardLayout);
         query.removeTextChangedListener(this);
+        needsRedraw |= paging;
         cancelLookup();
+        removeCallbacks(typeHint);
+        content.animate().cancel();
+        content.setAlpha(1);
         super.onDetachedFromWindow();
     }
 
@@ -241,66 +301,203 @@ final class SearchView extends FrameLayout implements TextWatcher {
 
     private void update() {
         cancelLookup();
+        host.sessionSearchQuery = query.getText().toString();
         settledTerm = null;
         String text = term();
         if (!text.isEmpty()) historyExpanded = false;
         clear.setVisibility(query.length() == 0 ? GONE : VISIBLE);
         String normalized = Catalog.normalize(text);
         updateBar();
+        tileLimit = PAGE_TILES;
+        scroll.scrollTo(0, 0);
         if (normalized.isEmpty()) {
             category = 0;
             filter = 0;
             matches = Collections.emptyList();
+            results = null;
             loading = false;
+            retainingResults = false;
+            settledTerm = text;
+            startHint();
             draw();
             return;
         }
-        List<Catalog.Item> local = catalog.searchLocal(text);
-        List<Catalog.Item> fixture = host.referenceState()
-                ? IosReferenceData.search(normalized, local) : Collections.emptyList();
-        matches = fixture.isEmpty() ? local : Collections.emptyList();
-        loading = text.length() <= 160;
-        if (!loading) settledTerm = text;
-        draw();
-        if (!loading) return;
+        retainingResults = !matches.isEmpty();
+        loading = true;
+        if (!retainingResults) draw();
         int request = generation;
+        delayedSkeleton = () -> {
+            if (request != generation || !loading || !retainingResults) return;
+            retainingResults = false;
+            matches = Collections.emptyList();
+            draw();
+        };
+        postDelayed(delayedSkeleton, SKELETON_DELAY_MS);
         scheduled = () -> {
             scheduled = null;
-            if (!isAttachedToWindow() || host.isDestroyed() || request != generation) return;
-            if (!fixture.isEmpty()) {
-                loading = false;
-                settledTerm = text;
-                matches = fixture;
-                draw();
-                return;
-            }
+            if (!isAttachedToWindow() || request != generation) return;
+            SearchResults model = new SearchResults(text);
+            int[] cursors = model.cursors(0, false);
             inFlight = network.submit(() -> {
-                List<Catalog.Item> remote = catalog.searchLive(text);
+                List<Catalog.Item> local = catalog.searchLocal(text);
+                List<Catalog.Item> fixture = host.referenceState()
+                        ? IosReferenceData.search(normalized, local) : Collections.emptyList();
+                boolean useProviders = fixture.isEmpty() && text.length() <= 160;
+                SearchResults.Page[] pages = !useProviders ? finishedPages()
+                        : hasNetwork() ? catalog.searchPages(text, cursors) : new SearchResults.Page[SearchResults.SOURCES];
                 if (Thread.currentThread().isInterrupted()) return;
                 host.runOnUiThread(() -> {
-                    if (!isAttachedToWindow() || host.isDestroyed() || request != generation) return;
+                    if (request != generation || !isAttachedToWindow() || host.isDestroyed()) return;
                     inFlight = null;
                     loading = false;
                     settledTerm = text;
-                    if (remote.isEmpty() && !local.isEmpty() && category == 0) return;
-                    int previousOffset = scroll.getScrollY();
-                    Map<String, Catalog.Item> ranked = new LinkedHashMap<>();
-                    for (Catalog.Item item : remote) ranked.put(item.key(), item);
-                    for (Catalog.Item item : local) ranked.putIfAbsent(item.key(), item);
-                    matches = new ArrayList<>(ranked.values());
-                    draw();
-                    if (previousOffset > 0) {
-                        scroll.post(() -> {
-                            if (request == generation) scroll.scrollTo(0, previousOffset);
-                        });
-                    }
+                    removeCallbacks(delayedSkeleton);
+                    results = model;
+                    model.append(cursors, pages, fixture.isEmpty() ? local : fixture);
+                    matches = fixture.isEmpty() ? model.items(0) : fixture;
+                    retainingResults = false;
+                    transition();
                 });
             });
         };
-        postDelayed(scheduled, fixture.isEmpty() ? DEBOUNCE_MS : 1300);
+        postDelayed(scheduled, DEBOUNCE_MS);
+    }
+
+    private boolean hasNetwork() {
+        android.net.ConnectivityManager networkInfo = host.getSystemService(android.net.ConnectivityManager.class);
+        return networkInfo != null && networkInfo.getActiveNetwork() != null;
+    }
+
+    private static SearchResults.Page[] finishedPages() {
+        SearchResults.Page[] all = new SearchResults.Page[SearchResults.SOURCES];
+        java.util.Arrays.fill(all, new SearchResults.Page(Collections.emptyList(), false));
+        return all;
+    }
+
+    private void transition() {
+        needsRedraw = true;
+        content.animate().cancel();
+        content.animate().alpha(0).setDuration(90).withEndAction(() -> {
+            draw();
+            needsRedraw = false;
+            content.animate().alpha(1).setDuration(135).start();
+        }).start();
+    }
+
+    private void selectCategory(int selected) {
+        if (selected == category) return;
+        category = selected;
+        filter = 0;
+        tileLimit = PAGE_TILES;
+        scroll.scrollTo(0, 0);
+        transition();
+        if (!loading && results != null && results.hasFailure(selected)) fetchMore(selected, true);
+    }
+
+    private void loadMore() {
+        if (loading || paging || results == null || !isAttachedToWindow()) return;
+        if (DeveloperMenuView.settings(host).getBoolean("searchCarousels", false) && category == 0) return;
+        if (visibleItems().size() > tileLimit) {
+            tileLimit += PAGE_TILES;
+            extendResults();
+        } else if (results.hasMore(category)) {
+            fetchMore(category, false);
+        }
+    }
+
+    private void fetchMore(int service, boolean retry) {
+        if (paging || loading || results == null) return;
+        SearchResults model = results;
+        int[] cursors = model.cursors(service, retry);
+        if (java.util.Arrays.stream(cursors).allMatch(index -> index < 0)) return;
+        paging = true;
+        int request = generation;
+        String text = term();
+        if (service == category) extendResults();
+        inFlight = network.submit(() -> {
+            SearchResults.Page[] reply = hasNetwork() ? catalog.searchPages(text, cursors)
+                    : new SearchResults.Page[SearchResults.SOURCES];
+            if (Thread.currentThread().isInterrupted()) return;
+            host.runOnUiThread(() -> {
+                if (request != generation || !isAttachedToWindow() || results != model) return;
+                paging = false;
+                inFlight = null;
+                model.append(cursors, reply, Collections.emptyList());
+                matches = model.items(0);
+                if (!retry) tileLimit += PAGE_TILES;
+                extendResults();
+            });
+        });
+    }
+
+    private void redrawAt(int offset) {
+        restoringScroll = true;
+        draw();
+        post(() -> {
+            scroll.scrollTo(0, offset);
+            restoringScroll = false;
+        });
+    }
+
+    void refreshCinemaRows() {
+        if (category == 2 && !loading && isAttachedToWindow()) redrawAt(scroll.getScrollY());
+    }
+
+    private void extendResults() {
+        List<Catalog.Item> visible = visibleItems();
+        if (renderedCount == 0 || visible.isEmpty()) {
+            redrawAt(scroll.getScrollY());
+            return;
+        }
+        if (pageFooter != null) content.removeView(pageFooter);
+        pageFooter = null;
+        appendVisible(visible);
+        pageFooter();
+    }
+
+    private void appendVisible(List<Catalog.Item> visible) {
+        int end = Math.min(visible.size(), tileLimit);
+        for (int i = renderedCount; i < end; i++) {
+            Catalog.Item item = visible.get(i);
+            if (resultGrid == null) addResultRow(item, visible, true);
+            else resultGrid.addView(card(item, visible, true), new LayoutParams(-1, -2));
+        }
+        renderedCount = end;
+    }
+
+    private void pageFooter() {
+        if (paging) {
+            LinearLayout placeholders = ui.row();
+            for (int i = 0; i < 2; i++) {
+                View tile = new View(host);
+                tile.setBackground(ui.capsule(0x20ffffff, 8));
+                LinearLayout.LayoutParams bounds = new LinearLayout.LayoutParams(0, ui.dp(92), 1);
+                bounds.setMargins(ui.dp(4), ui.dp(12), ui.dp(4), 0);
+                placeholders.addView(tile, bounds);
+            }
+            placeholders.setPadding(ui.dp(12), 0, ui.dp(12), 0);
+            content.addView(placeholders);
+            pageFooter = placeholders;
+        } else if (results != null && results.hasFailure(category) && category != 0) {
+            pageFooter = showError(false);
+        }
+    }
+
+    private List<Catalog.Item> visibleItems() {
+        List<Catalog.Item> visible = new ArrayList<>();
+        boolean carousels = DeveloperMenuView.settings(host).getBoolean("searchCarousels", false);
+        for (Catalog.Item item : category == 0 || results == null ? matches : results.items(category)) {
+            if (category != 0 && domain(item) != category) continue;
+            if (filter == 0 || (carousels ? CAROUSEL_TYPES[filter].equals(item.type)
+                    : category == 2 ? availableMovie(item) : SUBTYPES[category][filter].equals(item.type))) visible.add(item);
+        }
+        return visible;
     }
 
     private void draw() {
+        resultGrid = null;
+        renderedCount = 0;
+        pageFooter = null;
         header.removeAllViews();
         headerShade.setVisibility(GONE);
         scroll.setPadding(0, 0, 0, 0);
@@ -311,13 +508,23 @@ final class SearchView extends FrameLayout implements TextWatcher {
             drawZeroState();
             return;
         }
-        if (matches.isEmpty() && !loading) {
+        if (loading && !retainingResults) {
+            addSkeleton();
+            return;
+        }
+        boolean unavailable = results != null && results.hasFailure(category);
+        if (matches.isEmpty() && !loading && !hasNetwork() && unavailable) {
+            showError(true);
+            return;
+        }
+        if (matches.isEmpty() && !loading && !unavailable && (results == null || !results.hasFailure(0))) {
             centeredMessage("Ничего такого не нашлось");
             return;
         }
         boolean carousels = DeveloperMenuView.settings(host).getBoolean("searchCarousels", false);
         if (carousels && category == 0) {
-            drawCarousels();
+            if (matches.isEmpty() && !loading && unavailable) showError(true);
+            else drawCarousels();
             return;
         }
         if (carousels) {
@@ -328,44 +535,46 @@ final class SearchView extends FrameLayout implements TextWatcher {
             top.addView(ui.headline(DOMAINS[category], 24, Color.WHITE));
             header.addView(top, new LinearLayout.LayoutParams(-1, ui.dp(56)));
         } else header.addView(ui.tabs(DOMAINS, category, false, selected -> {
-            if (category == selected) return;
-            category = selected;
-            filter = 0;
-            draw();
+            selectCategory(selected);
         }), new LinearLayout.LayoutParams(-1, ui.dp(56)));
-        List<Catalog.Item> section = new ArrayList<>();
-        for (Catalog.Item item : matches) {
-            if (category == 0 || domain(item) == category) section.add(item);
-        }
+        List<Catalog.Item> section = results == null ? matches : results.items(category);
         boolean hasFilters = carousels ? category == 1 : category != 0;
         if (hasFilters && (!section.isEmpty() || loading)) {
             String[] labels = carousels ? CAROUSEL_FILTERS : SUBFILTERS[category];
             header.addView(ui.tabs(labels, filter, true, selected -> {
                 if (filter == selected) return;
                 filter = selected;
-                draw();
+                tileLimit = PAGE_TILES;
+                scroll.scrollTo(0, 0);
+                transition();
             }), new LinearLayout.LayoutParams(-1, ui.dp(56)));
         }
         headerShade.setVisibility(VISIBLE);
         headerShade.height(ui.dp(56 * header.getChildCount()));
         scroll.setPadding(0, ui.dp(56 * header.getChildCount()), 0, 0);
-        List<Catalog.Item> visible = new ArrayList<>();
-        for (Catalog.Item item : section) {
-            if (filter == 0 || (carousels ? CAROUSEL_TYPES[filter].equals(item.type)
-                    : category == 2 ? availableMovie(item) : SUBTYPES[category][filter].equals(item.type))) {
-                visible.add(item);
-            }
-        }
+        List<Catalog.Item> visible = visibleItems();
         if (visible.isEmpty()) {
-            if (loading) addSkeleton();
+            if (paging) addSkeleton();
+            else if (unavailable) showError(true);
             else centeredMessage("Ничего такого не нашлось");
-        } else if (category == 0) {
-            addGrid(visible, true, false);
         } else {
-            for (int i = 0; i < Math.min(visible.size(), RESULT_LIMIT); i++) {
-                addResultRow(visible.get(i), visible, true);
+            if (category == 0) {
+                resultGrid = new Mosaic();
+                resultGrid.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(12));
+                content.addView(resultGrid, new LinearLayout.LayoutParams(-1, -2));
             }
+            appendVisible(visible);
+            pageFooter();
         }
+    }
+
+    private View showError(boolean centered) {
+        if (centered) centeredMessage(hasNetwork() ? "Не удалось загрузить результаты" : "Нет подключения к интернету");
+        TextView retry = ui.text("Попробовать снова", 16, Color.WHITE, true);
+        retry.setGravity(Gravity.CENTER);
+        retry.setOnClickListener(v -> fetchMore(category, true));
+        content.addView(retry, new LinearLayout.LayoutParams(-1, ui.dp(52)));
+        return retry;
     }
 
     boolean collapseExpandedSection() {
@@ -423,9 +632,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
             int id = group.getKey();
             ui.heading(content, DOMAINS[id], () -> {
                 hideIme();
-                category = id;
-                filter = 0;
-                draw();
+                selectCategory(id);
             }, 8, 12);
             addCarousel(group.getValue(), true);
         }
@@ -463,36 +670,19 @@ final class SearchView extends FrameLayout implements TextWatcher {
             getRootView().getWindowVisibleDisplayFrame(available);
             keyboard = getRootView().getHeight() - available.bottom > ui.dp(120);
         }
-        boolean compact = !historyExpanded && !keyboard && term().isEmpty();
         int safeBottom = host.chromeClearance() - ui.dp(BottomChromeView.BAR_HEIGHT
                 + BottomChromeView.TAB_HEIGHT + BottomChromeView.GAP - BottomChromeView.DROP);
-        int bottom = keyboard ? ui.dp(12) : Math.max(0, safeBottom - ui.dp(4))
-                + (compact ? ui.dp(70) : 0);
-        int side = ui.dp(compact ? 24 : 16);
-        if (bar.getPaddingBottom() != bottom || bar.getPaddingLeft() != side) {
-            bar.setPadding(side, 0, side, bottom);
-        }
-        if (content.getPaddingBottom() != bottom + ui.dp(72)) {
-            content.setPadding(0, 0, 0, bottom + ui.dp(72));
-        }
-        back.setVisibility(compact ? GONE : VISIBLE);
-        Catalog.Item now = compact ? host.chromeMusic() : null;
-        compactPlayer.setVisibility(now == null ? GONE : VISIBLE);
-        String key = now == null ? "" : now.key();
-        if (!key.equals(compactItemKey)) {
-            compactItemKey = key;
-            compactPlayer.removeAllViews();
-            if (now != null) compactPlayer.addView(host.art(now, 28),
-                    new LayoutParams(ui.dp(52), ui.dp(52), Gravity.CENTER));
-        }
-        String hint = compact ? "Посмотреть…" : "Поиск по всему";
-        if (!hint.contentEquals(query.getHint())) query.setHint(hint);
-        if (query.isCursorVisible() != (compact || keyboard)) query.setCursorVisible(compact || keyboard);
+        int bottom = keyboard ? ui.dp(12) : Math.max(ui.dp(12), safeBottom);
+        int side = ui.dp(16);
+        if (bar.getPaddingBottom() != bottom || bar.getPaddingLeft() != side) bar.setPadding(side, 0, side, bottom);
+        if (content.getPaddingBottom() != bottom + ui.dp(72)) content.setPadding(0, 0, 0, bottom + ui.dp(72));
+        if (query.isCursorVisible() != keyboard) query.setCursorVisible(keyboard);
     }
 
     private void centeredMessage(String message) {
         TextView label = ui.headline(message, 24, Color.WHITE);
         label.setGravity(Gravity.CENTER);
+        label.setTranslationY(-scroll.getPaddingTop() / 2f);
         label.setPadding(ui.dp(32), 0, ui.dp(32), 0);
         content.setGravity(Gravity.CENTER);
         content.addView(label, new LinearLayout.LayoutParams(-1, -2));
@@ -505,27 +695,24 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 for (Catalog.Item item : found) addResultRow(item, found, false);
                 return;
             }
-            if (DeveloperMenuView.settings(host).getBoolean("searchCarousels", false)) {
-                LinearLayout historyBar = ui.row();
-                LinearLayout leading = ui.column();
-                ui.heading(leading, "Искали недавно", () -> {
-                    hideIme();
-                    historyExpanded = true;
-                    draw();
-                    updateBar();
-                }, 8, 12);
-                historyBar.addView(leading, new LinearLayout.LayoutParams(0, -2, 1));
-                View erase = ui.icon("iconCross", "Удалить историю поиска", 40, 20,
-                        IosShelfUi.SUBTITLE, this::confirmClear);
-                LinearLayout.LayoutParams eraseFrame = new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40));
-                eraseFrame.rightMargin = ui.dp(6);
-                historyBar.addView(erase, eraseFrame);
-                content.addView(historyBar);
-                addCarousel(found.subList(0, Math.min(found.size(), SearchRecents.PREVIEW_LIMIT)), false);
-            } else {
-                ui.heading(content, "Искали недавно", null, 8, 20);
-                addGrid(found, false, true);
-            }
+            boolean carousel = DeveloperMenuView.settings(host).getBoolean("searchCarousels", false);
+            LinearLayout historyBar = ui.row();
+            LinearLayout leading = ui.column();
+            ui.heading(leading, "Искали недавно", carousel ? () -> {
+                hideIme();
+                historyExpanded = true;
+                draw();
+                updateBar();
+            } : null, 8, 12);
+            historyBar.addView(leading, new LinearLayout.LayoutParams(0, -2, 1));
+            View erase = ui.icon("iconCross", "Удалить историю поиска", 44, 20,
+                    IosShelfUi.SUBTITLE, this::confirmClear);
+            LinearLayout.LayoutParams eraseFrame = new LinearLayout.LayoutParams(ui.dp(44), ui.dp(44));
+            eraseFrame.rightMargin = ui.dp(8);
+            historyBar.addView(erase, eraseFrame);
+            content.addView(historyBar);
+            if (carousel) addCarousel(found.subList(0, Math.min(found.size(), SearchRecents.PREVIEW_LIMIT)), false);
+            else addHistoryGrid(found);
             return;
         }
         historyExpanded = false;
@@ -541,10 +728,35 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 addDiscovery(domain, domain == 1 ? "Музыка для вас" : "Вам может понравиться", items);
             }
         } else {
-            for (int domain : new int[]{2, 1, 3}) {
-                Catalog.Shelf shelf = host.discoveryShelf(domain);
-                addDiscovery(domain, shelf.title, shelf.items);
+            List<Catalog.Item> weekend = host.discoveryShelf(2).items;
+            for (Catalog.Shelf shelf : host.cinemaFeed().rows) {
+                if ("Смотреть на выходных".equals(shelf.title) && !shelf.items.isEmpty()) weekend = shelf.items;
             }
+            addDiscovery(2, "Что смотреть на выходных", weekend);
+            List<Catalog.Item> artists = host.searchArtists();
+            Catalog.Item seed = artists.isEmpty() ? null : artists.get(0);
+            List<Catalog.Item> history = host.listeningHistory();
+            if (!history.isEmpty()) {
+                Catalog.Item latest = history.get(0);
+                for (Catalog.Item artist : artists) {
+                    if (artist.id.equals(latest.artistId) || artist.title.equalsIgnoreCase(latest.subtitle)) {
+                        seed = artist;
+                        break;
+                    }
+                }
+            }
+            if (seed != null && !seed.key().equals(similarArtistKey)) {
+                similarArtistKey = seed.key();
+                relatedArtists = Collections.emptyList();
+                String requested = similarArtistKey;
+                host.loadRelatedMusicians(seed, live -> {
+                    if (!requested.equals(similarArtistKey)) return;
+                    relatedArtists = live;
+                    refreshDiscovery();
+                });
+            }
+            addDiscovery(1, "Музыка для вас", relatedArtists.isEmpty() ? artists : relatedArtists);
+            addDiscovery(3, "Вам может понравиться", host.discoveryShelf(3).items);
         }
     }
 
@@ -589,32 +801,15 @@ final class SearchView extends FrameLayout implements TextWatcher {
         });
     }
 
-    private void addGrid(List<Catalog.Item> items, boolean remember, boolean clearTile) {
-        content.setGravity(Gravity.TOP);
+    private void addHistoryGrid(List<Catalog.Item> items) {
         Mosaic grid = new Mosaic();
         grid.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(12));
-        for (int i = 0; i < Math.min(RESULT_LIMIT, items.size()); i++) {
-            grid.addView(card(items.get(i), items, remember), new LayoutParams(-1, -2));
-        }
-        if (clearTile) {
-            AspectFrame circle = new AspectFrame(1f);
-            circle.setBackground(ui.capsule(0x14ffffff, 240));
-            LinearLayout label = ui.column();
-            label.setGravity(Gravity.CENTER);
-            label.addView(ui.icon("iconDelete", null, 20, 20, 0x4dffffff, null));
-            TextView text = ui.text("Удалить\nисторию", 13, Color.WHITE, false);
-            text.setGravity(Gravity.CENTER);
-            label.addView(text);
-            circle.addView(label, new LayoutParams(-1, -1));
-            circle.setContentDescription("Удалить историю поиска");
-            circle.setOnClickListener(v -> confirmClear());
-            grid.addView(circle, new LayoutParams(-1, -2));
-        }
+        for (Catalog.Item item : items) grid.addView(card(item, items, false), new LayoutParams(-1, -2));
         content.addView(grid, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void confirmClear() {
-        new AlertDialog.Builder(host).setTitle("Удалить историю?")
+        new AlertDialog.Builder(host).setTitle("Удалить историю поиска?")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Удалить", (dialog, which) -> {
                     recents.clear();
@@ -657,29 +852,24 @@ final class SearchView extends FrameLayout implements TextWatcher {
     }
 
     private View card(Catalog.Item item, List<Catalog.Item> context, boolean remember, MusicCardView.Size size) {
-        boolean round = IosShelfUi.circular(item);
-        float aspect = IosShelfUi.poster(item) || ("person".equals(item.type) && !round) ? 1.5f : 1f;
+        boolean round = SearchEntity.round(item);
+        float aspect = SearchEntity.poster(item) ? 1.5f : 1f;
         AspectFrame artwork = new AspectFrame(aspect);
-        View cover = ui.artwork(item, 200, (int) (200 * aspect));
-        if (!"book".equals(item.type)) {
-            GradientDrawable shape = ui.capsule(0x14ffffff, round ? 250 : IosShelfUi.music(item) ? 12 : 8);
-            shape.setStroke(Math.max(1, ui.dp(.66f)), 0x0fffffff);
-            cover.setBackground(shape);
-        }
+        boolean music = IosShelfUi.music(item) || "station".equals(item.type);
+        View cover = SearchEntity.artwork(host, item, round ? 250 : music ? 12 : 8);
         artwork.addView(cover, new LayoutParams(-1, -1));
         if ("track".equals(item.type)) {
-            View button = ui.icon("iconPlay", "Слушать " + item.title, 40, 20, Color.WHITE,
-                    () -> play(item, context, remember));
-            button.setBackground(ui.glass());
-            LayoutParams pin = new LayoutParams(ui.dp(40), ui.dp(40), Gravity.BOTTOM | Gravity.LEFT);
+            FrameLayout.LayoutParams pin = new LayoutParams(ui.dp(40), ui.dp(40), Gravity.BOTTOM | Gravity.LEFT);
             pin.setMargins(ui.dp(6), 0, 0, ui.dp(6));
-            artwork.addView(button, pin);
+            artwork.addView(trackButton(item, 40, 20, () -> play(item, context, remember)), pin);
         }
-        if (IosShelfUi.music(item)) {
-            MusicCardView music = new MusicCardView(host, artwork, item.title, item.subtitle, round, size);
-            IosShelfUi.pressScale(music, .97f);
-            music.setOnClickListener(view -> open(item, context, remember));
-            return music;
+        String subtitleText = SearchEntity.subtitle(item);
+        if (music) {
+            MusicCardView tile = new MusicCardView(host, artwork, item.title, subtitleText, round, size, null, true);
+            tile.setTag(item.key());
+            IosShelfUi.pressScale(tile, .97f);
+            tile.setOnClickListener(view -> open(item, context, remember));
+            return tile;
         }
         LinearLayout card = ui.column();
         card.addView(artwork, new LinearLayout.LayoutParams(-1, -2));
@@ -688,48 +878,65 @@ final class SearchView extends FrameLayout implements TextWatcher {
         if (round) title.setGravity(Gravity.CENTER_HORIZONTAL);
         title.setPadding(0, ui.dp(6), ui.dp(round ? 0 : 8), 0);
         card.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        if (!round && !item.subtitle.isEmpty()) {
-            TextView subtitle = ui.text(item.subtitle, 13, IosShelfUi.SUBTITLE, false);
+        if (!subtitleText.isEmpty()) {
+            TextView subtitle = ui.text(subtitleText, 13, IosShelfUi.SUBTITLE, false);
             ui.lines(subtitle, 1);
-            subtitle.setPadding(0, 0, ui.dp(8), 0);
+            subtitle.setPadding(0, 0, ui.dp(round ? 0 : 8), 0);
+            if (round) subtitle.setGravity(Gravity.CENTER_HORIZONTAL);
             card.addView(subtitle, new LinearLayout.LayoutParams(-1, -2));
         }
+        card.setTag(item.key());
         IosShelfUi.pressScale(card, .97f);
         card.setOnClickListener(view -> open(item, context, remember));
         return card;
     }
 
+    private List<Catalog.Item> availabilityRows;
+
     private void addResultRow(Catalog.Item item, List<Catalog.Item> context, boolean remember) {
         content.setGravity(Gravity.TOP);
-        Runnable playTrack = () -> play(item, context, remember);
-        CatalogResultRow.append(host, ui, content, item, domain(item),
-                "track".equals(item.type) ? playTrack : () -> open(item, context, remember), playTrack);
+        View playTrack = "track".equals(item.type)
+                ? trackButton(item, 32, 16, () -> play(item, context, remember)) : null;
+        if (category == 2 && context != availabilityRows) {
+            availabilityRows = context;
+            catalog.loadMovieAvailability(context, () -> host.runOnUiThread(host::cinemaAvailabilityChanged));
+        }
+        Runnable watch = category == 2 && availableMovie(item) ? () -> {
+            if (remember) recents.remember(item);
+            host.play(item, Collections.emptyList());
+        } : null;
+        CatalogResultRow.appendSearch(host, ui, content, item, domain(item),
+                () -> open(item, context, remember), playTrack, watch);
     }
 
     private void open(Catalog.Item item, List<Catalog.Item> context, boolean remember) {
-        remember = remember && !item.id.startsWith("qa-search-");
-        if ("track".equals(item.type)) {
-            Catalog.Item album = albumFor(item);
-            if (album == null) {
-                play(item, context, remember);
-                return;
-            }
-            if (remember) recents.remember(item);
-            host.open(album);
-            return;
-        }
-        if (remember) recents.remember(item);
-        host.open(item);
+        if (remember && !item.id.startsWith("qa-search-")) recents.remember(item);
+        if ("track".equals(item.type)) host.openSearchTrack(item, context);
+        else host.open(item);
     }
 
-    private Catalog.Item albumFor(Catalog.Item track) {
-        if (!track.relatedId.matches("[0-9]+")) return null;
-        String albumId = "dz-" + track.relatedId;
-        for (Catalog.Item item : catalog.local()) {
-            if ("album".equals(item.type) && albumId.equals(item.id)) return item;
+    private final Map<FrameLayout, Catalog.Item> trackButtons = new java.util.WeakHashMap<>();
+
+    private FrameLayout trackButton(Catalog.Item track, int size, int icon, Runnable play) {
+        FrameLayout button = ui.icon("iconPlay", "Слушать " + track.title, size, icon, Color.WHITE, play);
+        button.setBackground(ui.glass());
+        trackButtons.put(button, track);
+        updateTrackButton(button, track, host.chromeMusic(), host.chromeMusicPlaying());
+        return button;
+    }
+
+    void refreshTrackPlayback(Catalog.Item active, boolean playing) {
+        for (Map.Entry<FrameLayout, Catalog.Item> entry : trackButtons.entrySet()) {
+            updateTrackButton(entry.getKey(), entry.getValue(), active, playing);
         }
-        return new Catalog.Item(albumId, "album", track.title, track.subtitle, "", track.image,
-                "", "https://www.deezer.com/album/" + track.relatedId);
+    }
+
+    private void updateTrackButton(FrameLayout button, Catalog.Item track, Catalog.Item active, boolean playing) {
+        boolean pause = playing && active != null && active.key().equals(track.key());
+        if (button.isSelected() == pause) return;
+        button.setSelected(pause);
+        IosAssets.apply((ImageView) button.getChildAt(0), pause ? "iconPause" : "iconPlay");
+        button.setContentDescription((pause ? "Приостановить " : "Слушать ") + track.title);
     }
 
     private void play(Catalog.Item item, List<Catalog.Item> context, boolean remember) {
@@ -737,27 +944,16 @@ final class SearchView extends FrameLayout implements TextWatcher {
         play.accept(item, context);
     }
 
-    private static boolean availableMovie(Catalog.Item item) {
-        return ("movie".equals(item.type) || "series".equals(item.type))
-                && (!item.media.isEmpty() || !item.url.isEmpty());
+    private boolean availableMovie(Catalog.Item item) {
+        return SearchEntity.canWatch(item) || catalog.cachedWatchable(item);
     }
 
-    private static int domain(Catalog.Item item) {
-        switch (item.type) {
-            case "track": case "album": case "artist": case "playlist": case "station":
-                return 1;
-            case "movie": case "series": case "episode":
-                return 2;
-            case "person":
-                String role = item.subtitle.toLowerCase(Locale.ROOT);
-                return role.contains("писател") || role.contains("автор") ? 3 : 2;
-            default:
-                return 3;
-        }
-    }
+    private static int domain(Catalog.Item item) { return SearchResults.domain(item); }
 
     private void cancelLookup() {
         generation++;
+        paging = false;
+        if (delayedSkeleton != null) removeCallbacks(delayedSkeleton);
         if (scheduled != null) {
             removeCallbacks(scheduled);
             scheduled = null;

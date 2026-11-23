@@ -150,7 +150,7 @@ final class CatalogShelves {
         ui.lines(name, place == 0 ? 2 : 1);
         labels.addView(name);
         if (book && !item.subtitle.isEmpty()) {
-            TextView author = ui.text(item.subtitle, 13, IosShelfUi.SUBTITLE, false);
+            TextView author = ui.text(BookVersions.author(item), 13, IosShelfUi.SUBTITLE, false);
             ui.lines(author, 2);
             labels.addView(author);
         }

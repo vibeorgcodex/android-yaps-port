@@ -554,7 +554,8 @@ final class ReaderScreen {
 
     private void updateFavorite() {
         boolean added = isSaved != null && isSaved.test(book);
-        IosAssets.apply(favorite, added ? "iconDone" : "iconAdd");
+        IosAssets.transitionIcon(favorite, added ? "iconDone" : "iconAdd");
+        favorite.setSelected(added);
         favorite.setContentDescription(added ? "Убрать из Моего" : "Добавить");
     }
 

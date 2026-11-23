@@ -27,6 +27,11 @@ final class MusicCardView extends LinearLayout {
 
     MusicCardView(MainActivity host, View artwork, String title, String subtitle, boolean circle,
                   Size size, View avatar) {
+        this(host, artwork, title, subtitle, circle, size, avatar, false);
+    }
+
+    MusicCardView(MainActivity host, View artwork, String title, String subtitle, boolean circle,
+                  Size size, View avatar, boolean flowingCaption) {
         super(host);
         IosShelfUi ui = new IosShelfUi(host);
         setOrientation(VERTICAL);
@@ -36,7 +41,7 @@ final class MusicCardView extends LinearLayout {
                 super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY));
             }
         };
-        square.setBackground(ui.capsule(0x14ffffff, circle ? 1000 : size == Size.LARGE ? 18 : 12));
+        square.setBackground(ui.capsule(flowingCaption ? Color.TRANSPARENT : 0x14ffffff, circle ? 1000 : size == Size.LARGE ? 18 : 12));
         square.setClipToOutline(true);
         square.addView(artwork, new FrameLayout.LayoutParams(-1, -1));
         addView(square, new LayoutParams(-1, -2));
@@ -61,11 +66,11 @@ final class MusicCardView extends LinearLayout {
         Paint.FontMetricsInt metrics = name.getPaint().getFontMetricsInt();
         int line = Math.max(ui.dp(size.line), metrics.descent - metrics.ascent);
         int overlap = !circle && size != Size.SMALL ? ui.dp(2) : 0;
-        caption.setMinimumHeight(2 * line - overlap);
+        if (!flowingCaption) caption.setMinimumHeight(2 * line - overlap);
         name.setLineSpacing(line - (metrics.descent - metrics.ascent), 1f);
-        ui.lines(name, circle || (!hasSubtitle && size == Size.SMALL) ? 2 : 1);
+        ui.lines(name, flowingCaption || circle || (!hasSubtitle && size == Size.SMALL) ? 2 : 1);
         if (circle) name.setGravity(Gravity.CENTER_HORIZONTAL);
-        caption.addView(name, new LayoutParams(-1, hasSubtitle ? line : -2));
+        caption.addView(name, new LayoutParams(-1, hasSubtitle && !flowingCaption ? line : -2));
         if (hasSubtitle) {
             TextView detail = ui.text(subtitle, size.font, 0x99ffffff, false);
             ui.lines(detail, 1);

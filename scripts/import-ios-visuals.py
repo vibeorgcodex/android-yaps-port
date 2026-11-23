@@ -64,6 +64,14 @@ def import_image(asset_set, output, env):
 
 
 def import_clip(source, target):
+    if source.name == "my-vibe-shader.mp4":
+        subprocess.run([
+            "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-threads", "1", "-i", str(source),
+            "-an", "-vf", "scale=480:480:flags=lanczos,fps=15", "-c:v", "libx264", "-threads", "1",
+            "-preset", "medium", "-crf", "18", "-profile:v", "baseline", "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart", str(target),
+        ], check=True)
+        return
     if source.suffix == target.suffix:
         shutil.copyfile(source, target)
         return

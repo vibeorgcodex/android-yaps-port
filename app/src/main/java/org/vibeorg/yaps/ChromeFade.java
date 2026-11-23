@@ -12,6 +12,7 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -24,6 +25,9 @@ import android.widget.ScrollView;
 final class ChromeFade extends View {
     static final int HEADER_TAIL_DP = 80;
     static final int BOTTOM_TAIL_DP = 88;
+    private int tailDp = HEADER_TAIL_DP;
+    private boolean followsHomeScroll;
+    private int headerHitHeight;
     private View source;
     private View scroller;
     private boolean engaged;
@@ -42,15 +46,36 @@ final class ChromeFade extends View {
     }
 
     static ChromeFade header(FrameLayout parent, View source, int headerHeightPx) {
+        return header(parent, source, headerHeightPx, false);
+    }
+
+    static ChromeFade homeHeader(FrameLayout parent, ScrollView source, int headerHeightPx) {
+        return header(parent, source, headerHeightPx, true);
+    }
+
+    private static ChromeFade header(FrameLayout parent, View source, int headerHeightPx, boolean home) {
         ChromeFade fade = new ChromeFade(parent.getContext(), true);
+        if (home) {
+            fade.followsHomeScroll = true;
+            fade.tailDp = HomePolicy.HEADER_TAIL_DP;
+        }
         parent.addView(fade, new FrameLayout.LayoutParams(-1, 1, Gravity.TOP));
         fade.height(headerHeightPx);
         fade.bind(source);
         return fade;
     }
 
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        // The controls above us receive touches first. Empty space in the fixed header
+        // belongs to navigation even while its gradient is invisible. The fading tail
+        // stays transparent to input so the first content row remains usable.
+        return headerHitHeight > 0 && (event.getActionMasked() != MotionEvent.ACTION_DOWN
+                || (event.getY() >= 0 && event.getY() < headerHitHeight));
+    }
+
     void height(int headerHeightPx) {
-        int full = headerHeightPx + Math.round(getResources().getDisplayMetrics().density * HEADER_TAIL_DP);
+        headerHitHeight = headerHeightPx;
+        int full = headerHeightPx + Math.round(getResources().getDisplayMetrics().density * tailDp);
         ViewGroup.LayoutParams params = getLayoutParams();
         if (params.height != full) {
             params.height = full;
@@ -70,6 +95,11 @@ final class ChromeFade extends View {
     private void sync() {
         if (source == null || getVisibility() != VISIBLE) return;
         if (scroller == null || !scroller.isAttachedToWindow()) scroller = verticalScroller(source);
+        if (followsHomeScroll) {
+            float offset = scroller == null ? 0 : scroller.getScrollY() / getResources().getDisplayMetrics().density;
+            setAlpha((float) HomePolicy.headerOpacity(offset));
+            return;
+        }
         boolean moved = scroller != null && (scroller.getScrollY() > 0 || scroller.canScrollVertically(-1));
         if (moved == engaged) return;
         engaged = moved;

@@ -19,6 +19,8 @@ final class ChromeScrollChecks {
     static String run(Instrumentation runner, MainActivity activity) {
         String[] labels = {"Home", "Music", "Cinema", "Books", "Collection"};
         StringBuilder result = new StringBuilder();
+        runner.runOnMainSync(() -> verifyHeaderInput(activity));
+        result.append("Header receives blank-space taps, its controls remain active, and its gradient tail passes input to content.\n");
         for (int index = 0; index < labels.length; index++) {
             int tab = index;
             // The harness already opened Home. Selecting its active tab starts a scroll-to-top
@@ -53,6 +55,44 @@ final class ChromeScrollChecks {
         }
         runner.runOnMainSync(() -> activity.showTab(0));
         return result.toString().trim();
+    }
+
+    private static void verifyHeaderInput(MainActivity activity) {
+        android.widget.FrameLayout layout = new android.widget.FrameLayout(activity);
+        int[] contentTouches = {0}, controlTouches = {0};
+        View content = new View(activity);
+        content.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) contentTouches[0]++;
+            return true;
+        });
+        layout.addView(content, -1, -1);
+        ChromeFade fade = ChromeFade.header(layout, content, 56);
+        View button = new View(activity);
+        button.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) controlTouches[0]++;
+            return true;
+        });
+        layout.addView(button, 40, 40);
+        int spec = View.MeasureSpec.makeMeasureSpec(240, View.MeasureSpec.EXACTLY);
+        layout.measure(spec, spec);
+        layout.layout(0, 0, 240, 240);
+        for (float opacity : new float[]{0, .5f, 1}) {
+            fade.setAlpha(opacity);
+            dispatchTap(layout, 20, 20);
+            dispatchTap(layout, 100, 30);
+            dispatchTap(layout, 100, 80);
+        }
+        if (contentTouches[0] != 3 || controlTouches[0] != 3)
+            throw new AssertionError("Header input routing: content=" + contentTouches[0] + ", buttons=" + controlTouches[0]);
+    }
+
+    private static void dispatchTap(View root, int x, int y) {
+        long now = SystemClock.uptimeMillis();
+        for (int action : new int[]{android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP}) {
+            android.view.MotionEvent event = android.view.MotionEvent.obtain(now, now, action, x, y, 0);
+            root.dispatchTouchEvent(event);
+            event.recycle();
+        }
     }
 
     private static void waitForLayout(Instrumentation runner, View root, AtomicReference<ScrollView> scroll,

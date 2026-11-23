@@ -21,29 +21,24 @@
       "year": "2017"
     },
     {
-      "id": "kp-258687",
-      "title": "Интерстеллар",
-      "year": "2014"
+      "id": "kp-2360",
+      "title": "Король Лев",
+      "year": "1994"
     },
     {
-      "id": "kp-2000461",
-      "title": "Белый лотос",
-      "year": "2021"
+      "id": "kp-540",
+      "title": "Красавица и Чудовище",
+      "year": "1991"
     },
     {
-      "id": "local-shelf-project",
-      "title": "Проект «Конец света»",
-      "year": ""
+      "id": "kp-280172",
+      "title": "Как приручить дракона",
+      "year": "2010"
     },
     {
-      "id": "local-shelf-maid",
-      "title": "Горничная",
-      "year": ""
-    },
-    {
-      "id": "local-shelf-drama",
-      "title": "Драма!",
-      "year": ""
+      "id": "kp-476",
+      "title": "Назад в будущее",
+      "year": "1985"
     }
   ],
   "top": [
@@ -118,6 +113,11 @@
       "id": "kp-358",
       "title": "Таксист",
       "year": "1976"
+    },
+    {
+      "id": "local-shelf-drama",
+      "title": "Драма!",
+      "year": ""
     }
   ],
   "top_50_documentary": [
@@ -167,6 +167,16 @@
       "id": "kp-77331",
       "title": "Ирония судьбы, или С лёгким паром!",
       "year": "1975"
+    },
+    {
+      "id": "kp-2000461",
+      "title": "Белый лотос",
+      "year": "2021"
+    },
+    {
+      "id": "local-shelf-maid",
+      "title": "Горничная",
+      "year": ""
     }
   ],
   "oscar-best-film": [
@@ -221,6 +231,16 @@
       "id": "kp-447301",
       "title": "Начало",
       "year": "2010"
+    },
+    {
+      "id": "kp-258687",
+      "title": "Интерстеллар",
+      "year": "2014"
+    },
+    {
+      "id": "local-shelf-project",
+      "title": "Проект «Конец света»",
+      "year": ""
     }
   ],
   "top_100_animation_by_time_out": [

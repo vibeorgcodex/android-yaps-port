@@ -51,14 +51,19 @@ public final class Catalog {
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
     private static final Pattern ONE_LETTER = Pattern.compile("(?iu)(?<![\\p{L}])([\\p{L}]) (?=\\p{L})");
+    private static final ExecutorService SEARCH_PROVIDERS = Executors.newFixedThreadPool(6);
+    private static final int[] SEARCH_ORDER = {SearchResults.TRACK, SearchResults.CINEMA, SearchResults.BOOKS,
+            SearchResults.ALBUM, SearchResults.ARTIST, SearchResults.AUDIOBOOKS, SearchResults.PLAYLIST, SearchResults.PEOPLE};
     private static final ExecutorService PROVIDERS = Executors.newFixedThreadPool(6);
     private static final RequestWindow KINO_LIMIT = new RequestWindow(5, 1000);
     private static final RequestWindow DEEZER_LIMIT = new RequestWindow(50, 5000);
     private static final RequestWindow BOOKS_LIMIT = new RequestWindow(1, 1000);
 
     private final SharedPreferences preferences;
+    private final CinemaRequests cinemaRequests;
     private final DiscoveryCatalog discovery;
     private final List<Item> local;
+    private final Map<String,Item> bundledIndex;
     private final List<Item> collection;
     private final List<Item> recents;
     private final Map<String, List<Item>> localChildren = new LinkedHashMap<>();
@@ -66,6 +71,7 @@ public final class Catalog {
     private final Map<String,List<Item>> offlineCinema;
     private final long cinemaSeed = new java.util.Random().nextLong();
     private volatile CinemaFeed cinema;
+    private final Set<String> pendingAvailability = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private final LruCache<String, CachedResponse> cache = new LruCache<String, CachedResponse>(2 * 1024 * 1024) {
         @Override protected int sizeOf(String key, CachedResponse value) {
@@ -79,6 +85,7 @@ public final class Catalog {
 
     Catalog(Context context, SharedPreferences providers) {
         preferences = providers;
+        cinemaRequests = CinemaRequests.shared(context.getCacheDir().toPath(), context.getFilesDir().toPath());
         configuration = new Configuration(new Keys(preferences.getString("kinopoisk", ""),
                 preferences.getString("kinopoiskUnofficial", ""), preferences.getString("googleBooks", "")), 0);
         try (InputStream stream = context.getAssets().open("catalog.json")) {
@@ -105,6 +112,7 @@ public final class Catalog {
                 }
                 discovery.configureShelves(published.getJSONArray("shelves"), published.getJSONObject("bookArticles"), itemIndex);
             }
+            bundledIndex = Collections.unmodifiableMap(itemIndex);
             local = Collections.unmodifiableList(new ArrayList<>(itemIndex.values()));
             collection = resolve(array(data, "collection"), itemIndex);
             recents = resolve(array(data, "recents"), itemIndex);
@@ -129,7 +137,9 @@ public final class Catalog {
 
     public static final class Item {
         public final String id, type, title, subtitle, description, image, media, url;
-        public final String altTitle, relatedId, source, text, artistId, artistImage;
+        public final String altTitle, relatedId, source, text, artistId, artistImage, albumTitle;
+        public final boolean watchableOnKino;
+        public final String cinemaLogo, cinemaBackdrop;
         /** Runtime and starting position in seconds. Zero means unknown or unset. */
         public final int duration, position;
         public final double authority;
@@ -149,6 +159,26 @@ public final class Catalog {
         private Item(String id, String type, String title, String subtitle, String description,
                 String image, String media, String url, String altTitle, String relatedId, String source,
                 String text, int duration, int position, double authority, String artistId, String artistImage) {
+            this(id, type, title, subtitle, description, image, media, url, altTitle, relatedId, source,
+                    text, duration, position, authority, artistId, artistImage, "", false);
+        }
+
+        private Item(String id, String type, String title, String subtitle, String description,
+                String image, String media, String url, String altTitle, String relatedId, String source,
+                String text, int duration, int position, double authority, String artistId, String artistImage,
+                String albumTitle, boolean watchableOnKino) {
+            this(id, type, title, subtitle, description, image, media, url, altTitle, relatedId, source, text,
+                    duration, position, authority, artistId, artistImage, albumTitle, watchableOnKino, "", "");
+        }
+
+        private Item(String id, String type, String title, String subtitle, String description,
+                String image, String media, String url, String altTitle, String relatedId, String source,
+                String text, int duration, int position, double authority, String artistId, String artistImage,
+                String albumTitle, boolean watchableOnKino, String cinemaLogo, String cinemaBackdrop) {
+            this.cinemaLogo = https(clean(cinemaLogo));
+            this.cinemaBackdrop = https(clean(cinemaBackdrop));
+            this.albumTitle = clean(albumTitle);
+            this.watchableOnKino = watchableOnKino;
             this.id = clean(id);
             this.type = clean(type);
             this.title = clean(title);
@@ -174,7 +204,12 @@ public final class Catalog {
 
         public Item withMedia(String uri) {
             return new Item(id, type, title, subtitle, description, image, uri, url, altTitle,
-                    relatedId, source, text, duration, position, authority, artistId, artistImage);
+                    relatedId, source, text, duration, position, authority, artistId, artistImage, albumTitle, watchableOnKino, cinemaLogo, cinemaBackdrop);
+        }
+
+        Item withAlbum(String releaseId, String releaseTitle) {
+            return new Item(id, type, title, subtitle, description, image, media, url, altTitle,
+                    releaseId, source, text, duration, position, authority, artistId, artistImage, releaseTitle, watchableOnKino, cinemaLogo, cinemaBackdrop);
         }
 
         public JSONObject toJson() {
@@ -184,7 +219,9 @@ public final class Catalog {
                         .put("media", media).put("url", url).put("altTitle", altTitle).put("relatedId", relatedId)
                         .put("source", source).put("text", text).put("duration", duration)
                         .put("position", position).put("authority", authority)
-                        .put("artistId", artistId).put("artistImage", artistImage);
+                        .put("artistId", artistId).put("artistImage", artistImage)
+                        .put("albumTitle", albumTitle).put("watchableOnKino", watchableOnKino)
+                        .put("cinemaLogo", cinemaLogo).put("cinemaBackdrop", cinemaBackdrop);
             } catch (JSONException impossible) {
                 throw new IllegalStateException(impossible);
             }
@@ -196,7 +233,8 @@ public final class Catalog {
                     data.optString("media"), data.optString("url"), data.optString("altTitle"),
                     data.optString("relatedId"), data.optString("source"), data.optString("text"),
                     data.optInt("duration"), data.optInt("position"), data.optDouble("authority", 0),
-                    data.optString("artistId"), data.optString("artistImage"));
+                    data.optString("artistId"), data.optString("artistImage"), data.optString("albumTitle"),
+                    data.optBoolean("watchableOnKino", false), data.optString("cinemaLogo"), data.optString("cinemaBackdrop"));
         }
     }
 
@@ -218,7 +256,20 @@ public final class Catalog {
         return discovery.shelf(tab);
     }
 
-    public List<Shelf> discoveryRows(int tab) { return discovery.rows(tab); }
+    public List<Shelf> discoveryRows(int tab) {
+        List<Shelf> rows = discovery.rows(tab);
+        if (tab != 2) return rows;
+        List<Shelf> enriched = new ArrayList<>();
+        for (Shelf shelf : rows) {
+            List<Item> items = new ArrayList<>();
+            for (Item item : shelf.items) {
+                Item known = bundledIndex.get(item.key());
+                items.add(known != null && item.description.isEmpty() && !known.description.isEmpty() ? merge(known, item) : item);
+            }
+            enriched.add(new Shelf(shelf.title, shelf.source, shelf.url, shelf.ranked, items));
+        }
+        return enriched;
+    }
 
     /** Returns a changed shelf only. An unavailable provider never erases a previous snapshot. */
     public List<Item> refreshDiscovery(int tab) {
@@ -309,32 +360,62 @@ public final class Catalog {
     }
 
     public List<Item> searchLocal(String query) {
-        String needle = normalize(query);
+        String needle = SearchResults.normalizeTitle(query);
         List<Item> matches = new ArrayList<>();
         if (needle.isEmpty()) return matches;
         for (Item item : local) {
-            if (!item.id.startsWith("demo-") && !item.type.equals("episode") && score(item, needle) > 0) matches.add(item);
+            if (!item.id.startsWith("demo-") && !item.type.equals("episode")
+                    && SearchResults.tier(item, needle) < 6) matches.add(item);
         }
-        matches.sort((left, right) -> Double.compare(score(right, needle), score(left, needle)));
+        matches.sort(Comparator.comparingInt(item -> SearchResults.tier(item, needle)));
         return matches;
     }
 
-    /** Called off the UI thread. Failure of one provider preserves the independent results. */
-    public List<Item> searchLive(String query) {
-        String needle = clean(query);
-        String normalized = normalize(needle);
-        if (normalized.isEmpty() || needle.length() > 160) return Collections.emptyList();
+    /** Each endpoint has its own cursor. Null pages retain the cursor for a deliberate retry. */
+    SearchResults.Page[] searchPages(String term, int[] cursors) {
+        SearchResults.Page[] pages = new SearchResults.Page[SearchResults.SOURCES];
+        List<Callable<SearchResults.Page>> requests = new ArrayList<>();
+        List<Integer> indexes = new ArrayList<>();
         Configuration config = configuration;
-        List<Callable<List<Item>>> sources = new ArrayList<>();
-        for (String type : Arrays.asList("track", "album", "artist", "playlist")) {
-            sources.add(() -> musicList("/search/" + type, type, null, "q", needle, "limit", "" + LIMIT));
+        for (int id : SEARCH_ORDER) {
+            int page = cursors[id];
+            if (page < 0) continue;
+            indexes.add(id);
+            requests.add(() -> searchPage(term, id, page, config));
         }
-        if (config.hasCinema()) sources.add(() -> searchCinema(needle, config));
-        sources.add(() -> searchBooksWithAudio(needle, config));
-        sources.add(() -> searchPeople(needle));
-        List<Item> hits = runProviders(sources, 5);
-        hits.sort((left, right) -> Double.compare(score(right, normalized), score(left, normalized)));
-        return hits;
+        try {
+            List<Future<SearchResults.Page>> replies = SEARCH_PROVIDERS.invokeAll(requests, 4, TimeUnit.SECONDS);
+            for (int i = 0; i < replies.size(); i++) {
+                Future<SearchResults.Page> reply = replies.get(i);
+                if (!reply.isCancelled()) {
+                    try { pages[indexes.get(i)] = reply.get(); }
+                    catch (ExecutionException unavailable) { /* independent sources can still succeed */ }
+                }
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        return pages;
+    }
+
+    private SearchResults.Page searchPage(String term, int source, int page, Configuration config)
+            throws IOException, JSONException {
+        if (source == SearchResults.PEOPLE) return new SearchResults.Page(searchPeople(term), false);
+        if (source == SearchResults.CINEMA) return searchCinema(term, config, page);
+        if (source == SearchResults.AUDIOBOOKS) return searchStore(term, page, true);
+        List<Item> hits;
+        if (source == SearchResults.BOOKS) {
+            JSONObject result = books(config, "/volumes", "q", term, "langRestrict", "ru", "printType",
+                    "books", "orderBy", "relevance", "maxResults", "" + LIMIT, "startIndex", "" + (page * LIMIT));
+            JSONArray items = array(result, "items");
+            hits = map(items, row -> book(row, true));
+            return new SearchResults.Page(hits, items.length() == LIMIT && (page + 1) * LIMIT < result.optInt("totalItems", Integer.MAX_VALUE));
+        }
+        String type = Arrays.asList("track", "album", "artist", "playlist").get(source);
+        JSONObject result = deezer("/search/" + type + query("q", term, "index", "" + (page * LIMIT),
+                "limit", "" + LIMIT), false);
+        hits = map(array(result, "data"), row -> music(row, type, null));
+        return new SearchResults.Page(hits, !result.optString("next").isEmpty());
     }
 
     /** Manual feed refresh. Startup always displays local items immediately. */
@@ -400,6 +481,7 @@ public final class Catalog {
                     String volume = volumeId(item);
                     if (!volume.isEmpty()) detailed = book(books(config, "/volumes/" + volume), false);
                     break;
+                case "track":
                 case "album":
                 case "artist":
                 case "playlist":
@@ -425,8 +507,34 @@ public final class Catalog {
         return item;
     }
 
+    Item albumForTrack(Item track) {
+        Item seed = track;
+        if (seed.relatedId.isEmpty() || seed.albumTitle.isEmpty()) {
+            for (Item row : local) {
+                if (row.key().equals(track.key()) && !row.relatedId.isEmpty()) { seed = row; break; }
+            }
+        }
+        if (seed.relatedId.isEmpty()) return null;
+        boolean deezer = seed.relatedId.matches("[0-9]+");
+        String id = deezer ? "dz-" + seed.relatedId : seed.relatedId;
+        for (Item row : local) if ("album".equals(row.type) && id.equals(row.id)) return row;
+        String url = seed.url;
+        if (deezer) url = "https://www.deezer.com/album/" + seed.relatedId;
+        else if (id.startsWith("itunes-album-")) url = "https://music.apple.com/ru/album/" + id.substring("itunes-album-".length());
+        return new Item(id, "album", first(seed.albumTitle, "Альбом"), seed.subtitle, "", seed.image, "", url);
+    }
+
     List<Item> bundledChildren(Item item) {
         List<Item> seeded = localChildren.getOrDefault(item.key(), Collections.emptyList());
+        if ("album".equals(item.type)) {
+            Map<String, Item> tracks = new LinkedHashMap<>();
+            for (Item row : seeded) tracks.put(row.key(), row);
+            String id = item.id.startsWith("dz-") ? item.id.substring(3) : item.id;
+            for (Item row : local) {
+                if ("track".equals(row.type) && id.equals(row.relatedId)) tracks.putIfAbsent(row.key(), row);
+            }
+            return new ArrayList<>(tracks.values());
+        }
         if (!item.id.startsWith("own-")) return seeded;
         List<Item> result = new ArrayList<>(seeded);
         try {
@@ -450,99 +558,140 @@ public final class Catalog {
         }
     }
 
+    private static String musicChildrenPath(Item item) {
+        String id = numericSuffix(item.id, "dz-", "playlist-");
+        if (id.isEmpty()) return "";
+        switch (item.type) {
+            case "album": case "audiobook": return "/album/" + id + "/tracks" + query("limit", "100");
+            case "playlist": return "/playlist/" + id + "/tracks" + query("limit", "100");
+            case "artist": return "/artist/" + id + "/top" + query("limit", "15");
+            default: return "";
+        }
+    }
+
+    static boolean requestsTracks(Item item) { return !musicChildrenPath(item).isEmpty(); }
+
+    private static String musicRelatedPath(Item item) {
+        String artist = "album".equals(item.type) ? item.relatedId
+                : "artist".equals(item.type) ? numericSuffix(item.id, "dz-") : "";
+        if (!artist.matches("[0-9]+")) return "";
+        return "/artist/" + artist + "/albums" + query("limit", "album".equals(item.type) ? "12" : "15");
+    }
+
+    static boolean requestsMusicShelves(Item item) { return !musicRelatedPath(item).isEmpty(); }
+
+    // Read the same bounded, expiring response cache as the network path; null means no response yet.
+    List<Item> cachedDetailList(Item item, boolean tracks) {
+        String path = tracks ? musicChildrenPath(item) : musicRelatedPath(item);
+        if (path.isEmpty()) return null;
+        CachedResponse hit = cache.get("deezer\n" + DEEZER + path);
+        if (hit == null || System.nanoTime() / 1_000_000L - hit.at >= CACHE_LIFE_MS) return null;
+        try {
+            return detailMusicList(new JSONObject(hit.body), item, tracks ? "track" : "album");
+        } catch (JSONException malformed) { return null; }
+    }
+
+    private static List<Item> detailMusicList(JSONObject data, Item parent, String type) {
+        return map(array(data, "data"), row -> music(row, type, parent));
+    }
+
+    List<Item> loadChildren(Item item, List<Item> offline) throws IOException, JSONException {
+        String path = musicChildrenPath(item);
+        List<Item> online = Collections.emptyList();
+        if (!path.isEmpty()) online = detailMusicList(deezer(path, false), item, "track");
+        else if ("series".equals(item.type)) {
+            String id = numericSuffix(item.id, "kp-");
+            if (!id.isEmpty()) online = episodes(item, id, configuration);
+        }
+        return online.isEmpty() ? offline : online;
+    }
+
     public List<Item> children(Item item) {
         List<Item> offline = bundledChildren(item);
-        if (item.type.equals("station") || item.id.startsWith("own-")) return offline;
-        String deezerId = numericSuffix(item.id, "dz-", "playlist-");
-        String kinoId = numericSuffix(item.id, "kp-");
-        Configuration config = configuration;
-        try {
-            List<Item> online = Collections.emptyList();
-            switch (item.type) {
-                case "album":
-                case "audiobook":
-                    if (!deezerId.isEmpty()) online = musicList("/album/" + deezerId + "/tracks", "track", item, "limit", "100");
-                    break;
-                case "playlist":
-                    if (!deezerId.isEmpty()) online = musicList("/playlist/" + deezerId + "/tracks", "track", item, "limit", "100");
-                    break;
-                case "artist":
-                    if (!deezerId.isEmpty()) online = musicList("/artist/" + deezerId + "/top", "track", item, "limit", "15");
-                    break;
-                case "series":
-                    if (!kinoId.isEmpty()) online = episodes(item, kinoId, config);
-                    break;
-                default:
-                    break;
-            }
-            if (!online.isEmpty()) return online;
-        } catch (IOException | JSONException ignored) {
-            // Keep the bundled children when a public catalog does not respond.
-        }
-        return offline;
+        try { return loadChildren(item, offline); }
+        catch (IOException | JSONException unavailable) { return offline; }
     }
 
     List<Item> relatedMusicians(Item seed) {
         String id = numericSuffix(seed.id, "dz-");
         if (!seed.type.equals("artist") || id.isEmpty()) return Collections.emptyList();
+        List<Item> artists = Collections.emptyList();
         try {
-            return musicList("/artist/" + id + "/related", "artist", null, "limit", "9");
+            artists = musicList("/artist/" + id + "/related", "artist", null, "limit", "6");
         } catch (IOException | JSONException unavailable) {
-            return Collections.emptyList();
+            // Albums and tracks can still be available when the related-artists endpoint is empty.
         }
+        return mixMusicians(artists, related(seed), children(seed));
+    }
+
+    static List<Item> mixMusicians(List<Item> artists, List<Item> albums, List<Item> tracks) {
+        List<Item> result = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<List<Item>> feeds = java.util.Arrays.asList(artists, albums, tracks);
+        String[] types = {"artist", "album", "track"};
+        int largest = Math.max(artists.size(), Math.max(albums.size(), tracks.size()));
+        for (int i = 0; i < largest && result.size() < 9; i++) {
+            for (int j = 0; j < feeds.size() && result.size() < 9; j++) {
+                if (i >= feeds.get(j).size()) continue;
+                Item item = feeds.get(j).get(i);
+                if (types[j].equals(item.type) && seen.add(item.key())) result.add(item);
+            }
+        }
+        return result;
+    }
+
+    List<Item> loadRelated(Item item) throws IOException, JSONException {
+        Configuration config = configuration;
+        String musicPath = musicRelatedPath(item);
+        if (!musicPath.isEmpty()) return detailMusicList(deezer(musicPath, false), item, "album");
+        String kinoId = numericSuffix(item.id, "kp-");
+        switch (item.type) {
+            case "movie":
+            case "series":
+                if (!kinoId.isEmpty() && !config.kino.values.isEmpty()) {
+                    JSONObject detailed = kino(config, "/v1.4/movie/" + kinoId);
+                    List<Item> items = map(array(detailed, "similarMovies"), Catalog::movie);
+                    List<Item> cast = map(array(detailed, "persons"), Catalog::kinoPerson);
+                    items.addAll(cast.subList(0, Math.min(8, cast.size())));
+                    return items;
+                }
+                break;
+            case "book":
+                if (!item.subtitle.isEmpty()) return searchBooks("inauthor:" + item.subtitle, config, LIMIT);
+                break;
+            case "person":
+                String personId = numericSuffix(item.id, "person-");
+                if (!personId.isEmpty() && !config.kino.values.isEmpty()) {
+                    return map(array(kino(config, "/v1.4/person/" + personId), "movies"), Catalog::movie);
+                }
+                if ("Писатель".equals(item.subtitle)) {
+                    return searchBooks("inauthor:" + item.title, config, LIMIT);
+                }
+                break;
+            default:
+                break;
+        }
+        return Collections.emptyList();
     }
 
     public List<Item> related(Item item) {
-        Configuration config = configuration;
-        String deezerId = numericSuffix(item.id, "dz-");
-        String kinoId = numericSuffix(item.id, "kp-");
-        try {
-            switch (item.type) {
-                case "movie":
-                case "series":
-                    if (!kinoId.isEmpty() && !config.kino.values.isEmpty()) {
-                        JSONObject detailed = kino(config, "/v1.4/movie/" + kinoId);
-                        List<Item> items = map(array(detailed, "similarMovies"), Catalog::movie);
-                        List<Item> cast = map(array(detailed, "persons"), Catalog::kinoPerson);
-                        items.addAll(cast.subList(0, Math.min(8, cast.size())));
-                        return items;
-                    }
-                    break;
-                case "artist":
-                    if (!deezerId.isEmpty()) {
-                        return musicList("/artist/" + deezerId + "/albums", "album", item, "limit", "15");
-                    }
-                    break;
-                case "album":
-                    if (item.relatedId.matches("[0-9]+")) {
-                        return musicList("/artist/" + item.relatedId + "/albums",
-                                "album", item, "limit", "12");
-                    }
-                    break;
-                case "book":
-                    if (!item.subtitle.isEmpty()) return searchBooks("inauthor:" + item.subtitle, config, LIMIT);
-                    break;
-                case "person":
-                    String personId = numericSuffix(item.id, "person-");
-                    if (!personId.isEmpty() && !config.kino.values.isEmpty()) {
-                        return map(array(kino(config, "/v1.4/person/" + personId), "movies"), Catalog::movie);
-                    }
-                    if ("Писатель".equals(item.subtitle)) {
-                        return searchBooks("inauthor:" + item.title, config, LIMIT);
-                    }
-                    break;
-                default:
-                    break;
-            }
-        } catch (IOException | JSONException ignored) {
-            // Related items are optional.
-        }
-        return Collections.emptyList();
+        try { return loadRelated(item); }
+        catch (IOException | JSONException unavailable) { return Collections.emptyList(); }
     }
 
     public String preview(Item item) {
         if (item.media.startsWith("asset:") || item.media.startsWith("file:") || item.media.startsWith("content:")) {
             return item.media;
+        }
+        if (item.id.startsWith("recording-")) {
+            try {
+                for (Item track : musicList("/search/track", "track", null, "q",
+                        "artist:\"" + item.subtitle + "\" track:\"" + item.title + "\"", "limit", "10")) {
+                    if (normalize(track.title).equals(normalize(item.title)) && normalize(track.subtitle).equals(normalize(item.subtitle))
+                            && !track.media.isEmpty()) return track.media;
+                }
+            } catch (IOException | JSONException unavailable) { /* the source has no accessible sample */ }
+            return "";
         }
         String id = numericSuffix(item.id, "track-", "my-vibe-t");
         if (id.isEmpty()) return https(item.media);
@@ -562,18 +711,44 @@ public final class Catalog {
         return bindShortWords(detailed.description);
     }
 
-    private List<Item> searchCinema(String query, Configuration config) throws IOException, JSONException {
+    private SearchResults.Page searchCinema(String term, Configuration config, int page) throws IOException, JSONException {
         if (!config.kino.values.isEmpty()) {
             try {
-                JSONObject response = kino(config, "/v1.4/movie/search", "query", query, "page", "1", "limit", "" + LIMIT);
-                return map(array(response, "docs"), Catalog::movie);
-            } catch (IOException error) {
-                if (config.fallback.values.isEmpty()) throw error;
+                JSONObject result = kino(config, "/v1.4/movie/search", "query", term, "page", "" + (page + 1), "limit", "" + LIMIT);
+                return new SearchResults.Page(map(array(result, "docs"), Catalog::movie), page + 1 < result.optInt("pages", 1));
+            } catch (IOException unavailable) {
+                if (config.fallback.values.isEmpty()) throw unavailable;
             }
         }
-        JSONObject response = fallback(config, "/api/v2.1/films/search-by-keyword", "keyword", query, "page", "1");
-        List<Item> films = map(array(response, "films"), Catalog::movie);
-        return films.subList(0, Math.min(LIMIT, films.size()));
+        if (!config.fallback.values.isEmpty()) {
+            JSONObject result = fallback(config, "/api/v2.1/films/search-by-keyword", "keyword", term, "page", "" + (page + 1));
+            return new SearchResults.Page(map(array(result, "films"), Catalog::movie), page + 1 < result.optInt("pagesCount", 1));
+        }
+        return searchStore(term, page, false);
+    }
+
+    private SearchResults.Page searchStore(String term, int page, boolean audiobooks) throws IOException, JSONException {
+        // The public Search API has no page token. Each query shares its bounded cached response across pages.
+        String type = audiobooks ? "audiobook" : "movie";
+        JSONObject result = request("https://itunes.apple.com/search" + query("term", term, "country", "ru",
+                "media", type, "entity", type, "limit", "100"), "", "", "itunes-search", false);
+        JSONArray rows = array(result, "results");
+        List<Item> items = new ArrayList<>();
+        int end = Math.min(rows.length(), (page + 1) * LIMIT);
+        for (int i = page * LIMIT; i < end; i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            long id = row.optLong(audiobooks ? "collectionId" : "trackId");
+            String title = value(row, audiobooks ? "collectionName" : "trackName");
+            if (id <= 0 || title.isEmpty()) continue;
+            String date = value(row, "releaseDate");
+            String subtitle = audiobooks ? value(row, "artistName") : date.length() >= 4 ? date.substring(0, 4) : "";
+            items.add(new Item((audiobooks ? "itunes-audio-" : "itunes-film-") + id, type, title, subtitle,
+                    value(row, audiobooks ? "description" : "longDescription"),
+                    https(value(row, "artworkUrl100")).replace("100x100bb", "600x600bb"),
+                    https(value(row, "previewUrl")), https(value(row, audiobooks ? "collectionViewUrl" : "trackViewUrl"))));
+        }
+        return new SearchResults.Page(items, end < rows.length());
     }
 
     private List<Item> loadCinema(Configuration config) {
@@ -618,7 +793,7 @@ public final class Catalog {
     private List<Item> movieList(Configuration config, String list) throws IOException, JSONException {
         List<String> query = new ArrayList<>(Arrays.asList("lists", list, "page", "1", "limit", "30",
                 "sortField", "top250".equals(list) ? "top250" : "votes.kp", "sortType", "top250".equals(list) ? "1" : "-1"));
-        for (String field : new String[]{"id", "name", "alternativeName", "type", "year", "poster", "shortDescription", "top250"}) {
+        for (String field : new String[]{"id", "name", "alternativeName", "type", "year", "poster", "logo", "backdrop", "shortDescription", "top250"}) {
             query.add("selectFields");
             query.add(field);
         }
@@ -684,19 +859,6 @@ public final class Catalog {
         JSONObject response = books(config, "/volumes", "q", query, "langRestrict", "ru", "printType",
                 "books", "orderBy", "relevance", "maxResults", "" + limit);
         return map(array(response, "items"), row -> book(row, true));
-    }
-
-    private List<Item> searchBooksWithAudio(String query, Configuration config) throws IOException, JSONException {
-        List<Item> books = searchBooks(query, config, LIMIT);
-        if (books.isEmpty()) return books;
-        try {
-            Item companion = BookVersions.matchAudio(books.get(0), audioBookSearch(
-                    BookVersions.audioQuery(books.get(0)), 10));
-            if (companion != null) books.add(1, companion);
-        } catch (IOException | JSONException ignored) {
-            // Preserve the Google Books results when Deezer has no response.
-        }
-        return books;
     }
 
     JSONObject bookVolume(Item item) throws IOException, JSONException {
@@ -795,16 +957,18 @@ public final class Catalog {
 
     private JSONObject keyed(String url, KeyRing ring, RequestWindow limit, long generation)
             throws IOException, JSONException {
-        int start = ring.index();
-        for (int index = start; index < ring.values.size(); index++) {
-            try {
-                return request(url, "", ring.values.get(index), "kino:" + generation, false, limit);
-            } catch (StatusFailure error) {
-                if (error.status != 401 && error.status != 402 && error.status != 403) throw error;
-                ring.reject(index);
+        return new JSONObject(cinemaRequests.fetch(url, () -> {
+            int start = ring.index();
+            for (int index = start; index < ring.values.size(); index++) {
+                try {
+                    return request(url, "", ring.values.get(index), "kino:" + generation, false, limit).toString();
+                } catch (StatusFailure error) {
+                    if (error.status != 401 && error.status != 402 && error.status != 403) throw error;
+                    ring.reject(index);
+                } catch (JSONException malformed) { throw new IOException("Invalid cinema response", malformed); }
             }
-        }
-        throw new IOException("No available Kinopoisk key");
+            throw new IOException("No available Kinopoisk key");
+        }));
     }
 
     private JSONObject deezer(String path, boolean fresh) throws IOException, JSONException {
@@ -836,6 +1000,7 @@ public final class Catalog {
             if (cached != null && now - cached.at < CACHE_LIFE_MS) return new JSONObject(cached.body);
         }
         for (RequestWindow limit : limits) limit.beforeRequest();
+        if (endpoint.startsWith(KINO + "/") || endpoint.startsWith(KINO_FALLBACK + "/")) cinemaRequests.reserve();
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint + suffix).openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
@@ -891,7 +1056,64 @@ public final class Catalog {
         return new Item("kp-" + id, kind, title, year,
                 first(value(row, "shortDescription"), value(row, "description")), poster, media, url,
                 first(value(row, "alternativeName"), value(row, "nameOriginal"), value(row, "nameEn")),
-                "", "", "", Math.max(0, length) * 60, 0, rank);
+                "", "", "", Math.max(0, length) * 60, 0, rank, "", "", "", kinopoiskAvailable(row),
+                https(value(object(row, "logo"), "url")), first(https(value(object(row, "backdrop"), "url")), https(value(row, "coverUrl"))));
+    }
+
+    boolean cachedWatchable(Item item) {
+        return availabilityStamp(item.id) > 0;
+    }
+
+    private long availabilityStamp(String id) {
+        long stamp = preferences.getLong("kp.watchability." + id, 0);
+        return System.currentTimeMillis() - Math.abs(stamp) < TimeUnit.DAYS.toMillis(1) ? stamp : 0;
+    }
+
+    /** The search response often omits watchability. Fetch just id and platforms in one batch. */
+    void loadMovieAvailability(List<Item> movies, Runnable changed) {
+        Configuration config = configuration;
+        if (config.kino.values.isEmpty()) return;
+        List<String> ids = new ArrayList<>();
+        for (Item item : movies) {
+            if (!("movie".equals(item.type) || "series".equals(item.type)) || item.watchableOnKino) continue;
+            String id = numericSuffix(item.id, "kp-");
+            if (!id.isEmpty() && availabilityStamp(item.id) == 0 && pendingAvailability.add(id)) ids.add(id);
+            if (ids.size() >= 250) break;
+        }
+        if (ids.isEmpty()) return;
+        PROVIDERS.execute(() -> {
+            try {
+                List<String> args = new ArrayList<>(Arrays.asList("limit", Integer.toString(ids.size()),
+                        "selectFields", "id", "selectFields", "watchability"));
+                for (String id : ids) { args.add("id"); args.add(id); }
+                JSONArray docs = array(kino(config, "/v1.4/movie", args.toArray(new String[0])), "docs");
+                SharedPreferences.Editor save = preferences.edit();
+                long now = System.currentTimeMillis();
+                boolean any = false;
+                for (int i = 0; i < docs.length(); i++) {
+                    JSONObject row = docs.optJSONObject(i);
+                    if (row == null || !ids.contains(value(row, "id"))) continue;
+                    boolean available = kinopoiskAvailable(row);
+                    save.putLong("kp.watchability.kp-" + value(row, "id"), available ? now : -now);
+                    any |= available;
+                }
+                save.apply();
+                if (any) changed.run();
+            } catch (IOException | JSONException ignored) {
+                // Plain title rows remain usable without a current platform answer.
+            } finally { pendingAvailability.removeAll(ids); }
+        });
+    }
+
+    private static boolean kinopoiskAvailable(JSONObject row) {
+        JSONArray providers = array(object(row, "watchability"), "items");
+        for (int i = 0; i < providers.length(); i++) {
+            JSONObject provider = providers.optJSONObject(i);
+            if (provider == null) continue;
+            String name = normalize(value(provider, "name"));
+            if ("kinopoisk hd".equals(name) || "кинопоиск hd".equals(name) || "кинопоиск".equals(name)) return true;
+        }
+        return false;
     }
 
     static Item music(JSONObject row, String type, Item context) {
@@ -952,7 +1174,8 @@ public final class Catalog {
         String resource = type.equals("audiobook") ? "album" : type;
         return new Item(prefix + id, type, title, subtitle, details, image, https(value(row, "preview")),
                 first(https(value(row, "link")), "https://www.deezer.com/" + resource + "/" + id),
-                "", relation, "", "", row.optInt("duration"), 0, rank, artistId, portrait);
+                "", relation, "", "", row.optInt("duration"), 0, rank, artistId, portrait,
+                first(value(album, "title"), context != null && "album".equals(context.type) ? context.title : ""), false);
     }
 
     static Item kinoPerson(JSONObject row) {
@@ -996,7 +1219,9 @@ public final class Catalog {
                 first(detailed.relatedId, original.relatedId), original.source, original.text,
                 detailed.duration > 0 ? detailed.duration : original.duration, original.position,
                 Math.max(original.authority, detailed.authority), first(detailed.artistId, original.artistId),
-                first(detailed.artistImage, original.artistImage));
+                first(detailed.artistImage, original.artistImage), first(detailed.albumTitle, original.albumTitle),
+                original.watchableOnKino || detailed.watchableOnKino, first(detailed.cinemaLogo, original.cinemaLogo),
+                first(detailed.cinemaBackdrop, original.cinemaBackdrop));
     }
 
     private static String personRole(String description) {
@@ -1115,35 +1340,6 @@ public final class Catalog {
         String normalized = Normalizer.normalize(clean(raw).toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
         normalized = MARKS.matcher(normalized).replaceAll("");
         return NON_WORD.matcher(normalized).replaceAll(" ").trim();
-    }
-
-    private static double score(Item item, String query) {
-        double lexical = Math.max(match(normalize(item.title), query), match(normalize(item.altTitle), query));
-        double subtitle = match(normalize(item.subtitle), query) > 0 ? 0.15 : 0;
-        double identity = match(normalize(item.id), query) > 0 ? 0.1 : 0;
-        return Math.max(lexical, Math.max(subtitle, identity)) * (1 + item.authority * 0.25);
-    }
-
-    private static double match(String haystack, String query) {
-        if (query.isEmpty() || haystack.isEmpty()) return 0;
-        String title = stripArticle(haystack);
-        String needle = stripArticle(query);
-        String joinedTitle = title.replace(" ", "");
-        String joinedNeedle = needle.replace(" ", "");
-        if (joinedTitle.equals(joinedNeedle)) return 1;
-        if (joinedTitle.startsWith(joinedNeedle)) return 0.7;
-        if ((" " + title + " ").contains(" " + needle + " ")) return 0.45;
-        if (joinedTitle.contains(joinedNeedle)) return 0.25;
-        String[] tokens = query.split(" ");
-        if (tokens.length > 1) {
-            for (String token : tokens) if (!title.contains(token)) return 0;
-            return 0.14;
-        }
-        return 0;
-    }
-
-    private static String stripArticle(String value) {
-        return value.startsWith("the ") ? value.substring(4) : value;
     }
 
     static String bindShortWords(String raw) {

@@ -1,10 +1,12 @@
 package org.vibeorg.yaps;
 
 import android.app.Instrumentation;
+import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -28,6 +30,7 @@ final class CollectionNavigationChecks {
 
     private String run() {
         runner.runOnMainSync(() -> host.showTab(4));
+        orderOnboarding();
         click("Кино");
         service("cinema", "Смотрю", "Буду смотреть", "Покупки");
         click("Буду смотреть");
@@ -83,6 +86,55 @@ final class CollectionNavigationChecks {
         back(null);
         runner.runOnMainSync(() -> host.showTab(0));
         return "Collection navigation: " + String.join(", ", steps) + "\n" + String.join("\n", measurements);
+    }
+
+    private void orderOnboarding() {
+        awaitRoute(null);
+        SharedPreferences prefs = host.sessionPreferences("interface");
+        String seen = "collection_order_tip_seen";
+        String oldOrder = prefs.getString("collection_sections.0", "");
+        boolean oldSeen = prefs.getBoolean(seen, false);
+        try {
+            click("Скачанное");
+            prefs.edit().remove(seen).apply();
+            click("Любимое");
+            awaitRoute(null);
+            runner.waitForIdleSync();
+            String tip = "Здесь можно менять порядок блоков";
+            runner.runOnMainSync(() -> {
+                View label = text(route(), tip);
+                check(label != null && prefs.getBoolean(seen, false), "eligible account sees reorder hint");
+                List<View> tree = new ArrayList<>();
+                all(route(), tree);
+                ScrollView scroller = null;
+                for (View view : tree) if (view instanceof ScrollView) { scroller = (ScrollView) view; break; }
+                check(scroller != null, "scrollable collection");
+                int[] before = new int[2], after = new int[2];
+                label.getLocationOnScreen(before);
+                scroller.scrollTo(0, host.dp(120));
+                label.getLocationOnScreen(after);
+                check(scroller.getScrollY() > 0 && before[1] == after[1], "scroll preserves the anchored hint");
+                scroller.scrollTo(0, 0);
+            });
+            click(tip);
+            requireDescription("Готово");
+            runner.runOnMainSync(() -> {
+                View card = route().findViewWithTag(CollectionView.Section.CINEMA);
+                check(card != null && (!android.animation.ValueAnimator.areAnimatorsEnabled()
+                        || card.getAnimation() != null), "editable shelves animate while attached");
+                host.showTab(3);
+                host.showTab(4);
+            });
+            awaitRoute(null);
+            requireDescription("Изменить порядок");
+            runner.runOnMainSync(() -> check(text(route(), tip) == null
+                    && oldOrder.equals(prefs.getString("collection_sections.0", "")),
+                    "leaving edit dismisses the hint and preserves the default until a real drag"));
+            steps.add("подсказка, прокрутка и выход из редактирования");
+        } finally {
+            if (oldSeen) prefs.edit().putBoolean(seen, true).apply();
+            else prefs.edit().remove(seen).apply();
+        }
     }
 
     private void service(String name, String... titles) {

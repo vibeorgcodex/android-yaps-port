@@ -12,4 +12,5 @@
     <item type="id" name="service_wave_shader"/>
     <item type="id" name="service_vibe_selected"/>
     <item type="id" name="expanded_shelf"/>
+    <item type="id" name="artist_portrait_source"/>
 </resources>

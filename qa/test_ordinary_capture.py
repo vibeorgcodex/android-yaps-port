@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
+from PIL import Image, ImageDraw
 
 
 spec = importlib.util.spec_from_file_location("capture", Path(__file__).with_name("capture-android.py"))
@@ -11,6 +12,18 @@ spec.loader.exec_module(capture)
 
 
 class OrdinaryCollectionCaptureTests(unittest.TestCase):
+    def test_wave_motion_requires_changing_art_on_both_sides_of_the_header(self):
+        first = Image.new("RGB", (402, 874), (84, 60, 50))
+        later = first.copy()
+        draw = ImageDraw.Draw(later)
+        draw.rectangle((270, 0, 401, 25), fill="white")
+        self.assertFalse(capture.wave_difference(first, later, first.size)["pass"])
+        draw.rectangle((76, 140, 326, 191), fill=(30, 60, 90))
+        self.assertFalse(capture.wave_difference(first, later, first.size)["pass"])
+        draw.rectangle((108, 51, 294, 60), fill=(30, 60, 90))
+        self.assertTrue(capture.wave_difference(first, later, first.size)["pass"])
+        self.assertFalse(capture.wave_difference(Image.new("RGB", first.size), later, first.size)["pass"])
+
     def test_tab_chrome_can_arrive_before_the_seeded_home_content(self):
         device = Mock(capture_sdk=26)
         device.run.return_value = f'mCurrentFocus=Window{{ {capture.PACKAGE}/.MainActivity }}'

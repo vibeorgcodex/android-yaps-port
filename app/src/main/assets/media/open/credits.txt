@@ -72,7 +72,7 @@ TEI преобразован в абзацы с сохранением заго�
 https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
 
 Outfoxing the Fox
-Kevin MacLeod (incompetech.com)
+Kevin MacLeod (incompetech.com) · Miami Nights (2017), по метаданным исходной записи MDN
 https://incompetech.com/music/royalty-free/music.html?keywords=Outfoxing+the+Fox
 Creative Commons Attribution / https://creativecommons.org/licenses/by/4.0/
 Фрагмент 4–39 с; MP3 преобразован в AAC. Типографская обложка создана для каталога.
@@ -144,3 +144,40 @@ https://github.com/NoMercy-Entertainment/nomercy-media/tree/master/Music/J/Jon.S
 Сведения о фильмах для локальных рекомендаций
 Названия, годы, актёры и режиссёры взяты из публичного набора Кинопоиска. В приложении используются только совпадения титров. Исторический порядок набора не используется как текущий чарт.
 https://github.com/huaesthetica63/kinopoisk-dataset/blob/fe7f5f29f72714f6d3ffd8d295147e3c58ddf8e7/kinopoisk-top250.csv
+
+Песнь о вещем Олеге
+Александр Пушкин · Начало произведения.
+https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/pushkin.poem.json#L419-L424
+Электронное издание: А.С. Пушкин. Сочинения в трех томах. Санкт-Петербург: Золотой век, Диамант, 1997.; лицензия базы: https://opendatacommons.org/licenses/odbl/1-0/
+Озвучено по включённому тексту, Piper ru_RU-irina-medium, AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Ворона и Лисица
+Иван Крылов · Полный текст басни.
+https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/krylov.poem.json#L437-L442
+Электронное издание: И.А.Крылов. Басни. Москва, "Художественная Литература", 1963.; лицензия базы: https://opendatacommons.org/licenses/odbl/1-0/
+Озвучено по включённому тексту, Piper ru_RU-irina-medium, AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Бородино
+Михаил Лермонтов · Начало произведения.
+https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/lermontov.poem.json#L809-L814
+Электронное издание: Михаил Лермонтов. Избранное. Всемирная библиотека поэзии. Ростов-на-Дону, "Феникс", 1996.; лицензия базы: https://opendatacommons.org/licenses/odbl/1-0/
+Озвучено по включённому тексту, Piper ru_RU-irina-medium, AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Железная дорога
+Николай Некрасов · Начало произведения.
+https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/nekrasov.poem.json#L383-L388
+Электронное издание: Н.А.Некрасов. Сочинения в трех томах. Москва: Государственное изд-во художественной литературы, 1959.; лицензия базы: https://opendatacommons.org/licenses/odbl/1-0/
+Озвучено по включённому тексту, Piper ru_RU-irina-medium, AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Светлана
+Василий Жуковский · Начало произведения.
+https://github.com/yackermann/Welikolepie/blob/bffe45b82a89084cfc5970c28724f79249879a3a/writers/zhukovskij.poem.json#L395-L400
+Электронное издание: В. А. Жуковский. Собрание сочинений в четырёх томах. Москва: Художественная литература, 1959.; лицензия базы: https://opendatacommons.org/licenses/odbl/1-0/
+Озвучено по включённому тексту, Piper ru_RU-irina-medium, AAC.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+Квадратные иллюстрации для десяти аудиоизданий созданы специально для «Прото Плюс» в ноябре 2026 года с помощью OpenAI ImageGen. Каждая сцена оформляет соответствующий рассказ, басню или стихотворение. Звуковые записи и печатные издания имеют свои источники выше.

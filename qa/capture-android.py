@@ -105,8 +105,8 @@ def geometry(views, state, density, home_fixture):
     measure("search_left_margin", search_left - action_left, 24)
     measure("search_height", search_bottom - search_top, 60)
     if home_fixture == "archive":
-        measure("archive_search_circle", search_right - search_left, 60)
-        size("mini_player", width - 48 - 60 - 8, 60)
+        measure("default_wide_search", search_right - search_left, width - 48 - 60 - 8)
+        size("mini_player", 60, 60)
     if "mini_player" in views:
         mini_left, _, mini_right, _ = frame("mini_player")
         measure("action_slot_gap", mini_left - search_right, 8)
@@ -232,6 +232,60 @@ def region_changed(before, after, viewport, box):
     return sum(max(rgb) > 24 for rgb in difference.getdata()) / (96 * 72) >= .025
 
 
+def wave_difference(before, after, viewport):
+    # Sample just above the top inset and below the filter bar, excluding system icons,
+    # text, controls and the station wheel. Both regions must change on the same frame.
+    result = {}
+    for name, box in (("status", (108, 51, 294, 60)), ("body", (76, 140, 326, 191))):
+        width, height = viewport
+        rect = (box[0] * width / 402, box[1] * height / 874, box[2] * width / 402, box[3] * height / 874)
+        frames = [logical_crop(frame, viewport, rect, (96, 40)) for frame in (before, after)]
+        delta = ImageChops.difference(*frames)
+        red, green, blue = delta.split()
+        histogram = ImageChops.lighter(red, ImageChops.lighter(green, blue)).histogram()
+        result[name] = {"region_dp": box, "minimum_frame_luma": round(min(
+                            ImageStat.Stat(frame.convert("L")).mean[0] for frame in frames), 3),
+                        "rgb_mae": round(sum(ImageStat.Stat(delta).mean) / 3, 3),
+                        "changed_fraction": round(sum(histogram[12:]) / (96 * 40), 4)}
+    result["pass"] = all(region["minimum_frame_luma"] >= 6 and region["rgb_mae"] >= 2
+                         and region["changed_fraction"] >= .03 for region in result.values())
+    return result
+
+
+def capture_wave_motion(device, output):
+    started = time.monotonic()
+    with Image.open(output / "music.png") as source:
+        first = source.convert("RGB")
+    initial = wave_difference(first, first, device.capture_viewport)
+    baseline_ready = all(initial[area]["minimum_frame_luma"] >= 6 for area in ("body", "status"))
+    stats = {"pass": False}
+    for _ in range(12):
+        if time.monotonic() - started >= device.capture_timeout:
+            break
+        png = subprocess.check_output([*device.prefix, "exec-out", "screencap", "-p"], timeout=45)
+        with Image.open(io.BytesIO(png)) as image:
+            frame = image.convert("RGB")
+            if not visible_content(frame, device.capture_viewport, device.capture_tile):
+                time.sleep(.25)
+                continue
+            if not baseline_ready:
+                sample = wave_difference(frame, frame, device.capture_viewport)
+                if all(sample[area]["minimum_frame_luma"] >= 6 for area in ("body", "status")):
+                    first = frame
+                    (output / "music.png").write_bytes(png)
+                    baseline_ready = True
+                continue
+            stats = wave_difference(first, frame, device.capture_viewport)
+        if stats["pass"]:
+            (output / "music-motion.png").write_bytes(png)
+            break
+        time.sleep(.75)
+    stats["observation_seconds"] = round(time.monotonic() - started, 3)
+    players = device.shell("dumpsys", "media.player")
+    stats["decoder_counters"] = [line.strip() for line in players.splitlines() if "numFramesTotal" in line]
+    return stats
+
+
 def screenshot(device, output, previous=None, change_box=None, check_tab=True):
     viewport = device.capture_viewport
     active_tile = device.capture_tile if check_tab else None
@@ -280,9 +334,6 @@ def search_geometry(views, density):
 def capture_search(device, search_button, output, density, timeout):
     left, top, right, bottom = search_button["bounds"]
     device.shell("input", "tap", (left + right) // 2, (top + bottom) // 2)
-    if right - left <= bottom - top + 2:
-        # A compact search button first expands its field. The second tap focuses it.
-        device.shell("input", "tap", (left + right) // 2, (top + bottom) // 2)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -463,6 +514,7 @@ def main():
                         help="expected initial Home hero and first Recently item")
     parser.add_argument("--ordinary-navigation", action="store_true",
                         help="cold-start the isolated ordinary profile on Home and tap the requested tab controls")
+    parser.add_argument("--wave-motion", action="store_true", help="require animation above and below the Music header")
     parser.add_argument("--require-offline", action="store_true",
                         help="require Android to report no active default network before and after the route")
     parser.add_argument("--require-fresh", action="store_true",
@@ -474,6 +526,8 @@ def main():
         parser.error("--search-keyboard requires the home tab.")
     if options.reader and "books" not in options.tabs:
         parser.error("--reader requires the books tab.")
+    if options.wave_motion and ("music" not in options.tabs or options.profile not in ("reference", REFERENCE_PROFILE)):
+        parser.error("--wave-motion requires the music tab at a 402×874 logical viewport")
     if (options.require_offline or options.require_fresh) and not options.ordinary_navigation:
         parser.error("--require-offline and --require-fresh apply to --ordinary-navigation")
     if options.part2_swipes and not set(options.tabs).intersection(("books", "cinema", "music")):
@@ -532,6 +586,9 @@ def main():
                     success &= all(check["pass"] for check in screen["geometry"].values())
                     report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
                     screen["screenshot_px"] = screenshot(device, options.output / f"{state}.png")
+                    if options.wave_motion and state == "music":
+                        screen["wave_motion"] = capture_wave_motion(device, options.output)
+                        success &= screen["wave_motion"]["pass"]
                     if options.require_offline:
                         result["network_after"] = offline_state(device)
                     if options.part2_swipes and state in ("books", "cinema", "music"):

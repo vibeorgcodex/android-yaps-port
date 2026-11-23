@@ -17,6 +17,9 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.CountDownLatch;
@@ -35,6 +38,7 @@ final class MusicFeedChecks {
     }
 
     void run() {
+        checkLocalArtistArtwork();
         main(() -> { host.showTab(1); return null; });
         View selector = awaitView(v -> v instanceof TextView && "Для вас".contentEquals(((TextView) v).getText()));
         click(selector);
@@ -43,6 +47,9 @@ final class MusicFeedChecks {
         check(block.count == 4, "four artist recommendations");
         check(block.itemCount >= 5, "artist row contains more than one viewport");
         check(Math.abs(block.peek - host.dp(24)) <= 3, "24 dp of next related item visible: " + block.peek + "px");
+        check(block.types.equals(new HashSet<>(Arrays.asList("album", "track", "artist"))),
+                "shared related tiles cover playable tracks, albums and artists: " + block.types);
+        checkAlbumLayout();
         main(() -> { shader.requestRectangleOnScreen(new Rect(0, 0, shader.getWidth(), shader.getHeight()), true); return null; });
         SystemClock.sleep(400);
         Rect glowBounds = main(() -> { Rect r = new Rect(); shader.getGlobalVisibleRect(r); return r; });
@@ -87,6 +94,12 @@ final class MusicFeedChecks {
         }
         check(motion >= .01, "composited artist glow changes across window frames: " + motion);
         View play = awaitView(v -> label(v).startsWith("Слушать похожее на "));
+        check(main(() -> play.getBackground() == null), "artist mix Play has only its animated shader behind it");
+        Object portrait = main(() -> {
+            ViewGroup source = (ViewGroup) ((ViewGroup) shader.getParent().getParent().getParent()).findViewWithTag("recommendation-portrait");
+            return source.getChildAt(0).getTag(R.id.artist_portrait_source);
+        });
+        check(portrait != null, "recommendation uses the artist's stable portrait ID " + portrait);
         String name = main(() -> label(play).substring("Слушать похожее на ".length()));
         tap(play);
         await("Play starts the artist mix while its card is still displayed", () -> host.chromeMusicPlaying() && shader.isAttachedToWindow());
@@ -114,10 +127,100 @@ final class MusicFeedChecks {
             }, details);
             return !shader.isAttachedToWindow() && !details.isEmpty();
         });
+        await("opened artist displays the same portrait ID and rendered artwork as its recommendation", () -> {
+            List<View> matches = new ArrayList<>();
+            collect(host.getWindow().getDecorView(), view -> view.isShown() && view instanceof android.widget.ImageView
+                    && portrait.equals(view.getTag(R.id.artist_portrait_source))
+                    && ((android.widget.ImageView) view).getDrawable() != null, matches);
+            return !matches.isEmpty();
+        });
+        main(() -> { host.onBackPressed(); return null; });
+        View album = related("album");
+        Catalog.Item record = main(() -> (Catalog.Item) album.getTag());
+        click(album);
+        await("related album opens its own detail: " + record.title, () -> {
+            List<View> matches = new ArrayList<>();
+            collect(host.getWindow().getDecorView(), view -> view.isShown() && view.getTag() instanceof Catalog.Item
+                    && !(view instanceof MusicCardView) && record.key().equals(((Catalog.Item) view.getTag()).key()), matches);
+            return !matches.isEmpty();
+        });
+        main(() -> { host.onBackPressed(); return null; });
+        View trackTile = related("track");
+        Catalog.Item selected = main(() -> (Catalog.Item) trackTile.getTag());
+        click(trackTile);
+        await("related track selects its own recording in the player", () -> host.chromeMusic() != null
+                && selected.key().equals(host.chromeMusic().key())
+                && trackTile.isAttachedToWindow());
+    }
+
+    private void checkLocalArtistArtwork() {
+        main(() -> {
+            Catalog.Item energy = new Catalog.Item("local-energy52", "artist", "Energy 52", "", "", "", "", "");
+            android.widget.ImageView art = (android.widget.ImageView) host.art(energy, 0);
+            art.layout(0, 0, 280, 180);
+            check(art.getDrawable() instanceof ArtistMonogram && "E52".equals(((ArtistMonogram) art.getDrawable()).initials),
+                    "uncached Energy 52 shows its E52 monogram offline");
+            int[] colors = pixels(art);
+            check(Color.red(colors[0]) != Color.red(colors[colors.length - 1]) ||
+                    Color.blue(colors[0]) != Color.blue(colors[colors.length - 1]), "offline monogram covers the hero with a gradient");
+            Catalog.Item kanye = new Catalog.Item("dz-230", "artist", "Kanye West", "", "", "", "", "");
+            art = (android.widget.ImageView) host.art(kanye, 0);
+            art.layout(0, 0, 280, 180);
+            check(art.getDrawable() instanceof android.graphics.drawable.BitmapDrawable
+                    && ((android.graphics.drawable.BitmapDrawable) art.getDrawable()).getBitmap().getWidth() >= 280,
+                    "fresh offline Kanye West card decodes the bundled photographic portrait");
+            return null;
+        });
+    }
+
+    private View related(String type) {
+        return awaitView(view -> view instanceof MusicCardView && view.getTag() instanceof Catalog.Item
+                && type.equals(((Catalog.Item) view.getTag()).type) && view.isShown());
+    }
+
+    private void checkAlbumLayout() {
+        ViewGroup row = (ViewGroup) awaitView(view -> "music-release-row".equals(view.getTag()) && view.getWidth() > 0);
+        main(() -> {
+            int viewport = ((View) row.getParent()).getWidth();
+            int whole = 0;
+            float fraction = 0;
+            for (int index = 0; index < row.getChildCount(); index++) {
+                View cell = row.getChildAt(index);
+                if (!(cell instanceof MusicCardView) || !cell.isClickable()) throw new AssertionError("album component");
+                if (cell.getRight() <= viewport) whole++;
+                else {
+                    fraction = (float)(viewport - cell.getLeft()) / cell.getWidth();
+                    break;
+                }
+            }
+            check(whole >= 2 && Math.abs(fraction - .5f) < .025f,
+                    "album shelf fits " + whole + " complete albums and " + fraction + " of its next cover");
+            return null;
+        });
+    }
+
+    void demoFilters() {
+        String[][] expected = {{"Моя волна", "Для вас"}, {"Кино", "Спорт"}, {"Книги", "Аудиокниги"}};
+        for (int i = 0; i < expected.length; i++) {
+            final int tab = i + 1;
+            final Set<String> labels = new HashSet<>(Arrays.asList(expected[i]));
+            main(() -> { host.showTab(tab); return null; });
+            await("demo service " + tab + " exposes exactly " + labels, () -> {
+                View bar = host.findViewById(R.id.service_top_nav);
+                if (bar == null) return false;
+                List<View> buttons = new ArrayList<>();
+                collect(bar, v -> v instanceof TextView && v.isClickable(), buttons);
+                Set<String> actual = new HashSet<>();
+                for (View button : buttons) actual.add(((TextView) button).getText().toString());
+                return actual.equals(labels);
+            });
+        }
+        main(() -> { host.showTab(0); return null; });
     }
 
     private final class RelatedLayout {
         final int count, itemCount, peek;
+        final Set<String> types = new HashSet<>();
         RelatedLayout(View shader) {
             List<View> shaders = new ArrayList<>();
             collect(host.getWindow().getDecorView(), v -> v instanceof MusicMicroShader, shaders);
@@ -129,9 +232,13 @@ final class MusicFeedChecks {
             int found = -1;
             for (int i = 0; i < row.getChildCount(); i++) {
                 View item = row.getChildAt(i);
+                if (!(item instanceof MusicCardView) || !(item.getTag() instanceof Catalog.Item) || !item.isClickable())
+                    throw new AssertionError("related tile does not use the catalog music card");
+                Catalog.Item record = (Catalog.Item) item.getTag();
+                if (record.id.startsWith("reference-")) throw new AssertionError("fictional related record " + record.id);
+                types.add(record.type);
                 if (item.getLeft() < strip.getWidth() && item.getRight() > strip.getWidth()) {
                     found = strip.getWidth() - item.getLeft();
-                    break;
                 }
             }
             peek = found;

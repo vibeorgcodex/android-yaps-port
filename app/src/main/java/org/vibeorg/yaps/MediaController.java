@@ -14,17 +14,11 @@ import android.content.res.AssetFileDescriptor;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.SurfaceTexture;
-import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.Shader;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -47,6 +41,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.Surface;
 import android.view.TextureView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -80,7 +75,6 @@ final class MediaController {
     private static final int PREPARE_TIMEOUT_MS = 18_000;
     private static final int MUSIC_TOP_INSET = 62;
     private static final int MUSIC_COVER_INSET = 24;
-    private static final int MUSIC_BACKDROP_SIDE = 852;
 
     private final Activity activity;
     private final Catalog catalog;
@@ -182,8 +176,9 @@ final class MediaController {
     void restorePaused(Catalog.Item entry) {
         if (entry == null || item != null || closed) return;
         item = entry;
+        boolean music = "track".equals(entry.type) && positions.contains("music_queue");
         try {
-            JSONArray stored = new JSONArray(positions.getString("queue", "[]"));
+            JSONArray stored = new JSONArray(positions.getString(music ? "music_queue" : "queue", "[]"));
             for (int i = 0; i < stored.length(); i++) {
                 Catalog.Item member = Catalog.Item.fromJson(stored.getJSONObject(i));
                 if (member.key().equals(entry.key())) index = i;
@@ -192,7 +187,7 @@ final class MediaController {
         } catch (JSONException ignored) {
             index = -1;
         }
-        stationQueue = index >= 0 && positions.getBoolean("station_queue", false);
+        stationQueue = index >= 0 && positions.getBoolean(music ? "music_station" : "station_queue", false);
         if (index < 0) {
             queue.clear();
             queue.add(entry);
@@ -201,6 +196,20 @@ final class MediaController {
         lastPersisted = positions.getInt(positionKey(), 0);
         restoredPaused = true;
         notifyChanged();
+    }
+
+    void returnToMusic(Catalog.Item track) {
+        if (track == null || closed || sameItem(item, track)) return;
+        generation++;
+        if (resolve != null) resolve.cancel(true);
+        persistReadyPosition();
+        releasePlayer();
+        wantsPlayback = false;
+        status = "";
+        item = null;
+        index = -1;
+        queue.clear();
+        restorePaused(track);
     }
 
     boolean isPlaying() {
@@ -230,6 +239,14 @@ final class MediaController {
         startQueue(entries, startIndex, false);
     }
 
+    boolean matchesQueue(List<Catalog.Item> entries, int selected) {
+        if (selected != index || entries.size() != queue.size()) return false;
+        for (int i = 0; i < entries.size(); i++) {
+            if (!sameItem(entries.get(i), queue.get(i))) return false;
+        }
+        return true;
+    }
+
     private void startQueue(List<Catalog.Item> entries, int startIndex, boolean station) {
         if (closed || startIndex < 0 || startIndex >= entries.size()) return;
         queueStep = false;
@@ -249,7 +266,39 @@ final class MediaController {
         if (queue.size() > 1) {
             for (Catalog.Item member : queue) saved.put(member.toJson());
         }
-        positions.edit().putString("queue", saved.toString()).putBoolean("station_queue", stationQueue).apply();
+        String serialized = saved.toString();
+        SharedPreferences.Editor edit = positions.edit().putString("queue", serialized).putBoolean("station_queue", stationQueue);
+        if (!queue.isEmpty() && "track".equals(queue.get(0).type)) {
+            edit.putString("music_queue", serialized).putBoolean("music_station", stationQueue);
+        }
+        edit.apply();
+    }
+
+    void playBookQueue(List<Catalog.Item> chapters) {
+        if (closed || chapters.isEmpty()) return;
+        if (!matchesQueue(chapters, index)) {
+            playQueue(chapters, 0);
+        } else if (!isPlaying() && !wantsPlayback) {
+            toggle();
+        }
+    }
+
+    List<Catalog.Item> audiobookChapters() {
+        if (item == null || !"audiobook".equals(item.type)) return Collections.emptyList();
+        List<Catalog.Item> chapters = new ArrayList<>();
+        for (Catalog.Item chapter : queue) if ("audiobook".equals(chapter.type)) chapters.add(chapter);
+        return chapters;
+    }
+
+    void selectAudiobookChapter(Catalog.Item chapter) {
+        if (closed || item == null || !"audiobook".equals(item.type)) return;
+        for (int i = 0; i < queue.size(); i++) {
+            if (sameItem(chapter, queue.get(i))) {
+                if (i == index) seek(0);
+                else load(i, wantsPlayback);
+                return;
+            }
+        }
     }
 
     Catalog.Item neighborTrack(int direction) {
@@ -446,8 +495,11 @@ final class MediaController {
                 ready = true;
                 refreshVolume();
                 status = "";
-                positions.edit().putInt("duration:" + positionKey(), durationMs()).apply();
-                if (lastPersisted > 0 && lastPersisted < durationMs()) seek(lastPersisted);
+                int encodedMs = durationMs();
+                positions.edit().putInt("duration:" + positionKey(), encodedMs).apply();
+                int startAt = isVideo(item) && !positions.contains(positionKey())
+                        ? OpenMedia.initialVideoPosition(item, encodedMs) : lastPersisted;
+                if (startAt > 0 && startAt < encodedMs) seek(startAt);
                 if (wantsPlayback) start();
                 else notifyChanged();
             });
@@ -753,7 +805,7 @@ final class MediaController {
         FrameLayout videoFrame;
         TrackSwipeView coverStrip;
         ChromeFade musicHeaderShade;
-        final int[] headerColors = new int[3];
+        PlayerBackdrop musicBackdrop;
         float coverOffset;
         ImageView cover;
         ImageView previousCover;
@@ -813,7 +865,6 @@ final class MediaController {
             coverStrip = null;
             coverOffset = 0;
             musicHeaderShade = null;
-            java.util.Arrays.fill(headerColors, Color.BLACK);
             saved = null;
             videoWidth = 0;
             videoHeight = 0;
@@ -857,9 +908,9 @@ final class MediaController {
         }
 
         private void buildMusic() {
-            FrameLayout back = new FrameLayout(activity);
-            viewport.addView(back, frame(-1, -1, Gravity.TOP));
-            setMusicBackdrop(back);
+            if (musicBackdrop == null) musicBackdrop = new PlayerBackdrop(activity, false);
+            if (musicBackdrop.getParent() != null) ((ViewGroup) musicBackdrop.getParent()).removeView(musicBackdrop);
+            viewport.addView(musicBackdrop, frame(-1, -1, Gravity.TOP));
             ScrollView scroll = new ScrollView(activity);
             scroll.setVerticalScrollBarEnabled(false);
             scroll.setFillViewport(true);
@@ -954,7 +1005,7 @@ final class MediaController {
             if (index + 1 < queue.size()) addQueue(body);
 
             musicHeaderShade = ChromeFade.header(viewport, scroll, dp(minimumTop + 44));
-            updateMusicHeader();
+            musicHeaderShade.setBackground(musicBackdrop.header());
             FrameLayout header = new FrameLayout(activity);
             FrameLayout.LayoutParams collapseSlot = frame(dp(48), dp(44), Gravity.START);
             collapseSlot.leftMargin = dp(4);
@@ -995,30 +1046,6 @@ final class MediaController {
             return button;
         }
 
-        private void updateMusicHeader() {
-            if (musicHeaderShade == null) return;
-            // Bake the colour field once per sleeve. The alpha mask is the same perceptual ramp as every header.
-            Bitmap bake = Bitmap.createBitmap(64, 256, Bitmap.Config.ARGB_8888);
-            Canvas surface = new Canvas(bake);
-            Drawable mask = ChromeFade.gradient(Color.BLACK, true);
-            mask.setBounds(0, 0, bake.getWidth(), bake.getHeight());
-            mask.draw(surface);
-            Paint ink = new Paint(Paint.DITHER_FLAG);
-            ink.setShader(new LinearGradient(0, 0, bake.getWidth(), 0, headerColors, null, Shader.TileMode.CLAMP));
-            ink.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
-            surface.drawRect(0, 0, bake.getWidth(), bake.getHeight(), ink);
-            BitmapDrawable tinted = new BitmapDrawable(activity.getResources(), bake);
-            tinted.setGravity(Gravity.FILL);
-            tinted.setFilterBitmap(true);
-            musicHeaderShade.setBackground(tinted);
-        }
-
-        private void setMusicBackdrop(FrameLayout target) {
-            ImageView backdrop = new BackdropImage();
-            styleArtwork(backdrop, item, "mockPlayerCover", 0, 96);
-            target.addView(backdrop, frame(-1, -1, Gravity.TOP));
-        }
-
         private void buildCovers(LinearLayout body) {
             coverStrip = new TrackSwipeView(activity) {
                 @Override float pageWidth() { return Math.min(dp(560), getWidth() - dp(48)); }
@@ -1036,6 +1063,7 @@ final class MediaController {
             previousCover.setVisibility(neighborTrack(-1) != null ? View.VISIBLE : View.INVISIBLE);
             nextCover.setVisibility(neighborTrack(1) != null ? View.VISIBLE : View.INVISIBLE);
             cover = art(item, "mockPlayerCover", 18);
+            musicBackdrop.bind(cover, item.key());
             GradientDrawable border = rounded(Color.TRANSPARENT, 18);
             border.setStroke(dp(.67f), 0x15ffffff);
             cover.setForeground(border);
@@ -1317,14 +1345,7 @@ final class MediaController {
         }
 
         private SeekBar timeline(int visibleHeight) {
-            slider = new SeekBar(activity);
-            slider.setContentDescription("Позиция воспроизведения");
-            slider.setThumb(new ColorDrawable(Color.TRANSPARENT));
-            slider.setThumbOffset(0);
-            slider.setPadding(dp(6), 0, dp(6), 0);
-            slider.setSplitTrack(false);
-            slider.setProgressDrawable(track(visibleHeight,
-                    Color.WHITE));
+            slider = PlayerTimeline.create(activity, "Позиция воспроизведения", visibleHeight);
             slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar bar, int position, boolean user) {
                     if (!user) return;
@@ -1347,18 +1368,6 @@ final class MediaController {
                 }
             });
             return slider;
-        }
-
-        private Drawable track(int height, int foreground) {
-            GradientDrawable base = rounded(height == 6 ? 0x15ffffff : 0x38ffffff, height);
-            LayerDrawable track = new LayerDrawable(new Drawable[]{base, new TrackCapsule(foreground, height == 6)});
-            track.setId(0, android.R.id.background);
-            track.setId(1, android.R.id.progress);
-            for (int i = 0; i < 2; i++) {
-                track.setLayerHeight(i, dp(height));
-                track.setLayerGravity(i, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL);
-            }
-            return track;
         }
 
         void refresh() {
@@ -1500,73 +1509,6 @@ final class MediaController {
             }
         }
 
-        private final class BackdropImage extends ImageView {
-            private static final int BLOCK = 36;
-            private final Paint coverPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-            private final Paint shadePaint = new Paint();
-            private final Matrix backdropMatrix = new Matrix();
-            private BitmapShader coverShader;
-
-            BackdropImage() {
-                super(activity);
-                shadePaint.setShader(new LinearGradient(0, 0, 0, dp(MUSIC_BACKDROP_SIDE),
-                        new int[]{0x56_000000, 0x4d_000000, 0x4d_000000, 0x59_000000,
-                                0x6b_000000, 0x89_000000, 0xa3_000000},
-                        new float[]{0f, .16f, .70f, .86f, .915f, .963f, 1f}, Shader.TileMode.CLAMP));
-            }
-
-            @Override public void setImageDrawable(Drawable drawing) {
-                if (drawing instanceof BitmapDrawable) setImageBitmap(((BitmapDrawable) drawing).getBitmap());
-                else super.setImageDrawable(drawing);
-            }
-
-            @Override public void setImageBitmap(Bitmap bitmap) {
-                if (bitmap == null) {
-                    coverShader = null;
-                    invalidate();
-                    return;
-                }
-                Bitmap scaled = Bitmap.createScaledBitmap(bitmap, BLOCK, BLOCK, true);
-                int[] pixels = new int[BLOCK * BLOCK];
-                int[] buffer = new int[pixels.length];
-                scaled.getPixels(pixels, 0, BLOCK, 0, 0, BLOCK, BLOCK);
-                // Sample the left, centre and right of the lower edge before backdrop blur mixes their hues.
-                for (int i = 0; i < headerColors.length; i++) {
-                    int w = BLOCK / 3, h = BLOCK / 4;
-                    int[] strip = new int[w * h];
-                    scaled.getPixels(strip, 0, w, i * w, BLOCK - h, w, h);
-                    headerColors[i] = ArtworkColor.swatch(strip, 0xff302d36);
-                }
-                updateMusicHeader();
-                SampledBackdrop.blur(pixels, buffer, BLOCK, BLOCK, 3);
-                coverShader = new BitmapShader(Bitmap.createBitmap(pixels, BLOCK, BLOCK, Bitmap.Config.ARGB_8888),
-                        Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                coverPaint.setShader(coverShader);
-                updateBackdropMatrix();
-                invalidate();
-            }
-
-            @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-                super.onSizeChanged(width, height, oldWidth, oldHeight);
-                updateBackdropMatrix();
-            }
-
-            @Override protected void onDraw(Canvas canvas) {
-                if (coverShader == null) return;
-                canvas.drawRect(0, 0, getWidth(), getHeight(), coverPaint);
-                canvas.drawRect(0, 0, getWidth(), getHeight(), shadePaint);
-            }
-
-            private void updateBackdropMatrix() {
-                if (coverShader == null) return;
-                float side = Math.max(getWidth(), dp(MUSIC_BACKDROP_SIDE));
-                backdropMatrix.setScale(side / BLOCK, side / BLOCK);
-                backdropMatrix.postTranslate((getWidth() - side) / 2, 0);
-                coverShader.setLocalMatrix(backdropMatrix);
-            }
-
-        }
-
         private ImageButton icon(String name, String label, int size, int glyph, boolean glass, Runnable action) {
             ImageButton button = new ImageButton(activity);
             button.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
@@ -1657,41 +1599,6 @@ final class MediaController {
 
         private void addTransport(LinearLayout row, ImageButton button) {
             row.addView(button, new LinearLayout.LayoutParams(0, dp(64), 1));
-        }
-
-        private final class TrackCapsule extends Drawable {
-            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final boolean showZero;
-
-            TrackCapsule(int color, boolean showZero) {
-                paint.setColor(color);
-                this.showZero = showZero;
-            }
-
-            @Override public void draw(Canvas canvas) {
-                Rect box = getBounds();
-                if (getLevel() == 0 && !showZero) return;
-                float width = Math.max(box.height(), box.width() * (getLevel() / 10000f));
-                float radius = box.height() / 2f;
-                canvas.drawRoundRect(box.left, box.top, box.left + width, box.bottom, radius, radius, paint);
-            }
-
-            @Override protected boolean onLevelChange(int level) {
-                invalidateSelf();
-                return true;
-            }
-
-            @Override public void setAlpha(int alpha) {
-                paint.setAlpha(alpha);
-            }
-
-            @Override public void setColorFilter(ColorFilter filter) {
-                paint.setColorFilter(filter);
-            }
-
-            @Override public int getOpacity() {
-                return PixelFormat.TRANSLUCENT;
-            }
         }
 
         private final class LandscapeViewport extends FrameLayout {

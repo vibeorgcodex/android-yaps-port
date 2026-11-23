@@ -16,6 +16,7 @@ final class ProfileView extends FrameLayout {
     private final IosShelfUi ui;
     private final LinearLayout page;
     private final FrameLayout close;
+    private final FrameLayout search;
     private final ChromeFade header;
     private final BackdropSource background;
     private final ImageView glow;
@@ -64,6 +65,12 @@ final class ProfileView extends FrameLayout {
         LayoutParams backParams = new LayoutParams(host.dp(40), host.dp(40), Gravity.START | Gravity.TOP);
         backParams.leftMargin = host.dp(16);
         addView(close, backParams);
+        search = ui.icon("iconSearch", "Поиск", 40, 24, Color.WHITE, host::showChromeSearch);
+        search.setId(R.id.profile_search_button);
+        search.setBackground(ui.glass());
+        LayoutParams searchParams = new LayoutParams(host.dp(40), host.dp(40), Gravity.END | Gravity.TOP);
+        searchParams.rightMargin = host.dp(16);
+        addView(search, searchParams);
         setTopInset(host.entitySafeTop());
     }
 
@@ -74,6 +81,9 @@ final class ProfileView extends FrameLayout {
         if (params.topMargin != inset) {
             params.topMargin = inset;
             close.setLayoutParams(params);
+            LayoutParams searchParams = (LayoutParams) search.getLayoutParams();
+            searchParams.topMargin = inset;
+            search.setLayoutParams(searchParams);
         }
         header.height(inset + host.dp(40));
     }

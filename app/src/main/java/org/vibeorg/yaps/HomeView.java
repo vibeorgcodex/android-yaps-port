@@ -73,7 +73,13 @@ public final class HomeView extends FrameLayout {
     private double lastRatio;
     private boolean pullEligible;
     private boolean pullActive;
-    private double correctedOffset = -1;
+    private boolean pullFrozen;
+    private boolean consumeUntilUp;
+    private boolean watchRecentVelocity;
+    private boolean suppressRecentFling;
+    private int pullPointer = MotionEvent.INVALID_POINTER_ID;
+    private int verticalDirection;
+    private float verticalExtreme;
 
     public static View create(MainActivity host, List<Catalog.Item> items,
                               List<Catalog.Item> recent) {
@@ -108,7 +114,7 @@ public final class HomeView extends FrameLayout {
         setBackgroundColor(Color.BLACK);
         feedScroll = new ScrollView(host) {
             @Override public void fling(int velocityY) {
-                if (!pullActive || correctedOffset < 0) super.fling(velocityY);
+                if (!suppressRecentFling) super.fling(velocityY);
             }
         };
         feedScroll.setFillViewport(true);
@@ -193,7 +199,6 @@ public final class HomeView extends FrameLayout {
         List<Catalog.Item> tracks = filter(items, "track");
         addDiscovery(host.personalFilms(), 2);
         shelves.media(feed, "Кино для вас", movies, 2, false);
-        addFavorites(feed);
         shelves.media(feed, "Музыка для вас", artists, 1, false);
         shelves.media(feed, "Книги для вас", books, 3, false);
         shelves.media(feed, "Топ кино за месяц", host.cinemaFeed().top, 2, true);
@@ -224,7 +229,7 @@ public final class HomeView extends FrameLayout {
     }
 
     private void addHeader(boolean experimental, List<Catalog.Item> recent) {
-        ChromeFade.header(this, feedScroll, host.dp(HEADER_HEIGHT));
+        ChromeFade.homeHeader(this, feedScroll, host.dp(HEADER_HEIGHT));
 
         FrameLayout toolbar = new FrameLayout(host);
         toolbar.setClipChildren(false);
@@ -273,13 +278,11 @@ public final class HomeView extends FrameLayout {
         }
 
         View lumen = new HomeLumenView(host);
-        if (presentation.getBoolean("lumenInSearch", false)) lumen.setVisibility(GONE);
+        if (!host.isDemoMode() && presentation.getBoolean("lumenInSearch", false)) lumen.setVisibility(GONE);
         lumen.setId(R.id.home_lumen);
-        lumen.setContentDescription(host.isDemoMode() ? "Люмен" : "Люмен, меню разработчика");
-        if (!host.isDemoMode()) {
-            lumen.setFocusable(true);
-            lumen.setOnClickListener(view -> host.showHomeSettings());
-        }
+        lumen.setContentDescription("Люмен, меню разработчика");
+        lumen.setFocusable(true);
+        lumen.setOnClickListener(view -> host.showDeveloperMenu());
         LayoutParams lumenLayout = new LayoutParams(host.dp(72), host.dp(72),
                 Gravity.END | Gravity.CENTER_VERTICAL);
         lumenLayout.rightMargin = host.dp(64);
@@ -299,6 +302,11 @@ public final class HomeView extends FrameLayout {
         image.setScaleType(scale);
         IosAssets.apply(image, key);
         return image;
+    }
+
+    private boolean savesPromo() {
+        return host.isDemoMode() ? DeveloperMenuView.plusReactions(host)
+                : presentation.getBoolean("promoSaveV2Enabled", true);
     }
 
     public void restorePositionFrom(HomeView previous) {
@@ -392,54 +400,83 @@ public final class HomeView extends FrameLayout {
         float density = getResources().getDisplayMetrics().density;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
+            endRecentPull();
+            consumeUntilUp = false;
+            suppressRecentFling = false;
+            pullPointer = event.getPointerId(0);
             downX = event.getX();
             downY = event.getY();
+            verticalExtreme = downY;
+            verticalDirection = 0;
             gestureOrigin = feedScroll.getScrollY() / density;
-            startRatio = recentStrip.pullRatio;
+            pullEligible = recentStrip.getVisibility() == VISIBLE && (gestureOrigin < HomePolicy.PULL_START_LIMIT
+                    || recentStrip.pullRatio > 0 && gestureOrigin < recentStrip.getHeight() / density);
+            watchRecentVelocity = pullEligible;
+            if (pullEligible && recentStrip.pullAnimator != null && recentStrip.pullAnimator.isRunning()) {
+                recentStrip.beginPull();
+                pullFrozen = true;
+            }
+            startRatio = Math.max(0, Math.min(1, recentStrip.pullRatio));
             lastRatio = startRatio;
-            pullEligible = recentStrip.getVisibility() == VISIBLE
-                    && (gestureOrigin < HomePolicy.PULL_START_LIMIT || startRatio > 0);
-            pullActive = false;
-            correctedOffset = -1;
-        } else if (action == MotionEvent.ACTION_MOVE && pullEligible) {
-            float delta = event.getY() - downY;
-            boolean vertical = Math.abs(delta) > touchSlop
-                    && Math.abs(delta) > 1.3f * Math.abs(event.getX() - downX);
-            if (pullActive || vertical) {
-                if (!pullActive && startRatio == 0 && feedScroll.getScrollY() / density >= HomePolicy.PULL_START_LIMIT) {
-                    pullEligible = false;
-                } else {
-                    double travel = delta / density;
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) {
+            // A second finger ends the pull. Android retains its own pointer tracking if it owns the stream.
+            consumeUntilUp |= pullActive;
+            suppressRecentFling |= watchRecentVelocity;
+            endRecentPull();
+        } else if (action == MotionEvent.ACTION_MOVE && !consumeUntilUp && pullPointer != MotionEvent.INVALID_POINTER_ID) {
+            int finger = event.findPointerIndex(pullPointer);
+            if (finger >= 0) {
+                float y = event.getY(finger);
+                float dx = Math.abs(event.getX(finger) - downX), dy = y - downY;
+                if (watchRecentVelocity) trackRecentReversal(y);
+                if (!pullActive && dx > touchSlop && dx > Math.abs(dy) * 1.3f) pullEligible = false;
+                if (pullEligible && (pullActive || Math.abs(dy) > touchSlop && Math.abs(dy) > dx * 1.3f)) {
+                    double travel = dy / density;
                     double ratio = HomePolicy.pullRatio(gestureOrigin, travel, startRatio);
                     if (!pullActive && (ratio > 0 || startRatio > 0)) {
-                        pullActive = true;
+                        MotionEvent cancel = MotionEvent.obtain(event);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        super.dispatchTouchEvent(cancel);
+                        cancel.recycle();
+                        getParent().requestDisallowInterceptTouchEvent(true);
                         recentStrip.beginPull();
+                        pullActive = true;
                     }
                     if (pullActive) {
                         recentStrip.updatePull(ratio, HomePolicy.recentlyExpand(recentStrip.expanded, lastRatio, ratio));
-                        correctedOffset = HomePolicy.correctedOffset(gestureOrigin, travel, startRatio);
+                        int target = Math.round((float) HomePolicy.recentScrollOffset(gestureOrigin, travel, startRatio) * density);
+                        feedScroll.scrollTo(0, target);
                         lastRatio = ratio;
                     }
                 }
             }
         }
-        boolean handled = super.dispatchTouchEvent(event);
-        if (pullActive) {
-            float compensation = correctedOffset < 0 ? 0 : feedScroll.getScrollY() - (float) correctedOffset * density;
-            feed.setTranslationY(Math.max(0, compensation));
-        }
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
-                || action == MotionEvent.ACTION_POINTER_DOWN) {
-            if (pullActive) {
-                if (correctedOffset >= 0) feedScroll.scrollTo(0, Math.round((float) correctedOffset * density));
-                feed.setTranslationY(0);
-                recentStrip.finishPull();
-            }
-            pullEligible = false;
-            pullActive = false;
-            correctedOffset = -1;
+        // The native ScrollView must not see a release from an already cancelled drag.
+        boolean handled = consumeUntilUp || pullActive || super.dispatchTouchEvent(event);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            endRecentPull();
+            consumeUntilUp = false;
         }
         return handled;
+    }
+
+    private void trackRecentReversal(float y) {
+        float distance = y - verticalExtreme;
+        if (verticalDirection != 0 && distance * verticalDirection > 0) {
+            verticalExtreme = y;
+        } else if (Math.abs(distance) > touchSlop) {
+            int direction = distance > 0 ? 1 : -1;
+            if (verticalDirection != 0 && verticalDirection != direction) suppressRecentFling = true;
+            verticalDirection = direction;
+            verticalExtreme = y;
+        }
+    }
+
+    private void endRecentPull() {
+        if (pullActive || pullFrozen) recentStrip.finishPull();
+        if (pullActive && getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+        pullEligible = pullActive = pullFrozen = watchRecentVelocity = false;
+        pullPointer = MotionEvent.INVALID_POINTER_ID;
     }
 
     private final class RecentStrip extends LinearLayout {
@@ -828,7 +865,7 @@ public final class HomeView extends FrameLayout {
             Catalog.Item item = current();
             if (removing || item == null || control.isSelected()) return;
             intro = false;
-            boolean saves = presentation.getBoolean("promoSaveV2Enabled", true);
+            boolean saves = savesPromo();
             if (saves && !host.isSaved(saveTarget(item))) host.toggleSaved(saveTarget(item));
             prefs.edit().putBoolean("like:" + item.key(), true).apply();
             control.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
@@ -837,7 +874,8 @@ public final class HomeView extends FrameLayout {
             int ink = purple ? TEXT : Color.BLACK;
             ImageView icon = control instanceof ImageView ? (ImageView) control
                     : (ImageView) ((LinearLayout) control).getChildAt(0);
-            if (purple) IosAssets.apply(icon, HomePolicy.selectedReactionIcon(item.type, saves));
+            if (purple) IosAssets.apply(icon, host.isDemoMode() && saves
+                    ? "iconAdd" : HomePolicy.selectedReactionIcon(item.type, saves));
             icon.setColorFilter(ink);
             if (control instanceof LinearLayout) {
                 ((TextView) ((LinearLayout) control).getChildAt(1)).setTextColor(ink);
@@ -906,7 +944,6 @@ public final class HomeView extends FrameLayout {
         private int stageHeight;
         private float step;
         private View movingArt;
-        private ImageView stationPlay;
         private long motionStart;
         private final Rect motionBounds = new Rect();
         private final Runnable advanceStation = this::advanceStation;
@@ -1109,7 +1146,6 @@ public final class HomeView extends FrameLayout {
 
         void rebuildFeedback() {
             detail.removeAllViews();
-            stationPlay = null;
             Catalog.Item item = area.current();
             if (item == null) return;
             float width = promoWidth(item);
@@ -1148,25 +1184,6 @@ public final class HomeView extends FrameLayout {
                 }
             }
 
-            if (station) {
-                stationPlay = new ImageView(host);
-                stationPlay.setId(R.id.promo_station_play);
-                stationPlay.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                stationPlay.setPadding(host.dp(11), host.dp(11), host.dp(11), host.dp(11));
-                stationPlay.setColorFilter(Color.WHITE);
-                artLayers.glass(stationPlay, 22, 0x66303030, 0x25ffffff);
-                stationPlay.setForeground(ripple());
-                stationPlay.setFocusable(true);
-                stationPlay.setOnClickListener(v -> {
-                    if (settle == null && !dragging && !area.removing) host.playStation(item);
-                });
-                LayoutParams button = new LayoutParams(host.dp(44), host.dp(44), Gravity.TOP | Gravity.RIGHT);
-                button.rightMargin = Math.max(host.dp(8), inset + host.dp(4));
-                button.topMargin = bottom - host.dp(44);
-                detail.addView(stationPlay, button);
-                updateStationButton(item);
-            }
-
             if (album && !area.intro && !host.isDemoMode()) {
                 TextView badge = label("Новое", 13, TEXT, true);
                 badge.setId(R.id.promo_album_badge);
@@ -1181,13 +1198,14 @@ public final class HomeView extends FrameLayout {
             if (prefs.getBoolean("like:" + item.key(), false) || host.isSaved(saveTarget(item))) return;
             LinearLayout controls = row();
             controls.setGravity(Gravity.CENTER_VERTICAL);
-            ImageView dismiss = reaction("promoDislike", "Не рекомендовать");
+            boolean saves = savesPromo();
+            boolean plus = host.isDemoMode() && saves;
+            ImageView dismiss = reaction(plus ? "iconCross" : "promoDislike", "Не рекомендовать");
             dismiss.setOnClickListener(view -> area.dismissCurrent());
             controls.addView(dismiss, new LinearLayout.LayoutParams(host.dp(40), host.dp(40)));
             LinearLayout.LayoutParams likeLayout = new LinearLayout.LayoutParams(WRAP, host.dp(40));
             likeLayout.leftMargin = host.dp(6);
-            boolean saves = presentation.getBoolean("promoSaveV2Enabled", true);
-            String iconKey = HomePolicy.reactionIcon(item.type, saves);
+            String iconKey = plus ? "iconAdd" : HomePolicy.reactionIcon(item.type, saves);
             String title = saves ? "Сохранить" : "Рекомендовать";
             String accessibleTitle = saves ? "Сохранить в «Моё»" : title;
             if (area.intro && viewportDp >= 324) {
@@ -1447,16 +1465,7 @@ public final class HomeView extends FrameLayout {
             positionCards(0);
         }
 
-        private void updateStationButton(Catalog.Item item) {
-            boolean playing = host.isStationPlaying(item);
-            if (stationPlay.getDrawable() != null && playing == stationPlay.isSelected()) return;
-            IosAssets.apply(stationPlay, playing ? "iconPause" : "iconPlay");
-            stationPlay.setSelected(playing);
-            stationPlay.setContentDescription((playing ? "Пауза · " : "Слушать · ") + item.title);
-        }
-
         private void updateStationMotion() {
-            if (stationPlay != null) updateStationButton(area.current());
             View next = null;
             if (isAttachedToWindow() && getWindowVisibility() == VISIBLE && hasWindowFocus()
                     && ValueAnimator.areAnimatorsEnabled()) {
@@ -1603,55 +1612,6 @@ public final class HomeView extends FrameLayout {
             default:
                 return "";
         }
-    }
-
-    private void addFavorites(LinearLayout feed) {
-        feed.addView(new IosShelfUi(host).sectionHeading("Моё избранное", () -> host.showTab(4), 16, 12, 28));
-        LinearLayout shortcuts = row();
-        shortcuts.setPadding(host.dp(16), 0, host.dp(16), host.dp(8));
-        String[] titles = {"Кино", "Музыка", "Книги"};
-        String[] kinds = {"movie", "music", "book"};
-        String[] suffixes = {"Movie", "Music", "Book"};
-        float[] glowWidths = {243.422f, 240.033f, 220.755f};
-        float[] glowHeights = {143f, 121.817f, 143.446f};
-        float[] glowCenterY = {100.658f, 100.033f, 95.028f};
-        float[] glowShift = {3.155f, -6.014f, 1.229f};
-        float[] glowTilt = {-172.59f, 177.25f, -176.92f};
-        for (int index = 0; index < titles.length; index++) {
-            FrameLayout button = new FrameLayout(host);
-            GradientDrawable shape = rounded(0x14ffffff, 32);
-            shape.setStroke(Math.max(1, host.dp(.66f)), 0x1affffff);
-            button.setBackground(shape);
-            button.setClipToOutline(true);
-            button.setContentDescription(titles[index]);
-            button.setFocusable(true);
-            button.setForeground(ripple());
-            ImageView glow = asset("shelfGlow" + suffixes[index], ImageView.ScaleType.FIT_XY);
-            LayoutParams glowBounds = new LayoutParams(host.dp(glowWidths[index]), host.dp(glowHeights[index]),
-                    Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            glowBounds.topMargin = host.dp(glowCenterY[index] - glowHeights[index] / 2);
-            glow.setTranslationX(host.dp(glowShift[index]));
-            glow.setRotation(glowTilt[index]);
-            glow.setScaleY(-1);
-            button.addView(glow, glowBounds);
-            ImageView icon = asset("shelfFavorite" + suffixes[index], ImageView.ScaleType.FIT_CENTER);
-            LayoutParams iconBounds = new LayoutParams(host.dp(24), host.dp(24),
-                    Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            iconBounds.topMargin = host.dp(19);
-            button.addView(icon, iconBounds);
-            TextView title = label(titles[index], 13, TEXT, false);
-            title.setGravity(Gravity.CENTER_HORIZONTAL);
-            LayoutParams titleBounds = new LayoutParams(MATCH, WRAP, Gravity.TOP);
-            titleBounds.topMargin = host.dp(55);
-            button.addView(title, titleBounds);
-            suppressChildAccessibility(glow, icon, title);
-            String kind = kinds[index];
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(94), 1f);
-            lp.setMarginEnd(index < titles.length - 1 ? host.dp(8) : 0);
-            shortcuts.addView(button, lp);
-            button.setOnClickListener(view -> host.showCollection(kind));
-        }
-        feed.addView(shortcuts, new LinearLayout.LayoutParams(MATCH, WRAP));
     }
 
     private List<Catalog.Item> filter(List<Catalog.Item> items, String... types) {

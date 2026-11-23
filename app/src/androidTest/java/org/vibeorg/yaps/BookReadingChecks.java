@@ -12,12 +12,15 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.view.Gravity;
 import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -36,9 +39,18 @@ final class BookReadingChecks {
         }
         check(titles >= 20, "local print and audio catalogue verified");
         check(BookVersions.usesExample(BookVersions.availableAudio(catalog, work, work), work), "missing edition resolves to the full example");
+        String storefront = checkStorefront(runner, host, catalog);
+        View root = onUi(runner, () -> host.getWindow().getDecorView());
         runner.runOnMainSync(() -> host.open(work));
         await(() -> onUi(runner, () -> find(host.getWindow().getDecorView(), "Слушать") != null), "book Listen button");
-        onUi(runner, () -> find(host.getWindow().getDecorView(), "Слушать").performClick());
+        clickEditionAction(runner, root, "Слушать");
+        waitEdition(runner, host, true);
+        check(node(runner, "Положение в аудиокниге") == null, "first Listen selects audio without opening player");
+        clickEditionAction(runner, root, "Читать");
+        waitEdition(runner, host, false);
+        clickEditionAction(runner, root, "Слушать");
+        waitEdition(runner, host, true);
+        clickEditionAction(runner, root, "Слушать");
         await(() -> node(runner, "Пауза") != null && node(runner, "Положение в аудиокниге") != null, "audiobook decoder started");
         await(() -> node(runner, recording.title) != null, "actual recording title visible");
         check(node(runner, "Пауза").performAction(AccessibilityNodeInfo.ACTION_CLICK), "pause audiobook");
@@ -48,14 +60,55 @@ final class BookReadingChecks {
             AccessibilityNodeInfo elapsed = node(runner, "Положение в аудиокниге");
             return elapsed != null && elapsed.getRangeInfo() != null && elapsed.getRangeInfo().getCurrent() >= 45;
         }, "decoder seeks while paused");
+        check(node(runner, "Оглавление").performAction(AccessibilityNodeInfo.ACTION_CLICK), "open actual recording chapters");
+        await(() -> node(runner, "1. " + recording.title) != null, "contents names the audible chapter");
+        runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> node(runner, "Положение в аудиокниге") != null, "close chapters to audiobook player");
         String audioFrame = saveScreenshot(host, "audio", runner.getUiAutomation().takeScreenshot());
         runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         await(() -> onUi(runner, host::hasWindowFocus), "returned to book detail");
         runner.runOnMainSync(() -> host.open(recording));
-        await(() -> onUi(runner, () -> {
-            View version = find(host.getWindow().getDecorView(), "Аудиоверсия");
-            return version != null && version.isSelected();
-        }), "direct audiobook opens its audio edition");
+        waitEdition(runner, host, true);
+        runner.waitForIdleSync();
+        String audioDetail = saveScreenshot(host, "audio-detail", runner.getUiAutomation().takeScreenshot());
+        onUi(runner, () -> {
+            check(findText(root, Catalog.bindShortWords(get(catalog, "open-tolstoy-shark").description)) != null,
+                    "visible synopsis for the same work");
+            check(findText(root, "1 глава") != null, "real chapter count uses singular noun in details");
+            check(find(root, "— Прослушивания") != null, "unknown audience is shown without fabricated counts");
+            ViewGroup count = (ViewGroup) find(root, "0,05 Часов");
+            check(count != null && count.getChildCount() == 2, "three-minute recording displayed in hours");
+            for (int i = 0; i < count.getChildCount(); i++) {
+                check(((TextView) count.getChildAt(i)).getGravity() == Gravity.CENTER, "centered hours value and label");
+            }
+            View listen = find(root.findViewById(R.id.detail_actions), "Слушать");
+            int[] actionLocation = new int[2], chromeLocation = new int[2];
+            listen.getLocationOnScreen(actionLocation);
+            host.findViewById(R.id.action_bar).getLocationOnScreen(chromeLocation);
+            check(actionLocation[1] + listen.getHeight() <= chromeLocation[1],
+                    "primary Listen button fits above floating chrome on the initial viewport");
+            ViewGroup favorite = host.findViewById(R.id.save_button);
+            check(favorite != null && favorite.isLaidOut(), "audiobook favorite in entity toolbar");
+            boolean original = favorite.isSelected();
+            favorite.performClick();
+            check(favorite.isSelected() != original && host.isSaved(recording) != original, "favorite state belongs to recording");
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                check(((ImageView) favorite.getChildAt(0)).getDrawable() instanceof android.graphics.drawable.TransitionDrawable,
+                        "animated +/check icon");
+            }
+            favorite.performClick();
+            check(favorite.isSelected() == original && host.isSaved(recording) == original, "restore audiobook favorite");
+            return true;
+        });
+        clickEditionAction(runner, root, "Читать");
+        waitEdition(runner, host, false);
+        check(onUi(runner, () -> find(root, "3 Страницы") != null && find(root, "— Читатели") != null),
+                "printed page range and unreported readership");
+        String printDetail = saveScreenshot(host, "print-detail", runner.getUiAutomation().takeScreenshot());
+        clickEditionAction(runner, root, "Читать");
+        await(() -> node(runner, "Полный текст") != null, "second Read opens matching printed work");
+        runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> onUi(runner, host::hasWindowFocus), "return to printed work after reader");
 
         SharedPreferences readerPrefs = host.sessionPreferences("reader");
         boolean hadNight = readerPrefs.contains("night"), oldNight = readerPrefs.getBoolean("night", true);
@@ -67,22 +120,22 @@ final class BookReadingChecks {
                 Dialog reader = onUi(runner, () -> ReaderScreen.show(host, catalog, get(catalog, "open-tolstoy-shark")));
                 try {
                     await(() -> onUi(runner, () -> {
-                        View root = reader.getWindow().getDecorView();
-                        View more = find(root, "Ещё");
+                        View readerRoot = reader.getWindow().getDecorView();
+                        View more = find(readerRoot, "Ещё");
                         return more != null && more.isShown() && ((View) more.getParent()).getAlpha() > .99f
-                                && findText(root, "Полный текст") != null;
+                                && findText(readerRoot, "Полный текст") != null;
                     }), "reader header and chapter label at scroll zero");
                     onUi(runner, () -> {
-                        View root = reader.getWindow().getDecorView();
+                        View readerRoot = reader.getWindow().getDecorView();
                         for (String label : new String[]{"Добавить", "Ещё"}) {
-                            ImageButton button = (ImageButton) find(root, label);
+                            ImageButton button = (ImageButton) find(readerRoot, label);
                             int glyph = button.getWidth() - button.getPaddingLeft() - button.getPaddingRight();
                             check(button.getWidth() >= host.dp(48) && Math.abs(glyph - host.dp(20)) <= 1,
                                     label + " glyph and hit target");
                         }
-                        ViewGroup page = (ViewGroup) ((ViewGroup) root.findViewById(android.R.id.content)).getChildAt(0);
-                        checkPaperBehind(page.getChildAt(1), find(root, "Ещё"), night ? Color.BLACK : 0xfff6efde);
-                        checkPaperBehind(page.getChildAt(2), findText(root, "Полный текст"), night ? Color.BLACK : 0xfff6efde);
+                        ViewGroup page = (ViewGroup) ((ViewGroup) readerRoot.findViewById(android.R.id.content)).getChildAt(0);
+                        checkPaperBehind(page.getChildAt(1), find(readerRoot, "Ещё"), night ? Color.BLACK : 0xfff6efde);
+                        checkPaperBehind(page.getChildAt(2), findText(readerRoot, "Полный текст"), night ? Color.BLACK : 0xfff6efde);
                         return true;
                     });
                     String frame = captureReader(runner, host, reader, night);
@@ -98,7 +151,58 @@ final class BookReadingChecks {
         }
         return titles + " local print/audio entries have playable audio; print and audio edition routes, complete bundled «" + recording.title
                 + "», real playback and paused +10s seek, 20dp glyphs / 48dp hit areas, opaque paper behind the header and entire footer chapter label in both themes."
+                + "\nQA_SCREEN_audio-storefront=" + storefront + "\nQA_SCREEN_audio-detail=" + audioDetail + "\nQA_SCREEN_print-detail=" + printDetail
                 + "\nQA_SCREEN_audio=" + audioFrame + "\nQA_SCREEN_reader=" + readerFrame + "\nQA_SCREEN_reader-light=" + lightFrame;
+    }
+
+    private static String checkStorefront(Instrumentation runner, MainActivity host, Catalog catalog) {
+        View root = onUi(runner, () -> host.getWindow().getDecorView());
+        onUi(runner, () -> host.findViewById(R.id.tab_books).performClick());
+        await(() -> onUi(runner, () -> findText(root, "Аудиокниги") != null), "books service subnavigation");
+        onUi(runner, () -> findText(root, "Аудиокниги").performClick());
+        await(() -> onUi(runner, () -> {
+            View square = host.findViewById(R.id.service_book_cover);
+            return square != null && square.getWidth() > 0 && square.getWidth() == square.getHeight()
+                    && findText(root, "Русская поэзия") != null && findText(root, "Рассказы Льва Толстого") != null;
+        }), "square hero and populated audiobook storefront shelves");
+        runner.waitForIdleSync();
+        String frame = saveScreenshot(host, "audio-storefront", runner.getUiAutomation().takeScreenshot());
+        String featured = onUi(runner, () -> host.findViewById(R.id.service_book_cover).getContentDescription().toString());
+        onUi(runner, () -> find(root, "Слушать").performClick());
+        await(() -> node(runner, featured) != null && node(runner, "Положение в аудиокниге") != null
+                && node(runner, "Пауза") != null, "storefront Listen launches featured recording");
+        check(node(runner, "Пауза").performAction(AccessibilityNodeInfo.ACTION_CLICK), "pause featured recording");
+        runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        await(() -> onUi(runner, host::hasWindowFocus), "return to audiobook storefront");
+        onUi(runner, () -> {
+            View heading = findText(root, "Русская поэзия");
+            while (heading != null && !heading.isClickable()) {
+                heading = heading.getParent() instanceof View ? (View) heading.getParent() : null;
+            }
+            check(heading != null, "expandable audio shelf");
+            return heading.performClick();
+        });
+        Catalog.Item poem = get(catalog, "open-reading-crow");
+        await(() -> onUi(runner, () -> {
+            View grid = host.findViewById(R.id.expanded_shelf);
+            return grid != null && find(grid, poem.title) != null;
+        }), "real poem in expanded shelf");
+        onUi(runner, () -> find(host.findViewById(R.id.expanded_shelf), poem.title).performClick());
+        waitEdition(runner, host, true);
+        check(onUi(runner, () -> findText(root, poem.title) != null), "matching audiobook edition from storefront");
+        return frame;
+    }
+
+    private static void clickEditionAction(Instrumentation runner, View root, String action) {
+        check(onUi(runner, () -> find(root.findViewById(R.id.detail_actions), action).performClick()), action);
+    }
+
+    private static void waitEdition(Instrumentation runner, MainActivity host, boolean audio) {
+        await(() -> onUi(runner, () -> {
+            View version = find(host.getWindow().getDecorView(), audio ? "Аудиоверсия" : "Текстовая версия");
+            return host.hasWindowFocus() && version != null && version.getWidth() > 0 && version.isSelected()
+                    && version.getScaleX() == 1f;
+        }), audio ? "audio edition selected and centered" : "print edition selected and centered");
     }
 
     private static View findText(View root, String text) {
@@ -225,9 +329,11 @@ final class BookReadingChecks {
     }
 
     private static <T> T onUi(Instrumentation runner, Supplier<T> get) {
-        AtomicReference<T> value = new AtomicReference<>();
-        runner.runOnMainSync(() -> value.set(get.get()));
-        return value.get();
+        FutureTask<T> task = new FutureTask<>(get::get);
+        runner.runOnMainSync(task);
+        try { return task.get(); }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
+        catch (ExecutionException e) { throw new AssertionError(e.getCause()); }
     }
 
     private static void await(BooleanSupplier predicate, String description) {

@@ -10,6 +10,13 @@ public final class HomePolicy {
     public static final double RECENT_LEADING = 8;
     public static final double RECENT_TRAILING = 16;
     public static final double PULL_START_LIMIT = 32;
+    public static final int HEADER_TAIL_DP = 152;
+    public static final int HEADER_REVEAL_DP = 160;
+
+    public static double headerOpacity(double offsetDp) {
+        double t = clamp(offsetDp / HEADER_REVEAL_DP, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
 
     private static final double EXPAND_THRESHOLD = 0.72;
     private static final double COLLAPSE_THRESHOLD = 0.68;
@@ -120,10 +127,10 @@ public final class HomePolicy {
         return clamp(starting + (translation - approach) * PULL_GAIN / PULL_TRAVEL, 0, 1);
     }
 
-    public static double correctedOffset(double origin, double translation, double startRatio) {
-        if (startRatio <= 0 || translation > 0) return -1;
-        double finger = startRatio * PULL_TRAVEL / PULL_GAIN + translation;
-        return origin + Math.max(0, -finger);
+    /** Scroll distance left after the expanded rail has consumed the finger's upward travel. */
+    public static double recentScrollOffset(double origin, double translation, double startRatio) {
+        if (translation >= 0) return Math.max(0, origin - translation);
+        return origin + Math.max(0, -translation - clamp(startRatio, 0, 1) * PULL_TRAVEL / PULL_GAIN);
     }
 
     public static double recentReservationProgress(double pullRatio) {

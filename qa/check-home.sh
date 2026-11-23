@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 toolchain="${YAPS_ANDROID_TOOLCHAIN:-$PWD/.android/toolchain}"
-if [ ! -d "$toolchain" ] && [ -d /workspace/.android-yaps-toolchain ]; then
+if [ -z "${YAPS_ANDROID_TOOLCHAIN:-}" ] && [ ! -x "$toolchain/jdk-21.0.13.1+2/bin/javac" ] && [ -x /workspace/.android-yaps-toolchain/jdk-21.0.13.1+2/bin/javac ]; then
     toolchain=/workspace/.android-yaps-toolchain
 fi
 java_home="${JAVA_HOME:-$toolchain/jdk-21.0.13.1+2}"

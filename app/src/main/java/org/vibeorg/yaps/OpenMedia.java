@@ -56,6 +56,16 @@ final class OpenMedia {
         return film == null ? item.media : film.path;
     }
 
+    static int initialVideoPosition(Catalog.Item item, int encodedMs) {
+        if (item.position <= 0 || encodedMs <= 0) return 0;
+        if (needsPreview(item)) {
+            if (item.duration <= item.position) return 0;
+            return (int) ((long) encodedMs * item.position / item.duration);
+        }
+        long timelineMs = item.position * 1000L;
+        return timelineMs < encodedMs ? (int) timelineMs : 0;
+    }
+
     static String videoArtwork(Catalog.Item item) {
         Film film = film(item);
         return film == null ? "" : film.artwork;
