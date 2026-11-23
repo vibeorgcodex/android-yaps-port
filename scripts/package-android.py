@@ -59,6 +59,8 @@ def package(args):
             reports[flavor] = report
         if len({report["signer_sha256"] for report in reports.values()}) != 1:
             raise ValueError("Different signing certificates among the three releases")
+        if any(report["dex_sha256"] != reports["standard"]["dex_sha256"] for report in reports.values()):
+            raise ValueError("The three presets must ship the same program")
         for path in sorted(stage.iterdir()):
             path.replace(args.output / path.name)
     if args.report:

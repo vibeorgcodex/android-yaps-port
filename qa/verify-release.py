@@ -44,6 +44,10 @@ if not report["signature_v2"] or report["package"] != args.package:
 subprocess.run([args.tools / "zipalign", "-c", "4", args.apk], check=True)
 assets = root / "app/src/main/assets"
 with ZipFile(args.apk) as z:
+    report["dex_sha256"] = {name: hashlib.sha256(z.read(name)).hexdigest()
+                            for name in z.namelist() if re.fullmatch(r"classes(?:[0-9]+)?\.dex", name)}
+    if not report["dex_sha256"]:
+        raise ValueError("No DEX program found in APK")
     installed = {n[7:] for n in z.namelist() if n.startswith("assets/") and not n.endswith("/")}
     source = {p.relative_to(assets).as_posix() for p in assets.rglob("*") if p.is_file()}
     if installed != source:

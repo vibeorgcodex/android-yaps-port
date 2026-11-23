@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class HomeView extends FrameLayout {
+    private static boolean promoIntroConsumed;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private static final int TEXT = Color.WHITE;
@@ -317,6 +318,7 @@ public final class HomeView extends FrameLayout {
                 for (int i = 0; i < mixSection.deck.size(); i++) {
                     if (prior.key().equals(mixSection.deck.get(i).key())) {
                         mixSection.index = i;
+                        mixSection.intro = previous.mixSection.intro;
                         break;
                     }
                 }
@@ -798,9 +800,11 @@ public final class HomeView extends FrameLayout {
 
         MixSection(List<Catalog.Item> items) {
             super(host);
-            intro = host.getIntent().getBooleanExtra("qa_promo_intro", false)
-                    || presentation.getBoolean("replayIntro", false);
-            if (presentation.contains("replayIntro")) presentation.edit().remove("replayIntro").apply();
+            if (host.getIntent().getBooleanExtra("qa_promo_intro", false) || presentation.getBoolean("replayIntro", false)) {
+                promoIntroConsumed = false;
+                presentation.edit().remove("replayIntro").apply();
+                host.getIntent().removeExtra("qa_promo_intro");
+            }
             candidates = host.isDemoMode() ? new ArrayList<>(items) : mixItems(items);
             restoreDeck();
 
@@ -836,10 +840,23 @@ public final class HomeView extends FrameLayout {
             return kinds;
         }
 
+        private void interact() {
+            promoIntroConsumed = true;
+            if (!intro) return;
+            intro = false;
+            HomeReactionButton button = pager.detail.findViewById(R.id.promo_save_reaction);
+            if (button != null) button.collapse();
+            View badge = pager.detail.findViewById(R.id.promo_album_badge);
+            if (badge != null) {
+                badge.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                badge.animate().alpha(1f).setStartDelay(HomeReactionButton.collapseDuration(host)).setDuration(200).start();
+            }
+        }
+
         private void dismissCurrent() {
             Catalog.Item item = current();
             if (removing || item == null || size() < 2) return;
-            intro = false;
+            interact();
             removing = true;
             Set<String> dismissed = new HashSet<>(prefs.getStringSet("dismissed", Collections.emptySet()));
             dismissed.add(item.key());
@@ -861,32 +878,27 @@ public final class HomeView extends FrameLayout {
             changed();
         }
 
-        private void like(View control) {
+        private void like(View view) {
             Catalog.Item item = current();
+            HomeReactionButton control = (HomeReactionButton) view;
             if (removing || item == null || control.isSelected()) return;
-            intro = false;
-            boolean saves = savesPromo();
-            if (saves && !host.isSaved(saveTarget(item))) host.toggleSaved(saveTarget(item));
-            prefs.edit().putBoolean("like:" + item.key(), true).apply();
+            boolean expanded = intro;
+            interact();
             control.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            boolean saves = savesPromo();
             boolean purple = presentation.getBoolean("promoPurpleFeedbackEnabled", false);
             control.setBackground(rounded(purple ? 0xff783df3 : Color.WHITE, 20));
-            int ink = purple ? TEXT : Color.BLACK;
-            ImageView icon = control instanceof ImageView ? (ImageView) control
-                    : (ImageView) ((LinearLayout) control).getChildAt(0);
-            if (purple) IosAssets.apply(icon, host.isDemoMode() && saves
-                    ? "iconAdd" : HomePolicy.selectedReactionIcon(item.type, saves));
-            icon.setColorFilter(ink);
-            if (control instanceof LinearLayout) {
-                ((TextView) ((LinearLayout) control).getChildAt(1)).setTextColor(ink);
-            }
+            String filled = purple && !(host.isDemoMode() && saves) ? HomePolicy.selectedReactionIcon(item.type, saves) : null;
+            control.select(filled, purple ? TEXT : Color.BLACK);
+            if (saves && !host.isSaved(saveTarget(item))) host.toggleSaved(saveTarget(item));
+            prefs.edit().putBoolean("like:" + item.key(), true).apply();
             ViewGroup controls = (ViewGroup) control.getParent();
             for (int i = 0; i < controls.getChildCount(); i++) controls.getChildAt(i).setEnabled(false);
-            control.setSelected(true);
             receipt.show(saves ? PromoFeedbackCopy.saved() : PromoFeedbackCopy.liked());
             controls.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            controls.animate().withLayer().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS)
-                    .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+            controls.animate().withLayer().alpha(0f).setStartDelay(expanded ? 800 : 0)
+                    .setDuration(expanded ? 300 : PromoFeedbackCopy.FADE_MS)
+                    .setInterpolator(new DecelerateInterpolator())
                     .withEndAction(() -> {
                         if (controls.getParent() == pager.detail) pager.detail.removeView(controls);
                     }).start();
@@ -903,7 +915,7 @@ public final class HomeView extends FrameLayout {
 
         void move(int direction) {
             if (removing || deck.size() < 2) return;
-            intro = false;
+            interact();
             index = Math.floorMod(index + direction, deck.size());
             changed();
             pager.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
@@ -1098,7 +1110,7 @@ public final class HomeView extends FrameLayout {
             card.setOnClickListener(view -> {
                 if (settle != null || area.removing) return;
                 if (center) {
-                    area.intro = false;
+                    area.interact();
                     if ("track".equals(item.type)) host.playSearchResult(item, area.deck);
                     else if ("station".equals(item.type)) host.playStation(item);
                     else host.open(item);
@@ -1173,7 +1185,10 @@ public final class HomeView extends FrameLayout {
                 lp.topMargin = bottom + host.dp(8);
                 if (album || track) {
                     detail.addView(new HomeMusicCaption(host, item, catalogItems, target -> {
-                        if (settle == null && !dragging) host.open(target);
+                        if (settle == null && !dragging) {
+                            area.interact();
+                            host.open(target);
+                        }
                     }), lp);
                 } else {
                     LinearLayout caption = column();
@@ -1184,10 +1199,17 @@ public final class HomeView extends FrameLayout {
                 }
             }
 
-            if (album && !area.intro && !host.isDemoMode()) {
+            boolean reacted = prefs.getBoolean("like:" + item.key(), false) || host.isSaved(saveTarget(item));
+            if (!reacted && !promoIntroConsumed && isAttachedToWindow() && isShown()) {
+                promoIntroConsumed = true;
+                area.intro = true;
+            }
+            if (album && !host.isDemoMode()) {
                 TextView badge = label("Новое", 13, TEXT, true);
                 badge.setId(R.id.promo_album_badge);
                 badge.setGravity(Gravity.CENTER);
+                badge.setAlpha(area.intro ? 0 : 1);
+                if (area.intro) badge.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
                 artLayers.glass(badge, 6, 0x49333333, 0);
                 LayoutParams lp = new LayoutParams(host.dp(53.34f), host.dp(20), Gravity.TOP | Gravity.LEFT);
                 lp.leftMargin = inset + host.dp(8);
@@ -1195,7 +1217,7 @@ public final class HomeView extends FrameLayout {
                 detail.addView(badge, lp);
             }
 
-            if (prefs.getBoolean("like:" + item.key(), false) || host.isSaved(saveTarget(item))) return;
+            if (reacted) return;
             LinearLayout controls = row();
             controls.setGravity(Gravity.CENTER_VERTICAL);
             boolean saves = savesPromo();
@@ -1208,35 +1230,15 @@ public final class HomeView extends FrameLayout {
             String iconKey = plus ? "iconAdd" : HomePolicy.reactionIcon(item.type, saves);
             String title = saves ? "Сохранить" : "Рекомендовать";
             String accessibleTitle = saves ? "Сохранить в «Моё»" : title;
-            if (area.intro && viewportDp >= 324) {
-                LinearLayout capsule = row();
-                capsule.setId(R.id.promo_save_reaction);
-                capsule.setGravity(Gravity.CENTER_VERTICAL);
-                capsule.setPadding(host.dp(16), 0, host.dp(20), 0);
-                artLayers.glass(capsule, 20, 0x2bffffff, station ? 0x24ffffff : 0);
-                capsule.setForeground(ripple());
-                ImageView icon = asset(iconKey, ImageView.ScaleType.FIT_CENTER);
-                icon.setColorFilter(TEXT);
-                capsule.addView(icon, new LinearLayout.LayoutParams(host.dp(20), host.dp(20)));
-                TextView text = label(title, 15, TEXT, true);
-                text.setSingleLine(true);
-                LinearLayout.LayoutParams textLayout = new LinearLayout.LayoutParams(WRAP, WRAP);
-                textLayout.leftMargin = host.dp(6);
-                capsule.addView(text, textLayout);
-                capsule.setContentDescription(accessibleTitle);
-                suppressChildAccessibility(icon, text);
-                capsule.setFocusable(true);
-                capsule.setOnClickListener(area::like);
-                controls.addView(capsule, likeLayout);
-            } else {
-                ImageView like = reaction(iconKey, accessibleTitle);
-                like.setId(R.id.promo_save_reaction);
-                likeLayout.width = host.dp(40);
-                like.setOnClickListener(area::like);
-                controls.addView(like, likeLayout);
-            }
+            int rightMargin = Math.max(host.dp(8), inset + (station ? 0 : host.dp(8)));
+            int available = measuredViewport - rightMargin - host.dp(8 + 40 + 6);
+            HomeReactionButton like = new HomeReactionButton(host, iconKey, title, accessibleTitle, area.intro, available, dismiss);
+            artLayers.glass(like, 20, 0x2bffffff, station ? 0x24ffffff : 0);
+            like.setForeground(ripple());
+            like.setOnClickListener(area::like);
+            controls.addView(like, likeLayout);
             LayoutParams controlsLayout = new LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.RIGHT);
-            controlsLayout.rightMargin = Math.max(host.dp(8), inset + (station ? 0 : host.dp(8)));
+            controlsLayout.rightMargin = rightMargin;
             controlsLayout.topMargin = Math.max(0, top - host.dp(station ? 48 : artist ? 0 : 20));
             detail.addView(controls, controlsLayout);
         }
@@ -1314,6 +1316,7 @@ public final class HomeView extends FrameLayout {
                     float dy = event.getY() - startY;
                     if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.25f) {
                         dragging = true;
+                        area.interact();
                         getParent().requestDisallowInterceptTouchEvent(true);
                         return true;
                     }
@@ -1351,6 +1354,7 @@ public final class HomeView extends FrameLayout {
 
         void advance(int direction) {
             if (area.removing || area.size() < 2 || settle != null) return;
+            area.interact();
             haptic = false;
             settle(direction);
         }

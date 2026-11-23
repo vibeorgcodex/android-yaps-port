@@ -75,7 +75,16 @@ final class BookReadingChecks {
             check(findText(root, Catalog.bindShortWords(get(catalog, "open-tolstoy-shark").description)) != null,
                     "visible synopsis for the same work");
             check(findText(root, "1 глава") != null, "real chapter count uses singular noun in details");
-            check(find(root, "— Прослушивания") != null, "unknown audience is shown without fabricated counts");
+            ViewGroup audience = (ViewGroup) find(root, "— Прослушивания");
+            check(audience != null, "unknown audience is shown without fabricated counts");
+            TextView unit = (TextView) audience.getChildAt(1);
+            check(unit.getLineCount() == 1 && unit.getPaint().measureText(unit.getText().toString()) <= unit.getWidth(),
+                    "audience caption fits without wrapping or clipping");
+            int[] hoursLocation = new int[2], audienceLocation = new int[2];
+            find(root, "0,05 Часов").getLocationOnScreen(hoursLocation);
+            audience.getLocationOnScreen(audienceLocation);
+            int centre = (hoursLocation[0] + audienceLocation[0] + audience.getWidth()) / 2;
+            check(Math.abs(centre - root.getWidth() / 2) <= 1, "equal-width statistics centre on screen");
             ViewGroup count = (ViewGroup) find(root, "0,05 Часов");
             check(count != null && count.getChildCount() == 2, "three-minute recording displayed in hours");
             for (int i = 0; i < count.getChildCount(); i++) {
@@ -104,7 +113,7 @@ final class BookReadingChecks {
         waitEdition(runner, host, false);
         check(onUi(runner, () -> find(root, "3 Страницы") != null && find(root, "— Читатели") != null),
                 "printed page range and unreported readership");
-        String printDetail = saveScreenshot(host, "print-detail", runner.getUiAutomation().takeScreenshot());
+        String printDetail = capturePrintCover(runner, host, root);
         clickEditionAction(runner, root, "Читать");
         await(() -> node(runner, "Полный текст") != null, "second Read opens matching printed work");
         runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
@@ -285,6 +294,57 @@ final class BookReadingChecks {
             }
         }
         return true;
+    }
+
+    private static String capturePrintCover(Instrumentation runner, MainActivity host, View root) {
+        // The two edition views change size in the same animation. Wait for the displayed
+        // pixels to show the real print artwork at its final bounds, not an earlier layer.
+        final int side = 7;
+        int[] expected = onUi(runner, () -> {
+            ViewGroup paper = (ViewGroup) find(root, "Текстовая версия");
+            int[] origin = new int[2];
+            paper.getLocationOnScreen(origin);
+            ImageView image = (ImageView) paper.getChildAt(0);
+            android.graphics.drawable.Drawable drawable = image.getDrawable();
+            check(drawable instanceof android.graphics.drawable.BitmapDrawable, "decoded original printed cover");
+            Bitmap cover = ((android.graphics.drawable.BitmapDrawable) drawable).getBitmap();
+            int w = paper.getWidth(), h = paper.getHeight();
+            float scale = Math.max(w / (float) cover.getWidth(), h / (float) cover.getHeight());
+            int[] points = new int[side * side * 3];
+            for (int y = 0, j = 0; y < side; y++) for (int x = 0; x < side; x++) {
+                int lx = Math.round(w * (.25f + x * .08f)), ly = Math.round(h * (.20f + y * .10f));
+                points[j++] = origin[0] + lx;
+                points[j++] = origin[1] + ly;
+                int sourceX = Math.round((lx - w / 2f) / scale + cover.getWidth() / 2f);
+                int sourceY = Math.round((ly - h / 2f) / scale + cover.getHeight() / 2f);
+                int px = cover.getPixel(sourceX, sourceY);
+                points[j++] = Color.rgb((Color.red(px) * 214 + 128 * 41) / 255,
+                        (Color.green(px) * 214 + 128 * 41) / 255, (Color.blue(px) * 214 + 128 * 41) / 255);
+            }
+            return points;
+        });
+        long until = SystemClock.uptimeMillis() + 8_000;
+        int lastError = -1, consecutive = 0;
+        do {
+            Bitmap shot = runner.getUiAutomation().takeScreenshot();
+            if (shot.getConfig() == Bitmap.Config.HARDWARE) {
+                Bitmap readable = shot.copy(Bitmap.Config.ARGB_8888, false);
+                shot.recycle();
+                shot = readable;
+            }
+            int delta = 0;
+            for (int j = 0; j < expected.length; j += 3) {
+                int sample = shot.getPixel(expected[j], expected[j+1]), source = expected[j+2];
+                delta += Math.abs(Color.red(sample) - Color.red(source)) + Math.abs(Color.green(sample) - Color.green(source))
+                        + Math.abs(Color.blue(sample) - Color.blue(source));
+            }
+            lastError = delta / (3 * side * side);
+            consecutive = lastError <= 12 ? consecutive + 1 : 0;
+            if (consecutive >= 2) return saveScreenshot(host, "print-detail", shot);
+            shot.recycle();
+            SystemClock.sleep(120);
+        } while (SystemClock.uptimeMillis() < until);
+        throw new AssertionError("printed cover pixels did not settle; mean RGB error " + lastError);
     }
 
     private static String saveScreenshot(MainActivity host, String name, Bitmap scene) {

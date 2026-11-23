@@ -69,7 +69,7 @@ final class BookDetailView extends ScrollView {
         content.addView(names);
         stats = ui.row();
         stats.setGravity(Gravity.CENTER);
-        stats.setPadding(ui.dp(40), 0, ui.dp(40), 0);
+        stats.setPadding(ui.dp(16), 0, ui.dp(16), 0);
         content.addView(stats);
         actions = ui.row();
         actions.setGravity(Gravity.CENTER);
@@ -174,7 +174,14 @@ final class BookDetailView extends ScrollView {
             content.setPadding(0, top, 0, bottom);
         }
         int width = MeasureSpec.getSize(widthSpec);
-        int statWidth = Math.min(ui.dp(88), Math.max(1, (width - stats.getPaddingLeft() - stats.getPaddingRight())
+        int preferredWidth = ui.dp(88);
+        for (int i = 0; i < stats.getChildCount(); i++) {
+            LinearLayout cell = (LinearLayout) stats.getChildAt(i);
+            TextView caption = (TextView) cell.getChildAt(1);
+            int ink = (int) Math.ceil(caption.getPaint().measureText(caption.getText().toString()));
+            preferredWidth = Math.max(preferredWidth, ink + ui.dp(2));
+        }
+        int statWidth = Math.min(preferredWidth, Math.max(1, (width - stats.getPaddingLeft() - stats.getPaddingRight())
                 / Math.max(1, stats.getChildCount())));
         for (int i = 0; i < stats.getChildCount(); i++) {
             View stat = stats.getChildAt(i);
@@ -248,6 +255,7 @@ final class BookDetailView extends ScrollView {
         TextView caption = ui.text(label, 13, IosShelfUi.SUBTITLE, false);
         number.setGravity(Gravity.CENTER);
         caption.setGravity(Gravity.CENTER);
+        caption.setSingleLine(true);
         stat.setContentDescription(value + " " + label);
         stat.addView(number);
         stat.addView(caption);

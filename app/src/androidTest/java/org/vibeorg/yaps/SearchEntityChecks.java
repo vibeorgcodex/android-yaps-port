@@ -98,11 +98,35 @@ final class SearchEntityChecks {
                 return row.performClick();
             });
             await(runner, () -> page(host) instanceof MovieDetailView, "encyclopedia row opens title dossier");
+            runner.runOnMainSync(host::onBackPressed);
+            await(runner, () -> page(host) instanceof SearchView, "movie returned to search");
+            onUi(runner, () -> label(page(host), "Всё").performClick());
+            checkSoundtrackRoutes(runner, host, catalog);
             checkLongAlbum(runner, host, song);
-            return "Mosaic cover and row actions, 2+1 captions, neutral fill/9, actual audio decoder and pause, album/track identity, scroll and highlight, restored query, watchable and encyclopedia cinema.";
+            return "Mosaic cover and row actions, 2+1 captions, neutral fill/9, actual audio decoder and pause, album/track identity, scroll and highlight, restored query, watchable and encyclopedia cinema; The Lion King (2019), SPIRIT and Never Too Late open the same two-recording album.";
         } finally {
             settings.edit().putBoolean("searchCarousels", oldCarousel).apply();
             host.sessionSearchQuery = oldQuery;
+        }
+    }
+
+    private static void checkSoundtrackRoutes(Instrumentation runner, MainActivity host, Catalog catalog) {
+        Catalog.Item album = named(catalog, "ost-lion-king-2019");
+        Catalog.Item spirit = named(catalog, "recording-lion-king-spirit");
+        Catalog.Item late = named(catalog, "recording-lion-king-never-too-late");
+        for (Catalog.Item result : new Catalog.Item[]{album, spirit, late}) {
+            String term = result == album ? "Король Лев" : result.title;
+            query(runner, host, term);
+            await(runner, () -> page(host).findViewWithTag(result.key()) != null, "real soundtrack result: " + result.title);
+            onUi(runner, () -> page(host).findViewWithTag(result.key()).performClick());
+            await(runner, () -> {
+                Object route = page(host).getTag();
+                return route instanceof Catalog.Item && album.key().equals(((Catalog.Item) route).key())
+                        && label(page(host), spirit.title) != null && label(page(host), late.title) != null;
+            }, "original album contains both real recordings after opening " + result.title);
+            runner.runOnMainSync(host::onBackPressed);
+            await(runner, () -> page(host) instanceof SearchView && term.contentEquals(field(host).getText()),
+                    "back from original soundtrack retained " + term);
         }
     }
 

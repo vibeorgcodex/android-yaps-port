@@ -4,6 +4,7 @@
     <item name="promo_album_artist" type="id" />
     <item name="promo_album_badge" type="id" />
     <item name="promo_receipt" type="id" />
+    <item name="promo_reaction_label" type="id" />
     <item name="promo_save_reaction" type="id" />
     <item name="recent_row" type="id" />
     <item name="recent_first_art" type="id" />

@@ -349,13 +349,13 @@ python3 qa/regression-matrix.py --apk "$release_apk" --test-apk "$checks_apk" \
 
 ### Три варианта первого запуска
 
-Для каждого APK тест запускает обычную launcher activity, открывает профиль и меню Люмена. В обычной версии проверяются персональное имя, непустая ПП и вкладки полного девменю. В обеих демоверсиях — имя «Пользователь», пустая ПП, состав действий и выбранный вариант реакций. Проверяется и свойство выбора в дереве Android, и подсветка на снимке экрана по медианной яркости двух сегментов. В каталоге результата сохраняются хеши APK с устройства, три кадра каждого варианта и `matrix.json`.
+Для каждого APK тест запускает обычную launcher activity, открывает профиль и меню Люмена. В обычной версии проверяются персональное имя, непустая ПП и вкладки полного девменю. В обеих демоверсиях — имя «Пользователь», пустая ПП, состав действий и выбранный вариант реакций. Проверяется и свойство выбора в дереве Android, и подсветка на снимке экрана по медианной яркости двух сегментов. Начиная с версии 1.5.2, тест также проверяет начальную надпись «Сохранить» или «Рекомендовать», размеры её капсулы и совпадение видимых штрихов на кадре главной со шрифтом из проверяемого APK. В каталоге результата сохраняются хеши APK с устройства, три кадра каждого варианта и `matrix.json`.
 
 ```sh
 python3 qa/check-launch-presets.py --serial emulator-5554 \
-  --standard distribution/ProtoPlus-Android-1.5.1.apk \
-  --demo-plus distribution/ProtoPlus-Android-1.5.1-Demo-Plus.apk \
-  --demo-likes distribution/ProtoPlus-Android-1.5.1-Demo-Likes.apk \
+  --standard distribution/ProtoPlus-Android-1.5.2.apk \
+  --demo-plus distribution/ProtoPlus-Android-1.5.2-Demo-Plus.apk \
+  --demo-likes distribution/ProtoPlus-Android-1.5.2-Demo-Likes.apk \
   --output qa-output/launch-presets
 ```
 
@@ -375,3 +375,16 @@ python3 qa/regression-matrix.py --profiles reference compact --suites sports --o
 ```
 
 Для обновления снимка перед сборкой запустите `python3 scripts/update-sports-calendar.py`. Статус завершённого матча требует опубликованного счёта. Прошедшая дата с неизвестным результатом остаётся в архиве расписания.
+
+
+## Раскрытая положительная реакция
+
+На тестовом эмуляторе установите APK обычной сборки и instrumentation той же версии. Два сценария подготавливают изолированные демопрофили. Они проверяют начальную ширину по метрике шрифта, положение правой границы на протяжении сжатия, размер значка, изменение состояния коллекции и отсутствие повторного раскрытия при смене карточки.
+
+```sh
+python qa/regression-matrix.py --apk distribution/ProtoPlus-Android-1.5.2.apk \
+  --test-apk app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk \
+  --profiles reference compact --suites feedback-save feedback-like --output build/reports/feedback
+```
+
+Для сопоставления с iPhone используется фрагмент кнопки из первого кадра записи `10-mix-carousel-start-wave-and-player.mp4`. [Измерения iOS и Android](RESULTS-1.5.2.md)

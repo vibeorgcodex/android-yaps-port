@@ -115,22 +115,38 @@ def wordmark(image, bounds, scale, reference):
     return anchor, coverage, separation
 
 
-def check_frame(promos, image, bounds, density, expected=None, viewport=None):
+def check_frame(promos, image, bounds, density, expected=None, viewport=None, negative_control=False):
     if viewport and tuple(viewport) != image.size:
         width, height = viewport
         scale = min(image.width / width, image.height / height)
         dx, dy = (image.width - width * scale) / 2, (image.height - height * scale) / 2
-        image = image.resize((width, height), RESAMPLE, (dx, dy, image.width - dx, image.height - dy))
+        # Android already rasterized each logical pixel. Sample its compositor center without
+        # applying a second low-pass filter to one-pixel strokes in titles such as Dune.
+        image = image.resize((width, height), Image.Resampling.NEAREST,
+                             (dx, dy, image.width - dx, image.height - dy))
     require(0 <= bounds[0] < bounds[2] <= image.width and 0 <= bounds[1] < bounds[3] <= image.height,
             "native movie cover falls outside screenshot")
     scores = sorted(((registration(image, bounds, arts[0]), film) for film, arts in promos.items()), reverse=True)
     correlation, film = scores[0]
     require(correlation >= .78 and correlation - scores[1][0] > .12, f"unmatched hero: {scores[:3]}")
     require(expected in (None, film), f"registered {film} instead of {expected}")
-    position, coverage, separation = wordmark(image, bounds, density / 160, promos[film][1])
+    logo = promos[film][1]
+    scale = density / 160
+    position, coverage, separation = wordmark(image, bounds, scale, logo)
     require(coverage >= .69 and separation >= .30, f"{film}: title image not found, matched ink={coverage:.3f}, separation={separation:.3f}")
-    return {"film": film, "hero_correlation": round(correlation, 4), "runner_up": round(scores[1][0], 4),
-            "matched_logo_ink": round(coverage, 4), "ink_separation": round(separation, 4), "logo_origin_dp": position}
+    result = {"film": film, "hero_correlation": round(correlation, 4), "runner_up": round(scores[1][0], 4),
+              "matched_logo_ink": round(coverage, 4), "ink_separation": round(separation, 4), "logo_origin_dp": position}
+    if negative_control:
+        factor = min(238 / logo.width, 61.2 / logo.height)
+        x, y = position
+        box = tuple(round(v * scale) for v in (x - 2, y - 2, x + logo.width * factor + 2, y + logo.height * factor + 2))
+        l, t, r, b = box
+        erased = image.copy()
+        erased.paste(image.crop((l, 2 * t - b, r, t)), box)
+        _, false_match, false_separation = wordmark(erased, bounds, scale, logo)
+        require(false_match < .69 or false_separation < .30, f"{film}: detector accepted the original scene after erasing its wordmark")
+        result["erased_logo_ink"] = round(false_match, 4)
+    return result
 
 
 def capture(promos, adb, serial, package, destination):
@@ -210,10 +226,12 @@ def main():
         if "apk_sha256" in metadata:
             report["apk_sha256"] = metadata["apk_sha256"]
         require(metadata["frames"], "no captures")
+        if "serial" in metadata:
+            require(len(metadata["frames"]) == 6, "device capture must contain all six swiped slides")
         for frame in metadata["frames"]:
             with Image.open(captures.parent / frame["file"]) as picture:
                 result = check_frame(promos, picture.convert("RGB"), frame["cover"], metadata["density"],
-                                     frame.get("film"), metadata.get("viewport"))
+                                     frame.get("film"), metadata.get("viewport"), negative_control=True)
             digest = hashlib.sha256((captures.parent / frame["file"]).read_bytes()).hexdigest()
             report["frames"].append({"file": frame["file"], "sha256": digest, **result})
         require(len({r["film"] for r in report["frames"]}) == len(report["frames"]), "duplicate captured slide after swipe")

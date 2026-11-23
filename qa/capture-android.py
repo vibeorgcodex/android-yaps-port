@@ -579,6 +579,8 @@ def main():
                         previous = None  # The closer for these optional routes can leave a dialog or keyboard active.
                     screen["views_px"] = views
                     screen["geometry"] = geometry(views, state, density, fixture)
+                    if state == "home" and "promo_save_reaction" in views:
+                        screen["feedback_face_dp"] = [value * 160 / density for value in views["promo_save_reaction"]["bounds"]]
                     if state == "home" and fixture == "archive":
                         screen["geometry"]["archive_cream_soda_selected"] = measurement(
                             int("promo_reference_cream_soda" in views), 1, 0

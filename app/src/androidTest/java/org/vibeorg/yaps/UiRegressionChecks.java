@@ -58,12 +58,18 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 target.deleteSharedPreferences("regression_" + base);
             }
         }
+        boolean intro = "feedback-save".equals(scope) || "feedback-like".equals(scope);
+        if (intro) {
+            new AppSession(target, false, true).switchMode(true);
+            new AppSession(target, false, true).preferences("developer").edit()
+                    .putBoolean(DeveloperMenuView.DEMO_PLUS_REACTIONS, "feedback-save".equals(scope)).commit();
+        }
         application.registerActivityLifecycleCallbacks(this);
         try {
             Intent launch = new Intent(target, MainActivity.class).putExtra("qa_session", session)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             // Only Dune/Дюна have an archived search response. Cross-domain and offline checks use the real catalog.
-            if ("search-target".equals(scope)) launch.putExtra("qa_tab", 0);
+            if ("search-target".equals(scope) || intro) launch.putExtra("qa_tab", 0);
             runner.startActivitySync(launch);
             // A first Android 12 boot under CPU emulation can resume the activity tens of
             // seconds before WindowManager gives it focus. Workload timing starts afterwards.
@@ -79,6 +85,8 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 case "music-controls": passed.add(MusicControlChecks.run(runner, host)); break;
                 case "services": passed.add(ServiceNavigationChecks.run(runner, host)); break;
                 case "sports": passed.add(SportsShowcaseChecks.run(runner, host)); break;
+                case "feedback-save": case "feedback-like":
+                    passed.add(HomeFeedbackChecks.intro(runner, host, "feedback-save".equals(scope))); break;
                 case "mix-art": passed.add(HomeMixChecks.run(runner, () -> host)); break;
                 case "book-reading": passed.add(BookReadingChecks.run(runner, host)); break;
                 case "overflow": passed.add(OverflowSheetChecks.run(runner, host)); break;
@@ -202,7 +210,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
         tapText("Назад");
         await("closing search returns to the profile", () -> routeTag("Профиль"));
         tapText("Назад");
-        tapId(R.id.tab_home);
+        tapHomeAfterSearch();
         await("Home has no duplicate collection entry", () -> homeReady()
                 && text(byId(R.id.main_content), "Моё избранное") == null);
         tapId(R.id.tab_collection);
@@ -319,6 +327,17 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
             tapId(R.id.search_button);
             await("global search preserves the query across tabs", () -> routeTag("Поиск")
                     && "The Lion King".contentEquals(((android.widget.EditText) byId(R.id.search_query)).getText()));
+            // The reopened bar moves from the navigation edge to the keyboard edge.
+            // A tap at its first-frame coordinates can land on an IME key instead.
+            await("clear button is above the open keyboard", () -> {
+                Rect available = new Rect();
+                activityRoot().getWindowVisibleDisplayFrame(available);
+                android.graphics.Point display = new android.graphics.Point();
+                host.getWindowManager().getDefaultDisplay().getRealSize(display);
+                View target = clickable(text(activeRoot(), "Стереть запрос"));
+                return shown(target) && display.y - available.bottom > host.dp(120)
+                        && screenBounds(target).bottom <= available.bottom;
+            });
             tapSearchControl("Стереть запрос");
             await("clear empties and focuses the field", () -> {
                 android.widget.EditText field = (android.widget.EditText) byId(R.id.search_query);
@@ -1073,6 +1092,35 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
 
     private void tapId(int id) {
         tap(() -> byId(id), runner.getTargetContext().getResources().getResourceEntryName(id));
+    }
+
+    private void tapHomeAfterSearch() {
+        await("collection is focused and Home is above the system keyboard", () -> {
+            View decor = activityRoot(), home = byId(R.id.tab_home);
+            if (!decor.hasWindowFocus() || !shown(home)
+                    || byId(R.id.main_content).findViewWithTag(CollectionView.Section.CINEMA) == null) return false;
+            android.view.WindowInsets insets = decor.getRootWindowInsets();
+            if (android.os.Build.VERSION.SDK_INT >= 30 && (insets == null
+                    || insets.isVisible(android.view.WindowInsets.Type.ime()))) return false;
+            Rect visible = new Rect();
+            decor.getWindowVisibleDisplayFrame(visible);
+            Rect bounds = screenBounds(home);
+            return visible.contains(bounds.centerX(), bounds.centerY());
+        });
+        Rect target = read(() -> screenBounds(byId(R.id.tab_home)));
+        long down = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                    target.centerX(), target.centerY(), 0);
+            event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            try {
+                if (!runner.getUiAutomation().injectInputEvent(event, true)) {
+                    throw new AssertionError("System did not deliver Home tab touch");
+                }
+            } finally {
+                event.recycle();
+            }
+        }
     }
 
     private void tap(Supplier<View> query, String name) {

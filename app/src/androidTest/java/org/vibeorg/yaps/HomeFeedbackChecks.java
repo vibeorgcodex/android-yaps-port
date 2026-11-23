@@ -45,8 +45,10 @@ final class HomeFeedbackChecks {
             if (!(button.getBackground() instanceof BottomChromeView.Glass)) {
                 throw new AssertionError("Positive reaction has no backdrop material");
             }
-            if (!button.performClick() || pair.animate().getDuration() != PromoFeedbackCopy.FADE_MS) {
-                throw new AssertionError("Actual reaction did not schedule its 800 ms fade");
+            boolean expanded = button.getWidth() > host.dp(40);
+            if (!button.performClick() || pair.animate().getDuration() != (expanded ? 300 : PromoFeedbackCopy.FADE_MS)
+                    || pair.animate().getStartDelay() != (expanded ? 800 : 0)) {
+                throw new AssertionError("Positive reaction did not schedule the expected receipt and fade");
             }
             TextView receipt = host.findViewById(R.id.promo_receipt);
             if (receipt == null || receipt.length() == 0 || !(receipt.getBackground() instanceof BottomChromeView.Glass)) {
@@ -99,7 +101,123 @@ final class HomeFeedbackChecks {
         }
         if (!foundAlbum) throw new AssertionError("Live mix album is missing its artist portrait or frosted badge");
         return "Decoded album sleeves and portraits, verified visible artist avatar and frosted album badge, " + albums + " mix albums; actual receipts «" + message
-                + "» and «" + disliked + "», 800 ms fade, " + frames.summary();
+                + "» and «" + disliked + "», receipt and fade, " + frames.summary();
+    }
+
+    static String intro(Instrumentation runner, MainActivity host, boolean saves) {
+        String caption = saves ? "Сохранить" : "Рекомендовать";
+        String action = saves ? "Сохранить в «Моё»" : caption;
+        await(() -> onUi(runner, () -> {
+            HomeReactionButton view = host.findViewById(R.id.promo_save_reaction);
+            return view != null && view.isShown() && view.getWidth() > host.dp(40);
+        }), "Initial recommendation never showed its expanded action");
+        HomeReactionButton button = onUi(runner, () -> host.findViewById(R.id.promo_save_reaction));
+        TextView label = button.findViewById(R.id.promo_reaction_label);
+        View glyph = button.getChildAt(0);
+        int[] opened = onUi(runner, () -> {
+            int[] pos = new int[2];
+            button.getLocationOnScreen(pos);
+            int right = pos[0] + button.getWidth();
+            int expected = Math.min(host.dp(62) + (int) Math.ceil(label.getPaint().measureText(caption)),
+                    right - host.dp(8 + 40 + 6));
+            if (!caption.contentEquals(label.getText()) || !action.contentEquals(button.getContentDescription())
+                    || label.getAlpha() != 1 || label.getLeft() != host.dp(42)
+                    || button.getHeight() != host.dp(40) || button.getWidth() != expected
+                    || glyph.getWidth() != host.dp(20) || glyph.getHeight() != host.dp(20)
+                    || glyph.getX() != host.dp(16) || pos[0] < 0) {
+                throw new AssertionError("Expanded geometry: " + button.getWidth() + "x" + button.getHeight()
+                        + " expected " + expected + ", glyph x=" + glyph.getX() + ", label=" + label.getText());
+            }
+            return new int[]{button.getWidth(), pos[0] + button.getWidth()};
+        });
+        String frame = captureIntro(runner, host);
+        int[] samples = {-1, -1, 0, 0, 0}; // Intermediate and final width, right drift, presented frames, gap error.
+        CountDownLatch removed = new CountDownLatch(1);
+        AtomicReference<String> failure = new AtomicReference<>();
+        onUi(runner, () -> {
+            ViewGroup pair = (ViewGroup) button.getParent();
+            View negative = pair.getChildAt(0);
+            View scene = host.getWindow().getDecorView();
+            ViewTreeObserver.OnPreDrawListener track = () -> {
+                if (!button.isSelected() || !button.isAttachedToWindow()) return true;
+                android.graphics.Outline shape = new android.graphics.Outline();
+                android.graphics.Rect ink = new android.graphics.Rect();
+                button.getOutlineProvider().getOutline(button, shape);
+                if (!button.getClipToOutline() || !shape.getRect(ink)) {
+                    failure.set("Positive action has no drawn capsule outline");
+                    return true;
+                }
+                int width = ink.width();
+                int compact = host.dp(40);
+                int[] pos = new int[2], dismissPos = new int[2];
+                button.getLocationOnScreen(pos);
+                negative.getLocationOnScreen(dismissPos);
+                int gap = pos[0] + ink.left - dismissPos[0] - negative.getWidth();
+                samples[2] = Math.max(samples[2], Math.abs(opened[1] - pos[0] - ink.right));
+                samples[4] = Math.max(samples[4], Math.abs(gap - host.dp(6)));
+                samples[3]++;
+                if (width < opened[0] && width > compact
+                        && (samples[0] < 0 || Math.abs(2 * width - opened[0] - compact)
+                        < Math.abs(2 * samples[0] - opened[0] - compact))) samples[0] = width;
+                if (width == compact && label.getAlpha() == 0 && glyph.getX() - ink.left == host.dp(10)
+                        && glyph.getWidth() == host.dp(20) && pair.getAlpha() > 0) samples[1] = width;
+                return true;
+            };
+            scene.getViewTreeObserver().addOnPreDrawListener(track);
+            button.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {}
+                @Override public void onViewDetachedFromWindow(View v) {
+                    if (scene.getViewTreeObserver().isAlive()) scene.getViewTreeObserver().removeOnPreDrawListener(track);
+                    button.removeOnAttachStateChangeListener(this);
+                    removed.countDown();
+                }
+            });
+            scene.postOnAnimation(() -> {
+                if (!button.performClick() || !button.isSelected() || pair.animate().getStartDelay() != 800
+                        || pair.animate().getDuration() != 300 || host.findViewById(R.id.promo_receipt) == null) {
+                    failure.set("Tap failed to select the expanded action and display its receipt");
+                }
+            });
+            return true;
+        });
+        try {
+            if (!removed.await(12, TimeUnit.SECONDS)) throw new AssertionError("Selected positive control did not dismiss");
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(error);
+        }
+        if (failure.get() != null) throw new AssertionError(failure.get());
+        if (ValueAnimator.areAnimatorsEnabled()
+                && (samples[0] < 0 || samples[1] != host.dp(40) || samples[2] > 1 || samples[4] > 1)) {
+            throw new AssertionError("Invalid rendered contraction, open width=" + opened[0] + " samples="
+                    + java.util.Arrays.toString(samples));
+        }
+        View pager = onUi(runner, () -> host.findViewById(R.id.promo_pager));
+        onUi(runner, () -> pager.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+        await(() -> onUi(runner, () -> {
+            HomeReactionButton next = host.findViewById(R.id.promo_save_reaction);
+            return next != null && next != button && next.getWidth() == host.dp(40);
+        }), "Later card replayed the intro or did not offer its compact reaction");
+        return caption + ": width px open/mid/closed=" + opened[0] + "/" + samples[0] + "/" + samples[1]
+                + ", right edge drift=" + samples[2] + " px, observed pre-draws=" + samples[3]
+                + ", neighbour gap error=" + samples[4] + " px; glyph 20 dp, inset 16→10 dp."
+                + "\nQA_SCREEN_feedback-expanded=" + frame;
+    }
+
+    private static String captureIntro(Instrumentation runner, MainActivity host) {
+        android.graphics.Bitmap screenshot = runner.getUiAutomation().takeScreenshot();
+        if (screenshot == null) throw new AssertionError("Missing expanded reaction screenshot");
+        java.io.File destination = new java.io.File(host.getExternalFilesDir(null), "qa-feedback-expanded.png");
+        try (java.io.FileOutputStream file = new java.io.FileOutputStream(destination)) {
+            if (!screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, file)) {
+                throw new AssertionError("Could not encode expanded reaction screenshot");
+            }
+            return destination.getAbsolutePath();
+        } catch (java.io.IOException error) {
+            throw new AssertionError(error);
+        } finally {
+            screenshot.recycle();
+        }
     }
 
     /** Observe actual view properties at UI vsync, including frames that reuse the cached drawing layer. */

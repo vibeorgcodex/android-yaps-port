@@ -107,6 +107,7 @@ jobs:
             adb shell svc wifi enable
             adb shell svc data enable
             python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/interaction --profiles reference --suites search-target search-entities smart-downloads collection-pages music-controls services sports mix-art book-reading overflow
+            python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --profiles reference compact --suites feedback-save feedback-like --output evidence/feedback
             python qa/check-shared-film-home.py --apk "$APK_STANDARD" --output evidence/shared-film-home
             python qa/regression-matrix.py --apk "$APK_STANDARD" --test-apk apks/checks.apk --output evidence/matrix --profiles reference compact tablet landscape --suites demo details components library playback import-ui public-votes media-frames load --repeat-demo --settings-backdrop --rounds 2
             python qa/capture-android.py --profile reference --tabs home collection --output evidence/screens

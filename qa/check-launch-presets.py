@@ -12,9 +12,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from zipfile import ZipFile
 from xml.etree import ElementTree
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 from android_smoke import Device, bounds
 from android_views import PACKAGE, parse_views
@@ -98,7 +99,8 @@ def screenshot(device, folder, name):
         try:
             png = subprocess.check_output(device.prefix + ["exec-out", "screencap", "-p"], timeout=100)
             with Image.open(io.BytesIO(png)) as image:
-                if image.format != "PNG": raise ValueError("expected PNG")
+                if image.format != "PNG":
+                    raise ValueError("expected PNG")
                 image.verify()
             target.write_bytes(png)
             return
@@ -107,7 +109,79 @@ def screenshot(device, folder, name):
     raise AssertionError(f"Could not save complete screenshot {target}: {error}")
 
 
-def session(device, preset, folder, user, result):
+def caption_scores(sample, apk):
+    # Match the photographed strokes to the shipped YS Text font, allowing for Android's
+    # hinting and subpixel alignment. This also distinguishes the two real Russian strings
+    # when Android excludes the child TextView from the accessibility tree.
+    median = ImageStat.Stat(sample).median[0]
+    ink = sample.point(lambda value: max(0, min(255, (value - median - 15) * 255 / max(1, 235 - median))))
+    box = ink.point(lambda value: 255 if value > 100 else 0).getbbox()
+    if box is None:
+        raise AssertionError("No visible letter shapes in the reaction caption")
+    size = (128, 28)
+    observed = ink.crop(box).resize(size, Image.Resampling.BILINEAR)
+    with ZipFile(apk) as archive:
+        font = ImageFont.truetype(io.BytesIO(archive.read("assets/ios_visual/fonts/ys_text_bold.ttf")), 52)
+    scores = {}
+    for candidate in ("Сохранить", "Рекомендовать"):
+        rendered = Image.new("L", (560, 120))
+        ImageDraw.Draw(rendered).text((2, 2), candidate, fill=255, font=font)
+        template = rendered.crop(rendered.getbbox()).resize(size, Image.Resampling.BILINEAR)
+        energy = ImageStat.Stat(observed).sum[0] + ImageStat.Stat(template).sum[0]
+        scores[candidate] = round(max(
+            2 * ImageStat.Stat(ImageChops.darker(observed, ImageChops.offset(template, dx, dy))).sum[0] / energy
+            for dx in (-1, 0, 1) for dy in (-1, 0, 1)), 3)
+    return scores
+
+
+def feedback_hint(device, preset, home, folder, nodes, apk):
+    caption = "Рекомендовать" if preset == "demo-likes" else "Сохранить"
+    description = caption if preset == "demo-likes" else "Сохранить в «Моё»"
+    if button(nodes, description) is None:
+        nodes = ui(device, lambda tree: button(tree, description) is not None, "Expanded reaction on first Home")
+    chip = button(nodes, description)
+    if not chip.get("resource-id", "").endswith(":id/promo_save_reaction"):
+        raise AssertionError(f"Unexpected accessibility control for {description}: {chip.attrib}")
+    label = next((node for node in nodes if node.get("resource-id", "").endswith(":id/promo_reaction_label")), None)
+    if label is not None and label.get("text") != caption:
+        raise AssertionError(f"Expected visible caption {caption!r}, got {label.get('text')!r}")
+    if "promo_reaction_label" not in home:
+        raise AssertionError("The positive feedback caption has no visible, measured Android view")
+    left, top, right, bottom = bounds(chip)
+    if label is not None:
+        text_box = bounds(label)
+    else:
+        # Text excluded from accessibility remains a measured TextView. Map its local offset
+        # to the clickable chip's screen coordinates, including parent scroll/translation.
+        native_chip = home["promo_save_reaction"]["bounds"]
+        native_label = home["promo_reaction_label"]["bounds"]
+        dx, dy = left - native_chip[0], top - native_chip[1]
+        text_box = (native_label[0]+dx, native_label[1]+dy, native_label[2]+dx, native_label[3]+dy)
+    x1, y1, x2, y2 = text_box
+    density = (home["search_button"]["bounds"][3] - home["search_button"]["bounds"][1]) / 60
+    width = (right - left) / density
+    height = (bottom - top) / density
+    padding_and_icon = width - (x2 - x1) / density
+    if abs(height - 40) > 2 or abs(padding_and_icon - 62) > 2 or width < height * 2 or x2 <= x1 or y2 <= y1 or not (
+            left <= x1 < x2 <= right and top <= y1 < y2 <= bottom):
+        raise AssertionError(f"Feedback capsule or its caption is clipped: {bounds(chip)}, text {text_box}")
+    with Image.open(folder / "home.png") as image:
+        sample = image.crop(text_box).convert("L")
+        histogram = sample.histogram()
+        median = ImageStat.Stat(sample).median[0]
+        bright = sum(histogram[min(250, int(median) + 40):]) / (sample.width * sample.height)
+    if median > 230 or bright < .015:
+        raise AssertionError(f"Caption has no legible bright strokes on the screenshot: median={median}, coverage={bright:.3f}")
+    scores = caption_scores(sample, apk)
+    alternative = next(name for name in scores if name != caption)
+    if scores[caption] < .60 or scores[caption] < scores[alternative] + .05:
+        raise AssertionError(f"Visible strokes do not match {caption!r} in the bundled font: {scores}")
+    return {"caption": caption, "glyph_match": scores, "accessible_action": description, "capsule_width_dp": round(width, 1),
+            "capsule_height_dp": round(height, 1), "text_bounds_px": list(text_box),
+            "caption_ink_fraction": round(bright, 3)}
+
+
+def session(device, preset, folder, user, result, version_code, apk):
     intent = ("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER")
     resolved = device.shell("cmd", "package", "resolve-activity", "--brief", "--user", user, *intent, device.package)
     component = resolved.splitlines()[-1] if resolved else ""
@@ -123,7 +197,8 @@ def session(device, preset, folder, user, result):
     if wait:
         result["launcher_wait_ms"] = int(wait[1])
     demo = preset != "standard"
-    ui(device, lambda tree: button(tree, "Люмен, меню разработчика") is not None, "Home not ready")
+    home_nodes = ui(device, lambda tree: button(tree, "Люмен, меню разработчика") is not None
+                    and button(tree, "Профиль") is not None, "Home not ready")
     hierarchy = device.run("shell", "dumpsys", "activity", "top", timeout=65)
     home = parse_views(hierarchy, device.package)
     if not {"home_lumen", "promo_pager", "search_button"}.issubset(home):
@@ -135,7 +210,9 @@ def session(device, preset, folder, user, result):
         raise AssertionError("A new installation must have a full-width search without a cached music player")
     result["home_recent_carousel"] = bool(recent)
     screenshot(device, folder, "home")
-    tap(device, "Профиль")
+    if version_code >= 12:
+        result["initial_feedback"] = feedback_hint(device, preset, home, folder, home_nodes, apk)
+    device.tap_node(button(home_nodes, "Профиль"))
     profile = "Пользователь" if demo else "Джет Ли Виноградов"
     ui(device, lambda tree: profile in labels(tree) and "Настройки" in labels(tree), "Profile name and settings")
     result["profile"] = profile
@@ -183,7 +260,7 @@ def session(device, preset, folder, user, result):
         if light[expected] < light[other] + 10:
             raise AssertionError(f"Selected segment has no visible contrast: {light}")
     if not demo:
-        tap(device, "Общее")
+        device.tap_node(button(nodes, "Общее"))
         ui(device, lambda tree: "Демо-режим" in labels(tree) and "Приложение" in labels(tree), "General developer controls")
     device.shell("input", "keyevent", "KEYCODE_BACK")
     device.shell("input", "keyevent", "KEYCODE_HOME")
@@ -266,7 +343,7 @@ def main():
             folder.mkdir()
             device = Device(args.adb, args.serial, package)
             try:
-                session(device, preset, folder, user, row)
+                session(device, preset, folder, user, row, int(report["version_code"]), apks[preset])
             except (AssertionError, OSError, RuntimeError, subprocess.SubprocessError) as error:
                 row.update(passed=False, error=str(error))
                 try:
