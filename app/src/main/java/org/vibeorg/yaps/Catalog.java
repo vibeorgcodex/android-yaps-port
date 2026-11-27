@@ -41,6 +41,7 @@ import java.util.regex.Pattern;
 /** Bundled catalog and bounded clients for the same public catalogs as the iOS prototype. */
 public final class Catalog {
     private static final String KINO = "https://api.poiskkino.dev";
+    private static final String KINO_SEARCH = KINO + "/v1.4/movie/search";
     private static final String KINO_FALLBACK = "https://kinopoiskapiunofficial.tech";
     private static final String DEEZER = "https://api.deezer.com";
     private static final String BOOKS = "https://www.googleapis.com/books/v1";
@@ -60,6 +61,7 @@ public final class Catalog {
     private static final RequestWindow BOOKS_LIMIT = new RequestWindow(1, 1000);
 
     private final SharedPreferences preferences;
+    private final String demoSearchToken;
     private final CinemaRequests cinemaRequests;
     private final DiscoveryCatalog discovery;
     final PublicBookShowcase publicBooks;
@@ -91,9 +93,10 @@ public final class Catalog {
 
     Catalog(Context context, SharedPreferences providers, boolean allowPersonal) {
         preferences = providers;
+        demoSearchToken = context.getString(R.string.poiskkino_search_token);
         cinemaRequests = CinemaRequests.shared(context.getCacheDir().toPath(), context.getFilesDir().toPath());
         configuration = new Configuration(new Keys(preferences.getString("kinopoisk", ""),
-                preferences.getString("kinopoiskUnofficial", ""), preferences.getString("googleBooks", "")), 0);
+                preferences.getString("kinopoiskUnofficial", ""), preferences.getString("googleBooks", "")), demoSearchToken, 0);
         personal = allowPersonal && context.getResources().getBoolean(R.bool.personal_profile) ? PersonalCatalog.load(context) : null;
         publicBooks = personal == null ? PublicBookShowcase.stock(context) : personal.publicBooks;
         if (personal != null) {
@@ -454,11 +457,15 @@ public final class Catalog {
         return configuration.keys;
     }
 
+    boolean hasCinemaSearchDemo() {
+        return !demoSearchToken.isEmpty();
+    }
+
     public synchronized void setKeys(Keys keys) {
         preferences.edit().putString("kinopoisk", keys.kinopoisk)
                 .putString("kinopoiskUnofficial", keys.kinopoiskUnofficial)
                 .putString("googleBooks", keys.googleBooks).apply();
-        configuration = new Configuration(keys, configuration.generation + 1);
+        configuration = new Configuration(keys, demoSearchToken, configuration.generation + 1);
         cache.evictAll();
         if (personal == null) cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, System.currentTimeMillis()), cinemaSeed);
     }
@@ -502,7 +509,8 @@ public final class Catalog {
             requests.add(() -> searchPage(term, id, page, config));
         }
         try {
-            List<Future<SearchResults.Page>> replies = SEARCH_PROVIDERS.invokeAll(requests, config.kino.values.isEmpty() && config.fallback.values.isEmpty() ? 9 : 14, TimeUnit.SECONDS);
+            List<Future<SearchResults.Page>> replies = SEARCH_PROVIDERS.invokeAll(requests,
+                    config.searchKino.values.isEmpty() ? 9 : 14, TimeUnit.SECONDS);
             for (int i = 0; i < replies.size(); i++) {
                 Future<SearchResults.Page> reply = replies.get(i);
                 if (!reply.isCancelled()) {
@@ -520,14 +528,11 @@ public final class Catalog {
             throws IOException, JSONException {
         if (source == SearchResults.PEOPLE) return new SearchResults.Page(searchPeople(term), false);
         if (source == SearchResults.CINEMA) return searchCinema(term, config, page);
-        if (source == SearchResults.AUDIOBOOKS) return searchStore(term, page, true);
+        if (source == SearchResults.AUDIOBOOKS) return searchStoreAudiobooks(term, page);
         List<Item> hits;
         if (source == SearchResults.BOOKS) {
-            JSONObject result = books(config, "/volumes", "q", term, "langRestrict", "ru", "printType",
-                    "books", "orderBy", "relevance", "maxResults", "" + LIMIT, "startIndex", "" + (page * LIMIT));
-            JSONArray items = array(result, "items");
-            hits = map(items, row -> book(row, true));
-            return new SearchResults.Page(hits, items.length() == LIMIT && (page + 1) * LIMIT < result.optInt("totalItems", Integer.MAX_VALUE));
+            return googleBooksPage(books(config, "/volumes", "q", term, "printType", "books",
+                    "orderBy", "relevance", "maxResults", "" + LIMIT, "startIndex", "" + (page * LIMIT)), page);
         }
         String type = Arrays.asList("track", "album", "artist", "playlist").get(source);
         JSONObject result = deezer("/search/" + type + query("q", term, "index", "" + (page * LIMIT),
@@ -857,81 +862,45 @@ public final class Catalog {
     }
 
     private SearchResults.Page searchCinema(String term, Configuration config, int page) throws IOException, JSONException {
-        if (!config.kino.values.isEmpty()) {
-            try {
-                JSONObject result = kino(config, "/v1.4/movie/search", "query", term, "page", "" + (page + 1), "limit", "" + LIMIT);
-                List<Item> titles = map(array(result, "docs"), Catalog::movie);
-                if (!titles.isEmpty() || page > 0)
-                    return new SearchResults.Page(titles, page + 1 < result.optInt("pages", 1));
-            } catch (IOException | JSONException unavailable) {
-                // Try the second iOS provider on transport, key or quota failure.
-            }
-        }
-        if (!config.fallback.values.isEmpty()) {
-            try {
-                JSONObject result = fallback(config, "/api/v2.1/films/search-by-keyword", "keyword", term, "page", "" + (page + 1));
-                List<Item> titles = map(array(result, "films"), Catalog::movie);
-                if (!titles.isEmpty() || page > 0)
-                    return new SearchResults.Page(titles, page + 1 < result.optInt("pagesCount", 1));
-            } catch (IOException | JSONException unavailable) {
-                // Store and public film records do not require an app-owned secret.
-            }
-        }
-        try {
-            SearchResults.Page store = searchStore(term, page, false);
-            if (!store.items.isEmpty() || page > 0) return store;
-        } catch (IOException | JSONException unavailable) {
-            if (page > 0) throw unavailable;
-        }
-        JSONObject result = request(WIKI + "/w/rest.php/v1/search/page" + query("q", term, "limit", "24"),
-                "", "", "wiki-films", false);
-        return new SearchResults.Page(publicFilmSearch(result, term), false);
+        if (config.searchKino.values.isEmpty()) return new SearchResults.Page(Collections.emptyList(), false);
+        return poiskkinoPage(keyed(cinemaSearchUrl(term, page), config.searchKino, KINO_LIMIT, config.generation), page);
     }
 
-    static List<Item> publicFilmSearch(JSONObject response, String term) {
-        List<Item> titles = new ArrayList<>();
-        JSONArray rows = array(response, "pages");
-        for (int i = 0; i < rows.length(); i++) {
-            JSONObject row = rows.optJSONObject(i);
-            if (row == null) continue;
-            String title = value(row, "title"), description = value(row, "description"), key = value(row, "key");
-            String evidence = normalize(title + " " + description);
-            boolean series = evidence.matches(".*(?:сериал|телесериал).*");
-            if (!series && !evidence.matches(".*(?:^| )фильм(?: |ы |$).*")) continue;
-            if (row.optLong("id") < 1 || key.isEmpty() || title.isEmpty()) continue;
-            String named = title.replaceFirst("\\s+\\([^)]*\\)$", "");
-            java.util.regex.Matcher year = Pattern.compile("\\b(?:18|19|20)[0-9]{2}\\b").matcher(title + " " + description);
-            JSONObject thumbnail = object(row, "thumbnail");
-            String poster = thumbnail.optInt("height") > thumbnail.optInt("width") ? value(thumbnail, "url") : "";
-            if (poster.startsWith("//")) poster = "https:" + poster;
-            Item item = new Item("wiki-film-" + row.optLong("id"), series ? "series" : "movie", named,
-                    year.find() ? year.group() : "", description, https(poster), "",
-                    WIKI + "/wiki/" + encode(key));
-            if (SearchResults.tier(item, SearchResults.normalizeTitle(term)) < 6) titles.add(item);
-        }
-        return titles;
+    static String cinemaSearchUrl(String term, int page) {
+        return KINO_SEARCH + query("query", term, "page", "" + (page + 1), "limit", "" + LIMIT);
     }
 
-    private SearchResults.Page searchStore(String term, int page, boolean audiobooks) throws IOException, JSONException {
+    static SearchResults.Page poiskkinoPage(JSONObject response, int page) throws JSONException {
+        JSONArray titles = response.getJSONArray("docs");
+        return new SearchResults.Page(map(titles, Catalog::movie), page + 1 < response.optInt("pages", 1));
+    }
+
+    static SearchResults.Page googleBooksPage(JSONObject response, int page) throws JSONException {
+        JSONArray items = response.optJSONArray("items");
+        int total = response.getInt("totalItems");
+        if (items == null && total != 0) throw new JSONException("Invalid Google Books volumes");
+        if (items == null) items = new JSONArray();
+        return new SearchResults.Page(map(items, row -> book(row, false)),
+                items.length() == LIMIT && (page + 1) * LIMIT < total);
+    }
+
+    private SearchResults.Page searchStoreAudiobooks(String term, int page) throws IOException, JSONException {
         // The public Search API has no page token. Each query shares its bounded cached response across pages.
-        String type = audiobooks ? "audiobook" : "movie";
         JSONObject result = request("https://itunes.apple.com/search" + query("term", term, "country", "ru",
-                "media", type, "entity", type, "limit", "100"), "", "", "itunes-search", false);
+                "media", "audiobook", "entity", "audiobook", "limit", "100"), "", "", "itunes-search", false);
         JSONArray rows = array(result, "results");
         List<Item> items = new ArrayList<>();
         int end = Math.min(rows.length(), (page + 1) * LIMIT);
         for (int i = page * LIMIT; i < end; i++) {
             JSONObject row = rows.optJSONObject(i);
             if (row == null) continue;
-            long id = row.optLong(audiobooks ? "collectionId" : "trackId");
-            String title = value(row, audiobooks ? "collectionName" : "trackName");
+            long id = row.optLong("collectionId");
+            String title = value(row, "collectionName");
             if (id <= 0 || title.isEmpty()) continue;
-            String date = value(row, "releaseDate");
-            String subtitle = audiobooks ? value(row, "artistName") : date.length() >= 4 ? date.substring(0, 4) : "";
-            items.add(new Item((audiobooks ? "itunes-audio-" : "itunes-film-") + id, type, title, subtitle,
-                    value(row, audiobooks ? "description" : "longDescription"),
+            items.add(new Item("itunes-audio-" + id, "audiobook", title, value(row, "artistName"),
+                    value(row, "description"),
                     https(value(row, "artworkUrl100")).replace("100x100bb", "600x600bb"),
-                    https(value(row, "previewUrl")), https(value(row, audiobooks ? "collectionViewUrl" : "trackViewUrl"))));
+                    https(value(row, "previewUrl")), https(value(row, "collectionViewUrl"))));
         }
         return new SearchResults.Page(items, end < rows.length());
     }
@@ -1201,6 +1170,7 @@ public final class Catalog {
             try (InputStream stream = connection.getInputStream()) {
                 String body = readAll(stream);
                 JSONObject parsed = new JSONObject(body);
+                if (endpoint.startsWith(KINO_SEARCH + "?")) parsed.getJSONArray("docs");
                 if (!fresh && !parsed.has("error")) cache.put(cacheKey, new CachedResponse(body, now));
                 return parsed;
             }
@@ -1380,8 +1350,11 @@ public final class Catalog {
         if (!id.matches("[a-zA-Z0-9_-]+") || title.isEmpty()) return null;
         JSONObject links = object(info, "imageLinks");
         JSONObject reading = object(info, "readingModes");
-        if (requireCover && !reading.optBoolean("image") && links.length() == 0) return null;
-        String image = "https://books.google.com/books/content?id=" + id + "&printsec=frontcover&img=1&zoom=3&source=gbs_api";
+        boolean hasCover = reading.optBoolean("image") || links.length() > 0;
+        if (requireCover && !hasCover) return null;
+        String image = hasCover
+                ? "https://books.google.com/books/content?id=" + id + "&printsec=frontcover&img=1&zoom=3&source=gbs_api"
+                : "";
         JSONArray authors = array(info, "authors");
         List<String> names = new ArrayList<>();
         for (int i = 0; i < authors.length(); i++) {
@@ -1588,12 +1561,13 @@ public final class Catalog {
 
     private static final class Configuration {
         final Keys keys;
-        final KeyRing kino, fallback;
+        final KeyRing kino, searchKino, fallback;
         final long generation;
 
-        Configuration(Keys keys, long generation) {
+        Configuration(Keys keys, String demoSearchToken, long generation) {
             this.keys = keys;
             this.kino = new KeyRing(keys.kinopoisk);
+            this.searchKino = kino.values.isEmpty() ? new KeyRing(demoSearchToken) : kino;
             this.fallback = new KeyRing(keys.kinopoiskUnofficial);
             this.generation = generation;
         }

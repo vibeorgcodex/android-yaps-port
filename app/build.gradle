@@ -4,6 +4,11 @@ plugins {
 
 def personalAssets = providers.gradleProperty('personalAssets').orNull
 def publicBooksAssets = providers.gradleProperty('publicBooksAssets').orNull
+def searchTokenFile = providers.gradleProperty('poiskkinoDemoTokenFile').orNull
+def searchToken = searchTokenFile == null ? '' : file(searchTokenFile).getText('UTF-8').trim()
+if (searchTokenFile != null && !(searchToken ==~ /[a-zA-Z0-9-]{8,128}/)) {
+    throw new GradleException('Invalid poiskkino.dev demo token file')
+}
 def publicStage = null
 if (publicBooksAssets != null) {
     if (personalAssets != null) throw new GradleException('Embed selected public books in the personal manifest')
@@ -68,9 +73,10 @@ android {
         applicationId 'org.vibeorg.yaps'
         minSdk 26
         targetSdk 36
-        versionCode 19
-        versionName '1.5.9'
+        versionCode 20
+        versionName '1.5.10'
         resValue 'bool', 'personal_profile', 'false'
+        resValue 'string', 'poiskkino_search_token', searchToken
         testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
     }
 

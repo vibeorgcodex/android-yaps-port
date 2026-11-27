@@ -2348,8 +2348,10 @@ public final class MainActivity extends Activity {
         view.setTag("Онлайн-каталоги");
         content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(),
                 chromeClearance() + dp(16));
-        body(content, "Deezer работает без ключа. Для кино можно указать несколько ключей через запятую. "
-                + "Google Books используется для поиска и описаний. Приложение хранит ключи на устройстве.");
+        body(content, "Кино ищется через poiskkino.dev. "
+                + (catalog.hasCinemaSearchDemo() ? "Для поиска доступен демотокен. Личные ключи имеют приоритет. "
+                        : "Для онлайн-поиска кино добавьте ключ poiskkino.dev. ")
+                + "Поиск книг использует Google Books. Ключ Google Books можно добавить для собственной квоты.");
         Catalog.Keys keys = catalog.getKeys();
         EditText kino = keyInput(content, "Ключи poiskkino.dev", keys.kinopoisk);
         EditText alt = keyInput(content, "Ключи Kinopoisk Unofficial", keys.kinopoiskUnofficial);

@@ -33,7 +33,10 @@ runtime="$android_json:$platform:$jsoup:$build_dir"
 # Host checks exercise catalog logic without linking Android-generated resources.
 cat > "$build_dir/R.java" <<'JAVA'
 package org.vibeorg.yaps;
-final class R { static final class bool { static final int personal_profile = 1; } }
+final class R {
+    static final class bool { static final int personal_profile = 1; }
+    static final class string { static final int poiskkino_search_token = 2; }
+}
 JAVA
 "$javac" --release 11 -cp "$platform:$jsoup" -d "$build_dir" \
     "$build_dir/R.java" app/src/main/java/org/vibeorg/yaps/{Catalog,PersonalPresentation,PersonalCatalog,PersonalStorefront,PublicBookShowcase,CinemaRequests,CinemaFeed,DiscoveryCatalog,DiscoveryShelves,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,SearchResults,IosContentLayout}.java qa/CatalogLogicCheck.java qa/SearchResultsCheck.java qa/CinemaRequestsCheck.java qa/PersonalStorefrontCheck.java

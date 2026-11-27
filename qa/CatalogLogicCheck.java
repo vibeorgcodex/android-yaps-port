@@ -36,14 +36,7 @@ public final class CatalogLogicCheck {
         equal("Offline genre survives persistence", Catalog.Item.fromJson(film.toJson()).filmFact("genre"), "Драма");
         equal("Absent country remains absent", film.filmFact("country"), "");
 
-        org.json.JSONObject wiki = new org.json.JSONObject("{\"pages\":["
-                + "{\"id\":42,\"key\":\"Вымышленный_фильм\",\"title\":\"Вымышленный (фильм, 1999)\","
-                + "\"description\":\"фильм 1999 года\",\"thumbnail\":{\"url\":\"//assets.example/still.png\",\"width\":640,\"height\":360}},"
-                + "{\"id\":43,\"key\":\"Вымышленный_актёр\",\"title\":\"Вымышленный\",\"description\":\"актёр театра и кино\"}]}");
-        List<Catalog.Item> films = Catalog.publicFilmSearch(wiki, "Вымышленный");
-        equal("Online backup finds actual film metadata only", films.size(), 1);
-        equal("Online backup rejects thumbnail stills", films.get(0).image, "");
-        equal("Online backup preserves the known year", films.get(0).subtitle, "1999");
+        searchProviders();
         Catalog.Item poster = Catalog.movie(new org.json.JSONObject("{\"id\":42664,\"name\":\"Иван Васильевич меняет профессию\","
                 + "\"posterUrl\":\"https://assets.example/poster.jpg\",\"posterUrlPreview\":\"https://assets.example/preview.jpg\","
                 + "\"backdrop\":{\"url\":\"https://assets.example/still.jpg\"}}"));
@@ -63,6 +56,52 @@ public final class CatalogLogicCheck {
         kinopoiskDocuments();
         searchHistory();
         contentLayout();
+    }
+
+    private static void searchProviders() throws Exception {
+        java.net.URI cinema = java.net.URI.create(Catalog.cinemaSearchUrl("Москва & космос+", 1));
+        equal("Film request host", cinema.getHost(), "api.poiskkino.dev");
+        equal("Film search route", cinema.getPath(), "/v1.4/movie/search");
+        equal("Encoded term and one-based page",
+                java.net.URLDecoder.decode(cinema.getRawQuery(), java.nio.charset.StandardCharsets.UTF_8),
+                "query=Москва & космос+&page=2&limit=10");
+        org.json.JSONObject film = new org.json.JSONObject("{\"docs\":[{\"id\":42664,"
+                + "\"name\":\"Иван Васильевич меняет профессию\",\"year\":1973,"
+                + "\"poster\":{\"url\":\"https://assets.example/ivan.jpg\"}}],\"pages\":2}");
+        SearchResults.Page films = Catalog.poiskkinoPage(film, 0);
+        equal("Film has stable Kinopoisk identity", films.items.get(0).key(), "movie:kp-42664");
+        equal("Film has a real poster field", films.items.get(0).image, "https://assets.example/ivan.jpg");
+        equal("Film pager has a second page", films.more, true);
+        equal("Film pager ends on the last page", Catalog.poiskkinoPage(film, 1).more, false);
+        equal("Empty film response keeps its meaning", Catalog.poiskkinoPage(new org.json.JSONObject("{\"docs\":[]}"), 0).items.size(), 0);
+
+        org.json.JSONArray volumes = new org.json.JSONArray();
+        for (int i = 0; i < 10; i++) {
+            volumes.put(new org.json.JSONObject().put("id", "volume" + i).put("volumeInfo",
+                    new org.json.JSONObject().put("title", i == 0 ? "Гордость и предубеждение" : "Pride and Prejudice")
+                            .put("authors", new org.json.JSONArray().put("Jane Austen"))));
+        }
+        SearchResults.Page books = Catalog.googleBooksPage(new org.json.JSONObject().put("totalItems", 12).put("items", volumes), 0);
+        equal("Google Books includes issues without artwork", books.items.size(), 10);
+        equal("Google Books item uses its volume ID", books.items.get(0).key(), "book:gb-volume0");
+        equal("Books preserve authors and both title languages", books.items.get(0).subtitle
+                + "/" + books.items.get(1).title, "Jane Austen/Pride and Prejudice");
+        equal("A volume without artwork uses the app placeholder", books.items.get(0).image, "");
+        equal("Google Books paginates available volumes", books.more, true);
+        equal("Google Books stops at the last offset",
+                Catalog.googleBooksPage(new org.json.JSONObject().put("totalItems", 12).put("items", volumes), 1).more, false);
+        equal("Google Books may omit items for no results",
+                Catalog.googleBooksPage(new org.json.JSONObject("{\"totalItems\":0}"), 0).items.size(), 0);
+        org.json.JSONObject error = new org.json.JSONObject("{\"error\":{\"code\":429}}");
+        for (boolean isBook : new boolean[]{true, false}) {
+            try {
+                if (isBook) Catalog.googleBooksPage(error, 0); else Catalog.poiskkinoPage(error, 0);
+                throw new AssertionError("Provider error was interpreted as an empty page");
+            } catch (org.json.JSONException expected) {
+                // The search UI can show Retry when a provider delivers an error.
+            }
+        }
+        System.out.println("Search API contracts passed for Google Books and poiskkino.dev");
     }
 
     private static void publicBookSnapshot() throws org.json.JSONException {
