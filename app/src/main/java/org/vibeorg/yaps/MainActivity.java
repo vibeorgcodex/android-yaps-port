@@ -822,17 +822,9 @@ public final class MainActivity extends Activity {
     }
 
     View moviePoster(Catalog.Item item, float radius) {
-        String canonical = KinopoiskFilms.id(item);
-        if (canonical.isEmpty()) canonical = KinopoiskFilms.id(item.linkedFilmUrl());
-        if (canonical.isEmpty() && item.isOtt()) canonical = knownOttFilm(item);
+        String canonical = canonicalMovieId(item);
         String resolved = canonical.isEmpty() ? "" : "https://st.kp.yandex.net/images/film_iphone/iphone360_" + canonical.substring(3) + ".jpg";
-        String bundled = IosAssets.filmPosterKey(this, canonical);
-        if (bundled.isEmpty()) {
-            String key = IosAssets.artworkKey(item);
-            if (!key.isEmpty() && !key.startsWith("recentStill")) bundled = key;
-        }
-        String selected = bundled;
-        ImageView cover = (ImageView) makeArtwork(selected, "", radius, "iconTrailerOutline");
+        ImageView cover = (ImageView) makeArtwork(bundledMoviePoster(item, canonical), "", radius, "iconTrailerOutline");
         if (cover instanceof BundledArtworkView) {
             ((BundledArtworkView)cover).onArtworkReady((art, symbol, width, height) -> {
                 if (art != null && art.getIntrinsicHeight() > art.getIntrinsicWidth()) {
@@ -847,6 +839,23 @@ public final class MainActivity extends Activity {
             });
         }
         return cover;
+    }
+
+    private String canonicalMovieId(Catalog.Item item) {
+        String id = KinopoiskFilms.id(item);
+        if (id.isEmpty()) id = KinopoiskFilms.id(item.linkedFilmUrl());
+        return id.isEmpty() && item.isOtt() ? knownOttFilm(item) : id;
+    }
+
+    String bundledMoviePoster(Catalog.Item item, String canonicalId) {
+        String key = IosAssets.filmPosterKey(this, canonicalId);
+        if (!key.isEmpty()) return key;
+        key = IosAssets.artworkKey(item);
+        return key.startsWith("recentStill") ? "" : key;
+    }
+
+    String bundledMoviePoster(Catalog.Item item) {
+        return bundledMoviePoster(item, canonicalMovieId(item));
     }
 
     private Map<String,String> knownOttFilms;

@@ -1215,7 +1215,10 @@ public final class HomeView extends FrameLayout {
             ImageView image = new ImageView(host);
             image.setScaleType(petal ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
             if (host.usesPersonalCatalog()) {
-                image.setImageDrawable(IosAssets.image(host, key, host.dp(slot.width), host.dp(slot.height)));
+                Drawable source = IosAssets.image(host, key, host.dp(slot.width), host.dp(slot.height));
+                if (movie(item) && (source == null || source.getIntrinsicWidth() >= source.getIntrinsicHeight()))
+                    return host.moviePoster(item, 0);
+                image.setImageDrawable(source);
                 return image;
             }
             Drawable original = HomeFixture.waveArtwork(host, item, host.dp(Math.max(slot.width, slot.height)));
@@ -1683,7 +1686,10 @@ public final class HomeView extends FrameLayout {
             }
             return "";
         }
-        if (host.usesPersonalCatalog()) return PersonalCatalog.path(item.image).isEmpty() ? "" : item.image.substring(6);
+        if (host.usesPersonalCatalog()) {
+            if (movie(item)) return host.bundledMoviePoster(item);
+            return PersonalCatalog.path(item.image).isEmpty() ? "" : item.image.substring(6);
+        }
         if (item.image.startsWith("asset:")) return item.image.substring(6);
         switch (item.id) {
             case "zamirovskaya-things": return "mockBookZamirovskaya";

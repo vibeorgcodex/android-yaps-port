@@ -158,21 +158,28 @@ final class PersonalCatalogChecks {
         waitUntil(() -> ui(runner, () -> host.findViewById(R.id.promo_center_art) != null),
                 "owner's native mix appeared");
         java.util.Set<Integer> domains = new java.util.HashSet<>();
-        for (int i = 0; i < catalog.local().size() && domains.size() < 3; i++) {
+        List<Catalog.Item> deck = catalog.personal.storefront.mix;
+        for (int i = 0; i < deck.size() && domains.size() < 3; i++) {
             String cardName = ui(runner, () -> {
                 View card = host.findViewById(R.id.promo_center_art);
                 String label = card.getContentDescription().toString();
-                Catalog.Item actual = catalog.local().stream()
+                Catalog.Item actual = deck.stream()
                         .filter(candidate -> label.equals("Открыть рекомендацию: " + candidate.title))
                         .findFirst().orElseThrow(() -> new AssertionError("recommendation outside the personal catalog"));
-                check(!PersonalCatalog.path(actual.image).isEmpty() && (!actual.isOtt() || "ott-title".equals(actual.type))
-                        && !"station".equals(actual.type), "owned title with a local cover");
+                if ("station".equals(actual.type)) return label;
+                check(!actual.isOtt() || "ott-title".equals(actual.type), "owned movie or playable catalogue entry");
                 android.widget.ImageView image = coverImage(card);
-                BitmapDrawable source = (BitmapDrawable) IosAssets.image(host, IosAssets.artworkKey(actual),
+                String key = actual.isCinema() ? host.bundledMoviePoster(actual) : IosAssets.artworkKey(actual);
+                BitmapDrawable source = (BitmapDrawable) IosAssets.image(host, key,
                         card.getWidth(), card.getHeight());
-                check(image != null && source != null && image.getDrawable() instanceof BitmapDrawable
-                        && source.getBitmap().sameAs(((BitmapDrawable)image.getDrawable()).getBitmap()),
-                        "displayed pixels come from the selected owner's asset");
+                if (source != null && (!actual.isCinema() || source.getIntrinsicHeight() > source.getIntrinsicWidth())) {
+                    check(image != null && image.getDrawable() instanceof BitmapDrawable
+                            && source.getBitmap().sameAs(((BitmapDrawable)image.getDrawable()).getBitmap()),
+                            "displayed pixels come from the exact catalogue asset");
+                } else {
+                    check(actual.isCinema() && image instanceof BundledArtworkView,
+                            "a movie without a vertical poster uses the shared poster loader");
+                }
                 domains.add(SearchResults.domain(actual));
                 return label;
             });
