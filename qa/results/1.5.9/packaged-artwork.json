@@ -1,0 +1,15 @@
+{
+  "apkSha256": "201383a925e72c899d7b87d0b60678a9682cc6e396d50410a1f0f061175e0da2",
+  "artworkIndexRows": 414,
+  "catalogues": 9,
+  "compiledDrawables": 3,
+  "decodedImages": 509,
+  "localReferences": 625,
+  "logicalImageReferences": 50,
+  "mappedFiles": 143,
+  "passed": true,
+  "personal": false,
+  "sportsImageReferences": 80,
+  "stockSourceFiles": 592,
+  "verifiedManifestImages": 510
+}
