@@ -9,6 +9,11 @@ def searchToken = searchTokenFile == null ? '' : file(searchTokenFile).getText('
 if (searchTokenFile != null && !(searchToken ==~ /[a-zA-Z0-9-]{8,128}/)) {
     throw new GradleException('Invalid poiskkino.dev demo token file')
 }
+def googleBooksKeyFile = providers.gradleProperty('googleBooksKeyFile').orNull
+def googleBooksKey = googleBooksKeyFile == null ? '' : file(googleBooksKeyFile).getText('UTF-8').trim()
+if (googleBooksKeyFile != null && !(googleBooksKey ==~ /AIza[a-zA-Z0-9_-]{35}/)) {
+    throw new GradleException('Invalid Google Books key file')
+}
 def publicStage = null
 if (publicBooksAssets != null) {
     if (personalAssets != null) throw new GradleException('Embed selected public books in the personal manifest')
@@ -73,10 +78,11 @@ android {
         applicationId 'org.vibeorg.yaps'
         minSdk 26
         targetSdk 36
-        versionCode 20
-        versionName '1.5.10'
+        versionCode 21
+        versionName '1.5.11'
         resValue 'bool', 'personal_profile', 'false'
         resValue 'string', 'poiskkino_search_token', searchToken
+        resValue 'string', 'google_books_build_key', googleBooksKey
         testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
     }
 

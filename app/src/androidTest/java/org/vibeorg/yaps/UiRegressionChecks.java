@@ -82,6 +82,7 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 case "discovery-shelves": discoveryShelves(); break;
                 case "search-target": searchTarget(); break;
                 case "search-entities": passed.add(SearchEntityChecks.run(runner, host)); break;
+                case "search-providers": passed.add(SearchProviderChecks.run(runner, host)); break;
                 case "smart-downloads": passed.add(SmartDownloadChecks.run(runner, host)); break;
                 case "collection-pages": passed.add(CollectionNavigationChecks.run(runner, host)); break;
                 case "music-pages": passed.add(MusicControlChecks.pages(runner, host)); break;

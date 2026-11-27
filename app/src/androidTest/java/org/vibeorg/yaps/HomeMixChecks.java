@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -46,6 +47,8 @@ final class HomeMixChecks {
             return null;
         });
         String gestures = HomeScrollChecks.run(runner, host);
+        String artwork = checkArtworkContinuity(runner, host);
+        checkDismissAfterTabSwitch(runner, host);
         findStation(runner, host);
         if (onUi(runner, host::chromeMusicPlaying)) {
             onUi(runner, () -> { host.toggleChromePlayer(); return null; });
@@ -59,7 +62,91 @@ final class HomeMixChecks {
         onUi(runner, () -> host.findViewById(R.id.promo_center_art).performClick());
         await(() -> onUi(runner, () -> !host.chromeMusicPlaying()), "Tapping the station artwork did not pause it");
         String demoAlbum = checkCleanDemo(runner, activity, host, catalog.local());
-        return "Clean demo album with portrait and artist navigation: «" + demoAlbum + "»; " + geometry + "; " + gestures + "; 8 aligned bylines at 138–272 dp; station artwork started and paused «" + started.title + "»";
+        return "Clean demo album with portrait and artist navigation: «" + demoAlbum + "»; " + geometry + "; "
+                + gestures + "; " + artwork + "; dismissal survived switching tabs; 8 aligned bylines at 138–272 dp;"
+                + " station artwork started and paused «" + started.title + "»";
+    }
+
+    private static String checkArtworkContinuity(Instrumentation runner, MainActivity host) {
+        View pager = onUi(runner, () -> host.findViewById(R.id.promo_pager));
+        int frames = 0;
+        for (int direction : new int[]{1, 1, -1, -1, -1, 1}) {
+            View incoming = onUi(runner, () -> neighbour(host, direction));
+            if (incoming == null) throw new AssertionError("Neighbour card missing");
+            ImageView cover = onUi(runner, () -> image(incoming));
+            if (cover == null) throw new AssertionError("Neighbour art view missing");
+            String title = String.valueOf(incoming.getContentDescription());
+            boolean startsLoaded = onUi(runner, () -> cover.getDrawable() != null);
+            int[] counts = new int[2];
+            ViewTreeObserver.OnPreDrawListener sample = () -> {
+                counts[0]++;
+                if (!incoming.isAttachedToWindow() || incoming.getAlpha() < .99f
+                        || startsLoaded && cover.getDrawable() == null) counts[1]++;
+                return true;
+            };
+            onUi(runner, () -> {
+                pager.getViewTreeObserver().addOnPreDrawListener(sample);
+                return pager.performAccessibilityAction(direction > 0 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                        : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
+            });
+            try {
+                await(() -> onUi(runner, () -> title.equals(selectedTitle(host))), "Neighbour did not become centered");
+                frames += onUi(runner, () -> {
+                    if (host.findViewById(R.id.promo_center_art) != incoming || image(incoming) != cover
+                            || !incoming.isAttachedToWindow() || startsLoaded && cover.getDrawable() == null
+                            || counts[1] != 0) {
+                        throw new AssertionError("Advancing replaced or blanked the incoming artwork: " + title);
+                    }
+                    return counts[0];
+                });
+            } finally {
+                onUi(runner, () -> { pager.getViewTreeObserver().removeOnPreDrawListener(sample); return null; });
+            }
+        }
+        if (frames < 6) throw new AssertionError("The Mix handoffs did not produce enough drawn frames");
+        return "Six forward/reverse handoffs reused their cover in " + frames + " sampled frames with no blank or detach";
+    }
+
+    private static View neighbour(MainActivity host, int direction) {
+        View center = host.findViewById(R.id.promo_center_art);
+        ViewGroup layer = (ViewGroup) center.getParent();
+        View nearest = null;
+        float distance = Float.POSITIVE_INFINITY;
+        for (int i = 0; i < layer.getChildCount(); i++) {
+            View v = layer.getChildAt(i);
+            float offset = direction * v.getTranslationX();
+            if (v.getContentDescription() != null && offset > 0 && offset < distance) {
+                distance = offset;
+                nearest = v;
+            }
+        }
+        return nearest;
+    }
+
+    private static ImageView image(View view) {
+        if (view instanceof ImageView) return (ImageView) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ImageView image = image(group.getChildAt(i));
+                if (image != null) return image;
+            }
+        }
+        return null;
+    }
+
+    private static void checkDismissAfterTabSwitch(Instrumentation runner, MainActivity host) {
+        String dismissed = onUi(runner, () -> {
+            View pager = host.findViewById(R.id.promo_pager);
+            String title = selectedTitle(host);
+            java.util.ArrayList<View> controls = new java.util.ArrayList<>();
+            pager.findViewsWithText(controls, "Не рекомендовать", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+            if (controls.isEmpty() || !controls.get(0).performClick()) throw new AssertionError("Dismissal control missing");
+            host.showTab(1);
+            host.showTab(0);
+            return title;
+        });
+        await(() -> onUi(runner, () -> !dismissed.equals(selectedTitle(host))), "Dismissed card returned after switching tabs");
     }
 
     private static String checkCleanDemo(Instrumentation runner, Supplier<MainActivity> activity,

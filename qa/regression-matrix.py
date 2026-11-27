@@ -15,7 +15,7 @@ from android_smoke import Device, PACKAGE, PROFILES, measure
 
 PUBLIC_BOOK_SCOPE = 'public-book-showcase'
 PERSONAL_SCOPES = ('personal-storefront', 'personal-catalog', 'personal-wave', PUBLIC_BOOK_SCOPE, 'public-book-navigation', 'artwork-codecs')
-UI15 = ('discovery-shelves', 'search-target', 'search-entities', 'smart-downloads', 'collection-pages', 'music-controls', 'music-pages', 'services', 'sports', 'feedback-save', 'feedback-like', 'mix-art', 'book-editions', 'book-reading', 'overflow')
+UI15 = ('discovery-shelves', 'search-target', 'search-entities', 'search-providers', 'smart-downloads', 'collection-pages', 'music-controls', 'music-pages', 'services', 'sports', 'feedback-save', 'feedback-like', 'mix-art', 'book-editions', 'book-reading', 'overflow')
 SCOPES = UI15 + ('demo', 'details', 'components', 'design', 'material', 'music-feed', 'library', 'playback', 'import-ui', 'public-votes', 'load')
 
 

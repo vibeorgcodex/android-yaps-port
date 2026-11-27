@@ -815,6 +815,10 @@ public final class MainActivity extends Activity {
         artwork.load(url, image);
     }
 
+    void prepareLocalArtwork(Runnable work) {
+        artwork.prepareLocal(work);
+    }
+
     View searchArtwork(Catalog.Item item, String asset, float radius) {
         View cover = item.isCinema() ? moviePoster(item, radius) : itemArtwork(item, asset, radius, "");
         cover.setBackground(shape(SearchEntity.FILL_NINE, radius));
@@ -2351,7 +2355,9 @@ public final class MainActivity extends Activity {
         body(content, "Кино ищется через poiskkino.dev. "
                 + (catalog.hasCinemaSearchDemo() ? "Для поиска доступен демотокен. Личные ключи имеют приоритет. "
                         : "Для онлайн-поиска кино добавьте ключ poiskkino.dev. ")
-                + "Поиск книг использует Google Books. Ключ Google Books можно добавить для собственной квоты.");
+                + "Поиск книг использует Google Books. "
+                + (catalog.hasBundledBooksKey() ? "Ключ Google Books настроен в сборке. Личный ключ имеет приоритет."
+                        : "Ключ Google Books можно добавить для собственной квоты."));
         Catalog.Keys keys = catalog.getKeys();
         EditText kino = keyInput(content, "Ключи poiskkino.dev", keys.kinopoisk);
         EditText alt = keyInput(content, "Ключи Kinopoisk Unofficial", keys.kinopoiskUnofficial);

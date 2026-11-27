@@ -35,7 +35,10 @@ cat > "$build_dir/R.java" <<'JAVA'
 package org.vibeorg.yaps;
 final class R {
     static final class bool { static final int personal_profile = 1; }
-    static final class string { static final int poiskkino_search_token = 2; }
+    static final class string {
+        static final int poiskkino_search_token = 2;
+        static final int google_books_build_key = 3;
+    }
 }
 JAVA
 "$javac" --release 11 -cp "$platform:$jsoup" -d "$build_dir" \

@@ -19,10 +19,12 @@ final class HomePromoGlow extends ImageView {
         @Override protected int sizeOf(String key, Bitmap bitmap) { return bitmap.getAllocationByteCount(); }
     };
     private final String key;
+    private final MainActivity host;
     private final float widthDp, heightDp, cornerDp, scale;
 
     HomePromoGlow(MainActivity host, Catalog.Item item, String asset, float width, float height, float corner, float scale) {
         super(host);
+        this.host = host;
         widthDp = width;
         heightDp = height;
         cornerDp = corner;
@@ -35,21 +37,23 @@ final class HomePromoGlow extends ImageView {
             super.setImageBitmap(cached);
             return;
         }
-        Drawable source = IosAssets.image(host, asset, 128);
-        if (source == null) source = HomeFixture.waveArtwork(host, item, 128);
-        if (source != null) install(source);
-        else if (item.image.startsWith("https://")) post(() -> host.loadRemoteArtwork(item.image, this));
+        host.prepareLocalArtwork(() -> {
+            Drawable source = IosAssets.image(host, asset, 128);
+            if (source == null) source = HomeFixture.waveArtwork(host, item, 128);
+            if (source != null) renderAndPost(source);
+            else if (item.image.startsWith("https://")) post(() -> host.loadRemoteArtwork(item.image, this));
+        });
     }
 
     // Artwork supplies the real network bitmap through ImageView.setImageBitmap when it becomes available.
     @Override public void setImageBitmap(Bitmap bitmap) {
-        if (bitmap != null) install(new BitmapDrawable(getResources(), bitmap));
+        if (bitmap != null) host.prepareLocalArtwork(() -> renderAndPost(new BitmapDrawable(getResources(), bitmap)));
     }
 
-    private void install(Drawable source) {
+    private void renderAndPost(Drawable source) {
         Bitmap result = render(source, widthDp, heightDp, cornerDp, scale);
         cache.put(key, result);
-        super.setImageBitmap(result);
+        post(() -> super.setImageBitmap(result));
     }
 
     static Bitmap render(Drawable source, float widthDp, float heightDp, float cornerDp, float scale) {

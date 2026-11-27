@@ -61,7 +61,7 @@ public final class Catalog {
     private static final RequestWindow BOOKS_LIMIT = new RequestWindow(1, 1000);
 
     private final SharedPreferences preferences;
-    private final String demoSearchToken;
+    private final String demoSearchToken, bundledBooksKey;
     private final CinemaRequests cinemaRequests;
     private final DiscoveryCatalog discovery;
     final PublicBookShowcase publicBooks;
@@ -94,9 +94,11 @@ public final class Catalog {
     Catalog(Context context, SharedPreferences providers, boolean allowPersonal) {
         preferences = providers;
         demoSearchToken = context.getString(R.string.poiskkino_search_token);
+        bundledBooksKey = context.getString(R.string.google_books_build_key);
         cinemaRequests = CinemaRequests.shared(context.getCacheDir().toPath(), context.getFilesDir().toPath());
         configuration = new Configuration(new Keys(preferences.getString("kinopoisk", ""),
-                preferences.getString("kinopoiskUnofficial", ""), preferences.getString("googleBooks", "")), demoSearchToken, 0);
+                preferences.getString("kinopoiskUnofficial", ""), preferences.getString("googleBooks", "")),
+                demoSearchToken, bundledBooksKey, 0);
         personal = allowPersonal && context.getResources().getBoolean(R.bool.personal_profile) ? PersonalCatalog.load(context) : null;
         publicBooks = personal == null ? PublicBookShowcase.stock(context) : personal.publicBooks;
         if (personal != null) {
@@ -440,7 +442,7 @@ public final class Catalog {
     }
 
     private JSONObject publicChart(String endpoint) throws IOException, JSONException {
-        return request(endpoint, "", "", "public-chart", true);
+        return request(endpoint, "", "public-chart", true);
     }
 
     public static final class Keys {
@@ -461,11 +463,15 @@ public final class Catalog {
         return !demoSearchToken.isEmpty();
     }
 
+    boolean hasBundledBooksKey() {
+        return !bundledBooksKey.isEmpty();
+    }
+
     public synchronized void setKeys(Keys keys) {
         preferences.edit().putString("kinopoisk", keys.kinopoisk)
                 .putString("kinopoiskUnofficial", keys.kinopoiskUnofficial)
                 .putString("googleBooks", keys.googleBooks).apply();
-        configuration = new Configuration(keys, demoSearchToken, configuration.generation + 1);
+        configuration = new Configuration(keys, demoSearchToken, bundledBooksKey, configuration.generation + 1);
         cache.evictAll();
         if (personal == null) cinema = CinemaFeed.compose(offlineCinema, CinemaFeed.saved(preferences, System.currentTimeMillis()), cinemaSeed);
     }
@@ -498,6 +504,11 @@ public final class Catalog {
 
     /** Each endpoint has its own cursor. Null pages retain the cursor for a deliberate retry. */
     SearchResults.Page[] searchPages(String term, int[] cursors) {
+        return searchPages(term, cursors, null);
+    }
+
+    SearchResults.Page[] searchPages(String term, int[] cursors,
+                                     java.util.function.BiConsumer<Integer, SearchResults.Page> onTitlePage) {
         SearchResults.Page[] pages = new SearchResults.Page[SearchResults.SOURCES];
         List<Callable<SearchResults.Page>> requests = new ArrayList<>();
         List<Integer> indexes = new ArrayList<>();
@@ -506,7 +517,14 @@ public final class Catalog {
             int page = cursors[id];
             if (page < 0) continue;
             indexes.add(id);
-            requests.add(() -> searchPage(term, id, page, config));
+            requests.add(() -> {
+                SearchResults.Page loaded = searchPage(term, id, page, config);
+                if (onTitlePage != null && (id == SearchResults.CINEMA || id == SearchResults.BOOKS)
+                        && !loaded.items.isEmpty() && !Thread.currentThread().isInterrupted()) {
+                    onTitlePage.accept(id, loaded);
+                }
+                return loaded;
+            });
         }
         try {
             List<Future<SearchResults.Page>> replies = SEARCH_PROVIDERS.invokeAll(requests,
@@ -887,7 +905,7 @@ public final class Catalog {
     private SearchResults.Page searchStoreAudiobooks(String term, int page) throws IOException, JSONException {
         // The public Search API has no page token. Each query shares its bounded cached response across pages.
         JSONObject result = request("https://itunes.apple.com/search" + query("term", term, "country", "ru",
-                "media", "audiobook", "entity", "audiobook", "limit", "100"), "", "", "itunes-search", false);
+                "media", "audiobook", "entity", "audiobook", "limit", "100"), "", "itunes-search", false);
         JSONArray rows = array(result, "results");
         List<Item> items = new ArrayList<>();
         int end = Math.min(rows.length(), (page + 1) * LIMIT);
@@ -1040,7 +1058,7 @@ public final class Catalog {
     private List<Item> searchPeople(String query) throws IOException, JSONException {
         JSONArray pages = array(object(request(WIKI + "/w/api.php" + query("action", "query", "generator", "search",
                 "gsrsearch", query, "gsrlimit", "5", "prop", "pageimages|description", "piprop", "thumbnail",
-                "pithumbsize", "400", "format", "json", "formatversion", "2"), "", "", "wiki", false), "query"), "pages");
+                "pithumbsize", "400", "format", "json", "formatversion", "2"), "", "wiki", false), "query"), "pages");
         List<JSONObject> candidates = new ArrayList<>();
         for (int index = 0; index < pages.length(); index++) {
             JSONObject row = pages.optJSONObject(index);
@@ -1099,7 +1117,7 @@ public final class Catalog {
         String endpoint = KINO_FALLBACK + "/api/v1/kp_users/" + id + "/votes?page=" + page;
         try {
             // Profile responses stay out of the shared metadata cache. Never follow a redirect with the key.
-            return request(endpoint, "", keys.get(0), "profile-votes", true, KINO_LIMIT);
+            return request(endpoint, keys.get(0), "profile-votes", true, KINO_LIMIT);
         } catch (StatusFailure error) {
             throw new IOException(KinopoiskProfileVotes.statusMessage(error.status), error);
         }
@@ -1115,7 +1133,7 @@ public final class Catalog {
             int start = ring.index();
             for (int index = start; index < ring.values.size(); index++) {
                 try {
-                    return request(url, "", ring.values.get(index), "kino:" + generation, false, limit).toString();
+                    return request(url, ring.values.get(index), "kino:" + generation, false, limit).toString();
                 } catch (StatusFailure error) {
                     if (error.status != 401 && error.status != 402 && error.status != 403) throw error;
                     ring.reject(index);
@@ -1126,18 +1144,16 @@ public final class Catalog {
     }
 
     private JSONObject deezer(String path, boolean fresh) throws IOException, JSONException {
-        JSONObject response = request(DEEZER + path, "", "", "deezer", fresh, DEEZER_LIMIT);
+        JSONObject response = request(DEEZER + path, "", "deezer", fresh, DEEZER_LIMIT);
         if (response.has("error")) throw new IOException("Deezer catalog returned an error");
         return response;
     }
 
     private JSONObject books(Configuration config, String path, String... args) throws IOException, JSONException {
         String endpoint = BOOKS + path + query(args);
-        String key = config.keys.googleBooks.isEmpty() ? "" : (args.length == 0 ? "?" : "&")
-                + "key=" + encode(config.keys.googleBooks);
         for (int attempt = 0; ; attempt++) {
             try {
-                return request(endpoint, key, "", "books:" + config.generation, false, BOOKS_LIMIT);
+                return request(endpoint, config.booksKey, "books:" + config.generation, false, BOOKS_LIMIT);
             } catch (StatusFailure error) {
                 if (attempt >= 2 || (error.status != 429 && error.status / 100 != 5)) throw error;
                 pause(300L * (attempt + 1));
@@ -1145,7 +1161,7 @@ public final class Catalog {
         }
     }
 
-    private JSONObject request(String endpoint, String suffix, String headerKey, String cacheScope, boolean fresh,
+    private JSONObject request(String endpoint, String headerKey, String cacheScope, boolean fresh,
             RequestWindow... limits) throws IOException, JSONException {
         String cacheKey = cacheScope + "\n" + endpoint;
         long now = System.nanoTime() / 1_000_000L;
@@ -1155,7 +1171,7 @@ public final class Catalog {
         }
         for (RequestWindow limit : limits) limit.beforeRequest();
         if (endpoint.startsWith(KINO + "/") || endpoint.startsWith(KINO_FALLBACK + "/")) cinemaRequests.reserve();
-        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint + suffix).openConnection();
+        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
@@ -1164,7 +1180,8 @@ public final class Catalog {
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Accept-Language", endpoint.startsWith(DEEZER) ? "en" : "ru");
             connection.setRequestProperty("User-Agent", "YapsAndroid/1.0 (vibeorgcodex/android-yaps-port)");
-            if (!headerKey.isEmpty()) connection.setRequestProperty("X-API-KEY", headerKey);
+            if (!headerKey.isEmpty()) connection.setRequestProperty(
+                    endpoint.startsWith(BOOKS + "/") ? "X-Goog-Api-Key" : "X-API-KEY", headerKey);
             int status = connection.getResponseCode();
             if (status / 100 != 2) throw new StatusFailure(status);
             try (InputStream stream = connection.getInputStream()) {
@@ -1562,13 +1579,15 @@ public final class Catalog {
     private static final class Configuration {
         final Keys keys;
         final KeyRing kino, searchKino, fallback;
+        final String booksKey;
         final long generation;
 
-        Configuration(Keys keys, String demoSearchToken, long generation) {
+        Configuration(Keys keys, String demoSearchToken, String bundledBooksKey, long generation) {
             this.keys = keys;
             this.kino = new KeyRing(keys.kinopoisk);
             this.searchKino = kino.values.isEmpty() ? new KeyRing(demoSearchToken) : kino;
             this.fallback = new KeyRing(keys.kinopoiskUnofficial);
+            this.booksKey = keys.googleBooks.isEmpty() ? bundledBooksKey : keys.googleBooks;
             this.generation = generation;
         }
 

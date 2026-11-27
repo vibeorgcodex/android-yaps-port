@@ -932,7 +932,7 @@ public final class HomeView extends FrameLayout {
 
         private void dismissCurrent() {
             Catalog.Item item = current();
-            if (removing || item == null) return;
+            if (removing || item == null || !pager.isIdle()) return;
             interact();
             removing = true;
             Set<String> dismissed = new HashSet<>(prefs.getStringSet("dismissed", Collections.emptySet()));
@@ -944,7 +944,7 @@ public final class HomeView extends FrameLayout {
                 deck.remove(index);
                 index = deck.isEmpty() ? 0 : Math.floorMod(index, deck.size());
                 removing = false;
-                changed();
+                changed(1);
                 if (deck.isEmpty()) pager.requestLayout();
             });
         }
@@ -953,14 +953,14 @@ public final class HomeView extends FrameLayout {
             prefs.edit().remove("dismissed").remove("cursor").apply();
             deck.clear();
             restoreDeck();
-            changed();
+            changed(0);
             pager.requestLayout();
         }
 
         private void like(View view) {
             Catalog.Item item = current();
             HomeReactionButton control = (HomeReactionButton) view;
-            if (removing || item == null || control.isSelected()) return;
+            if (removing || item == null || control.isSelected() || !pager.isIdle()) return;
             boolean expanded = intro;
             interact();
             control.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
@@ -996,14 +996,14 @@ public final class HomeView extends FrameLayout {
             if (removing || deck.size() < 2) return;
             interact();
             index = Math.floorMod(index + direction, deck.size());
-            changed();
+            changed(direction);
             pager.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
         }
 
-        private void changed() {
+        private void changed(int shift) {
             Catalog.Item item = current();
             if (item != null) prefs.edit().putString("cursor", item.key()).apply();
-            pager.rebuild();
+            pager.rebuild(shift, false);
         }
 
         int size() {
@@ -1017,6 +1017,8 @@ public final class HomeView extends FrameLayout {
         private final java.util.Map<Catalog.Item, double[]> projectedWidths = new java.util.HashMap<>();
         private final FrameLayout detail;
         private final BackdropSource artLayers;
+        private View reset;
+        private Runnable pendingDismissal;
         private final boolean upright = presentation.getBoolean("upright", true);
         private final boolean depth = presentation.getBoolean("promoDepthEnabled", true);
         private final float sideAngle = presentation.getInt("angle", 5);
@@ -1048,9 +1050,12 @@ public final class HomeView extends FrameLayout {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             artLayers = new BackdropSource(host);
             artLayers.setClipChildren(false);
+            addView(artLayers, new LayoutParams(MATCH, MATCH));
             detail = new FrameLayout(host);
             detail.setClipChildren(false);
             detail.setClipToPadding(false);
+            detail.setTranslationZ(host.dp(24));
+            addView(detail, new LayoutParams(MATCH, MATCH));
             setAccessibilityDelegate(new View.AccessibilityDelegate() {
                 @Override public void onInitializeAccessibilityNodeInfo(View view, AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(view, info);
@@ -1091,23 +1096,30 @@ public final class HomeView extends FrameLayout {
                 centerY = host.dp((float) center);
                 stageHeight = host.dp((float) HomePolicy.carouselHeight(center, tallest, album, artist));
                 projectedWidths.clear();
-                rebuild();
+                rebuild(0, true);
             }
             super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(
                     area.size() == 0 ? host.dp(56) : stageHeight, MeasureSpec.EXACTLY));
         }
 
-        void rebuild() {
+        boolean isIdle() { return !dragging && settle == null; }
+
+        void rebuild(int shift, boolean resized) {
             if (measuredViewport == 0) return;
             cancelSettle();
-            removeAllViews();
-            artLayers.removeAllViews();
-            addView(artLayers, new LayoutParams(MATCH, MATCH));
+            ArrayList<PromoSlot> previous = new ArrayList<>(visibleCards);
             visibleCards.clear();
             drag = 0;
-            Catalog.Item primary = area.current();
-            if (primary == null) {
-                TextView reset = action("Показать рекомендации снова", true);
+            if (reset != null) {
+                removeView(reset);
+                reset = null;
+            }
+            if (area.current() == null) {
+                stopStationMotion();
+                artLayers.removeAllViews();
+                detail.removeAllViews();
+                reset = action("Показать рекомендации снова", true);
+                reset.setTranslationZ(host.dp(25));
                 addView(reset, new LayoutParams(WRAP, WRAP, Gravity.CENTER));
                 reset.setOnClickListener(view -> area.resetDismissals());
                 return;
@@ -1115,24 +1127,67 @@ public final class HomeView extends FrameLayout {
 
             int neighbours = area.size() < 2 ? 0 : viewportDp >= 920 ? 3 : viewportDp >= 540 ? 2 : 1;
             // An additional offscreen slot covers each edge during the swipe.
-            int workingRadius = Math.min(neighbours + 1, 4);
-            for (int offset = -workingRadius; offset <= workingRadius; offset++) {
-                if (offset != 0 && neighbours == 0) continue;
-                PromoSlot slot = new PromoSlot(area.at(offset), offset);
+            int radius = neighbours == 0 ? 0 : neighbours + 1;
+            // Reserve the exact positions first. Short decks can repeat the same item at both edges.
+            for (int offset = -radius; offset <= radius; offset++) {
+                PromoSlot slot = resized ? null : takeSlot(previous, area.at(offset), offset + shift, true);
                 visibleCards.add(slot);
-                if (Math.abs(offset) <= 1) addGlow(slot);
             }
-            for (PromoSlot slot : visibleCards) {
-                if (slot.offset != 0) addPage(slot);
+            for (int offset = -radius; offset <= radius; offset++) {
+                int index = offset + radius;
+                PromoSlot slot = visibleCards.get(index);
+                if (slot == null && !resized) slot = takeSlot(previous, area.at(offset), offset + shift, false);
+                if (slot == null) {
+                    slot = new PromoSlot(area.at(offset), offset);
+                    addPage(slot);
+                }
+                slot.offset = offset;
+                slot.preparePositions();
+                updatePageFocus(slot);
+                if (Math.abs(offset) <= 1 && slot.glow == null) addGlow(slot);
+                else if (Math.abs(offset) > 1 && slot.glow != null) {
+                    artLayers.removeView(slot.glow);
+                    slot.glow = null;
+                }
+                visibleCards.set(index, slot);
             }
-            for (PromoSlot slot : visibleCards) {
-                if (slot.offset == 0) addPage(slot);
+            for (PromoSlot slot : previous) {
+                artLayers.removeView(slot.card);
+                if (slot.glow != null) artLayers.removeView(slot.glow);
             }
-            addView(detail, new LayoutParams(MATCH, MATCH));
-            detail.setTranslationZ(host.dp(24));
             rebuildFeedback();
             positionCards(0);
             updateStationMotion();
+            if (area.size() > 2 * radius + 1) {
+                prefetchArtwork(area.at(-radius - 1));
+                prefetchArtwork(area.at(radius + 1));
+            }
+        }
+
+        private void prefetchArtwork(Catalog.Item item) {
+            String key = promoAsset(item);
+            float width = promoWidth(item);
+            int pixelsWide = host.dp(width), pixelsHigh = host.dp(isPoster(item) ? width * 1.5f : width);
+            boolean styledWave = artistWave(item);
+            if (key.isEmpty() && !styledWave) return;
+            host.prepareLocalArtwork(() -> {
+                if (!styledWave || HomeFixture.waveArtwork(host, item, Math.max(pixelsWide, pixelsHigh)) == null)
+                    IosAssets.image(host, key, pixelsWide, pixelsHigh);
+            });
+        }
+
+        private PromoSlot takeSlot(List<PromoSlot> candidates, Catalog.Item item, int position, boolean exact) {
+            PromoSlot match = null;
+            int distance = Integer.MAX_VALUE;
+            for (PromoSlot slot : candidates) {
+                int offset = Math.abs(slot.offset - position);
+                if (slot.item == item && (!exact || offset == 0) && offset < distance) {
+                    match = slot;
+                    distance = offset;
+                }
+            }
+            if (match != null) candidates.remove(match);
+            return match;
         }
 
         private void addGlow(PromoSlot slot) {
@@ -1144,18 +1199,16 @@ public final class HomeView extends FrameLayout {
             LayoutParams layout = new LayoutParams(host.dp(slot.width) + margin,
                     host.dp(slot.height) + margin, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             layout.topMargin = centerY - layout.height / 2;
-            artLayers.addView(glow, layout);
+            artLayers.addView(glow, 0, layout);
             slot.glow = glow;
         }
 
         private void addPage(PromoSlot slot) {
             Catalog.Item item = slot.item;
-            boolean center = slot.offset == 0;
             boolean circle = "artist".equals(item.type) || artistWave(item);
             boolean petal = "station".equals(item.type);
             FrameLayout card = new FrameLayout(host);
             slot.card = card;
-            if (center) card.setId(R.id.promo_center_art);
             boolean book = "book".equals(item.type);
             float corner = circle ? slot.width / 2 : 18;
             if (!petal && !book) {
@@ -1163,12 +1216,10 @@ public final class HomeView extends FrameLayout {
                 card.setClipToOutline(true);
             }
             View cover = promoArtwork(slot, petal);
+            slot.cover = cover;
             if (petal) {
                 card.setClipChildren(false);
                 slot.waveArt = cover;
-            }
-            if (center && HomeFixture.CREAM_SODA.equals(item.id)) {
-                cover.setId(R.id.promo_reference_cream_soda);
             }
             if (book) {
                 BookFigure frame = new BookFigure(host, cover, corner);
@@ -1183,12 +1234,9 @@ public final class HomeView extends FrameLayout {
             }
             suppressChildAccessibility(cover);
             card.setContentDescription("Открыть рекомендацию: " + item.title);
-            card.setFocusable(center);
-            card.setImportantForAccessibility(center ? IMPORTANT_FOR_ACCESSIBILITY_YES
-                    : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             card.setOnClickListener(view -> {
-                if (settle != null || area.removing) return;
-                if (center) {
+                if (!isIdle() || area.removing) return;
+                if (slot.offset == 0) {
                     area.interact();
                     if ("track".equals(item.type)) host.playSearchResult(item, area.deck);
                     else if ("station".equals(item.type)) host.playStation(item);
@@ -1197,16 +1245,29 @@ public final class HomeView extends FrameLayout {
                     advance(Integer.signum(slot.offset));
                 }
             });
-            card.setOnLongClickListener(center ? view -> {
-                boolean saved = host.toggleSaved(saveTarget(item));
-                view.announceForAccessibility(saved ? "Сохранено в «Моё»" : "Удалено из «Моё»");
-                return true;
-            } : null);
             card.setCameraDistance(host.dp(slot.width * (1f / .6f + 2f)));
             LayoutParams layout = new LayoutParams(host.dp(slot.width), host.dp(slot.height),
                     Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             layout.topMargin = centerY - layout.height / 2;
             artLayers.addView(card, layout);
+        }
+
+        private void updatePageFocus(PromoSlot slot) {
+            boolean center = slot.offset == 0;
+            View card = slot.card;
+            card.setId(center ? R.id.promo_center_art : NO_ID);
+            if (HomeFixture.CREAM_SODA.equals(slot.item.id))
+                slot.cover.setId(center ? R.id.promo_reference_cream_soda : NO_ID);
+            card.setImportantForAccessibility(center ? IMPORTANT_FOR_ACCESSIBILITY_YES
+                    : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            card.setOnLongClickListener(center ? view -> {
+                if (!isIdle() || area.removing) return false;
+                boolean saved = host.toggleSaved(saveTarget(slot.item));
+                view.announceForAccessibility(saved ? "Сохранено в «Моё»" : "Удалено из «Моё»");
+                return true;
+            } : null);
+            card.setLongClickable(center);
+            card.setFocusable(center);
         }
 
         private View promoArtwork(PromoSlot slot, boolean petal) {
@@ -1246,7 +1307,7 @@ public final class HomeView extends FrameLayout {
             label.setMaxLines(1);
             label.setEllipsize(TextUtils.TruncateAt.END);
             label.setOnClickListener(v -> {
-                if (!dragging && settle == null) {
+                if (isIdle() && !area.removing) {
                     area.interact();
                     host.open(artist);
                 }
@@ -1255,6 +1316,7 @@ public final class HomeView extends FrameLayout {
         }
 
         private void fadeDismissed(Runnable advance) {
+            pendingDismissal = advance;
             for (PromoSlot slot : visibleCards) {
                 if (slot.offset != 0) continue;
                 slot.card.animate().withLayer().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS).start();
@@ -1262,10 +1324,15 @@ public final class HomeView extends FrameLayout {
             }
             detail.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             detail.animate().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS)
-                    .withEndAction(() -> {
-                        detail.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-                        advance.run();
-                    }).start();
+                    .withEndAction(this::finishDismissal).start();
+        }
+
+        private void finishDismissal() {
+            Runnable advance = pendingDismissal;
+            if (advance == null) return;
+            pendingDismissal = null;
+            detail.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            advance.run();
         }
 
         void rebuildFeedback() {
@@ -1298,7 +1365,7 @@ public final class HomeView extends FrameLayout {
                 Catalog.Item reference = host.personalMixArtist(item);
                 if (album || track) {
                     HomeMusicCaption metadata = new HomeMusicCaption(host, item, catalogItems, target -> {
-                        if (settle == null && !dragging) {
+                        if (isIdle() && !area.removing) {
                             area.interact();
                             host.open(target);
                         }
@@ -1402,15 +1469,17 @@ public final class HomeView extends FrameLayout {
 
         private final class PromoSlot {
             final Catalog.Item item;
-            final int offset;
+            int offset;
             final float width;
             final float height;
             final float sideRatio;
             final float centerTilt;
             final float sideTilt;
             View card;
+            View cover;
             View glow;
             View waveArt;
+            float previousX, centerX, nextX;
 
             PromoSlot(Catalog.Item item, int offset) {
                 this.item = item;
@@ -1421,6 +1490,14 @@ public final class HomeView extends FrameLayout {
                 width = promoWidth(item);
                 height = promoHeight(item, width);
                 sideRatio = Math.min(1f, Math.round((isPoster(item) ? 162 : 169) * scale) / width);
+            }
+
+            void preparePositions() {
+                if (viewportDp <= 402) return;
+                float density = getResources().getDisplayMetrics().density;
+                previousX = density * snappedX(offset, -1);
+                centerX = density * snappedX(offset, 0);
+                nextX = density * snappedX(offset, 1);
             }
         }
 
@@ -1492,7 +1569,7 @@ public final class HomeView extends FrameLayout {
                 float p = slot.offset - relativePage;
                 float progress = smooth(Math.min(1, Math.abs(p)));
                 slot.card.setTranslationZ(host.dp(8) * (2 - Math.min(2, Math.abs(p))));
-                slot.card.setTranslationX(slotX(slot.offset, relativePage));
+                slot.card.setTranslationX(slotX(slot, relativePage));
                 slot.card.setTranslationY(host.dp((11 + sideOffset) * scale) * progress);
                 float drawScale = 1 + (slot.sideRatio - 1) * progress;
                 slot.card.setScaleX(drawScale);
@@ -1510,15 +1587,16 @@ public final class HomeView extends FrameLayout {
                 slot.card.setAlpha(1 - smooth((Math.abs(p) - visibleCount / 2 - .25f) * 4));
                 if (slot.glow != null) slot.glow.setAlpha(.5f * Math.max(0, 1f - Math.abs(p)));
             }
-            detail.setAlpha(Math.max(0, 1f - Math.abs(relativePage) * 5));
+            float detailsAlpha = Math.max(0, 1f - Math.abs(relativePage) * 5);
+            detail.setAlpha(detailsAlpha);
+            artLayers.setGlassSamplingEnabled(detailsAlpha > 0);
         }
 
-        private float slotX(int slot, float page) {
-            if (viewportDp <= 402) return (slot - page) * step;
-            int lower = (int) Math.floor(page);
-            float t = smooth(page - lower);
-            return getResources().getDisplayMetrics().density *
-                    (snappedX(slot, lower) * (1 - t) + snappedX(slot, lower + 1) * t);
+        private float slotX(PromoSlot slot, float page) {
+            if (viewportDp <= 402) return (slot.offset - page) * step;
+            float from = page < 0 ? slot.previousX : slot.centerX;
+            float to = page < 0 ? slot.centerX : slot.nextX;
+            return from + (to - from) * smooth(page < 0 ? 1 + page : page);
         }
 
         private float snappedX(int slot, int anchor) {
@@ -1650,8 +1728,12 @@ public final class HomeView extends FrameLayout {
 
         @Override
         protected void onDetachedFromWindow() {
-            stopStationMotion();
             cancelSettle();
+            if (pendingDismissal != null) {
+                detail.animate().cancel();
+                post(this::finishDismissal);
+            }
+            stopStationMotion();
             super.onDetachedFromWindow();
         }
     }

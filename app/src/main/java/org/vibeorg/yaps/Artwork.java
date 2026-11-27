@@ -62,6 +62,12 @@ final class Artwork {
         return new BundledArtworkView(context, cover, symbol, local, main);
     }
 
+    void prepareLocal(Runnable work) {
+        if (local.isShutdown()) return;
+        try { local.execute(work); }
+        catch (RejectedExecutionException closed) { /* The activity was destroyed. */ }
+    }
+
     Artwork() {
         worker.allowCoreThreadTimeOut(true);
     }

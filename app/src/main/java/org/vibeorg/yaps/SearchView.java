@@ -328,8 +328,17 @@ final class SearchView extends FrameLayout implements TextWatcher {
                     draw();
                 });
                 boolean online = useProviders && hasNetwork();
+                SearchResults.Page[] titlePages = new SearchResults.Page[SearchResults.SOURCES];
                 SearchResults.Page[] pages = !useProviders ? finishedPages()
-                        : online ? catalog.searchPages(text, cursors) : new SearchResults.Page[SearchResults.SOURCES];
+                        : online ? catalog.searchPages(text, cursors, (source, page) -> host.runOnUiThread(() -> {
+                            if (request != generation || !loading || !isAttachedToWindow() || host.isDestroyed()) return;
+                            titlePages[source] = page;
+                            SearchResults interim = new SearchResults(text);
+                            interim.append(cursors, titlePages, seeds);
+                            matches = interim.items(0);
+                            retainingResults = !matches.isEmpty();
+                            redrawAt(scroll.getScrollY());
+                        })) : new SearchResults.Page[SearchResults.SOURCES];
                 if (Thread.currentThread().isInterrupted()) return;
                 model.append(cursors, pages, seeds);
                 List<Catalog.Item> music = model.items(1);

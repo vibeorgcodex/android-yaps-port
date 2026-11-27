@@ -30,6 +30,7 @@ final class BackdropSource extends FrameLayout {
     private Canvas captureCanvas;
     private boolean sourceDirty = true;
     private boolean sampling;
+    private boolean glassSamplingEnabled = true;
     private final ViewTreeObserver.OnScrollChangedListener contentScrolled = () -> sourceDirty = true;
 
     BackdropSource(Context context) {
@@ -54,6 +55,12 @@ final class BackdropSource extends FrameLayout {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) bindGlassIn(group.getChildAt(i));
         }
+    }
+
+    void setGlassSamplingEnabled(boolean enabled) {
+        if (glassSamplingEnabled == enabled) return;
+        glassSamplingEnabled = enabled;
+        if (enabled) sourceDirty = true;
     }
 
     void bind(View target, BottomChromeView.Glass glass) {
@@ -100,7 +107,7 @@ final class BackdropSource extends FrameLayout {
 
     @Override public void onDescendantInvalidated(View child, View target) {
         super.onDescendantInvalidated(child, target);
-        if (sampling || sourceDirty || glasses.isEmpty()) return;
+        if (!glassSamplingEnabled || sampling || sourceDirty || glasses.isEmpty()) return;
         // Invalidation of a glass sibling (e.g. fading feedback) never enters this source.
         // A change between two distant glasses also cannot affect either blurred aperture.
         if (target.getWidth() == 0 || target.getHeight() == 0
@@ -122,7 +129,7 @@ final class BackdropSource extends FrameLayout {
     }
 
     private boolean prepareFrame() {
-        if (glasses.isEmpty() || !isShown()) return true;
+        if (!glassSamplingEnabled || glasses.isEmpty() || !isShown()) return true;
         getLocationInWindow(origin);
         sampleArea.setEmpty();
         for (int i = glasses.size() - 1; i >= 0; i--) {
