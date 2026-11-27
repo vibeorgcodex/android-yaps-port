@@ -1,0 +1,195 @@
+{
+  "android_sdk": 26,
+  "checks": {
+    "compact-search-providers": {
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "passed": true,
+      "run": "stock-ui",
+      "measurements": {
+        "cpu_ms": 4773,
+        "elapsed_ms": 3771,
+        "cpu_percent_of_one_core": 126.6,
+        "pss_start_kib": 50785,
+        "pss_end_kib": 56982
+      },
+      "transcript": "compact-search-providers.txt"
+    },
+    "compact-mix-art": {
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "passed": true,
+      "run": "stock-ui",
+      "measurements": {
+        "cpu_ms": 29760,
+        "elapsed_ms": 46644,
+        "cpu_percent_of_one_core": 63.8,
+        "pss_start_kib": 47476,
+        "pss_end_kib": 97694
+      },
+      "transcript": "compact-mix-art.txt",
+      "handoffs": 6,
+      "sampled_frames": 32,
+      "artwork_dropouts": 0
+    },
+    "tablet-search-providers": {
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "passed": true,
+      "run": "stock-ui",
+      "measurements": {
+        "cpu_ms": 3342,
+        "elapsed_ms": 2653,
+        "cpu_percent_of_one_core": 126.0,
+        "pss_start_kib": 55658,
+        "pss_end_kib": 58324
+      },
+      "transcript": "tablet-search-providers.txt"
+    },
+    "reference-search-providers": {
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "passed": true,
+      "run": "configured-ui",
+      "measurements": {
+        "cpu_ms": 3988,
+        "elapsed_ms": 3275,
+        "cpu_percent_of_one_core": 121.8,
+        "pss_start_kib": 57570,
+        "pss_end_kib": 60347
+      },
+      "transcript": "reference-search-providers.txt"
+    },
+    "reference-mix-art": {
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "passed": true,
+      "run": "configured-ui",
+      "measurements": {
+        "cpu_ms": 41650,
+        "elapsed_ms": 61637,
+        "cpu_percent_of_one_core": 67.6,
+        "pss_start_kib": 51790,
+        "pss_end_kib": 101976
+      },
+      "transcript": "reference-mix-art.txt",
+      "handoffs": 6,
+      "sampled_frames": 34,
+      "artwork_dropouts": 0
+    },
+    "reference-feedback-save": {
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "passed": true,
+      "run": "feedback",
+      "measurements": {
+        "cpu_ms": 3027,
+        "elapsed_ms": 5618,
+        "cpu_percent_of_one_core": 53.9,
+        "pss_start_kib": 42948,
+        "pss_end_kib": 44544
+      },
+      "transcript": "reference-feedback-save.txt"
+    },
+    "reference-feedback-like": {
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "passed": true,
+      "run": "feedback",
+      "measurements": {
+        "cpu_ms": 2880,
+        "elapsed_ms": 6003,
+        "cpu_percent_of_one_core": 48.0,
+        "pss_start_kib": 43166,
+        "pss_end_kib": 44457
+      },
+      "transcript": "reference-feedback-like.txt"
+    },
+    "tablet-mix-art": {
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "passed": true,
+      "run": "tablet-recheck",
+      "measurements": {
+        "cpu_ms": 39819,
+        "elapsed_ms": 51497,
+        "cpu_percent_of_one_core": 77.3,
+        "pss_start_kib": 55803,
+        "pss_end_kib": 124958
+      },
+      "transcript": "tablet-mix-art.txt",
+      "handoffs": 6,
+      "sampled_frames": 38,
+      "artwork_dropouts": 0
+    }
+  },
+  "passed": true,
+  "sampled_frames": 104,
+  "artifacts": {
+    "stock-ui": [
+      {
+        "package": "org.vibeorg.yaps",
+        "installed_sha256": "6254d620ec992510c98f0a54dc76898b6629fbc46c6989b6fae1cdf26c821416",
+        "compared_with": "build/qa1511/final/stock/ProtoPlus-Android-1.5.11.apk"
+      },
+      {
+        "package": "org.vibeorg.yaps.test",
+        "installed_sha256": "0b52f9da37b4b4ac8996d29f97f77d1b422ffebb85dc7d1b5535fb3563a0b730",
+        "compared_with": "build/qa1511/final/checks.apk"
+      }
+    ],
+    "configured-ui": [
+      {
+        "package": "org.vibeorg.yaps",
+        "installed_sha256": "f160c47f3bd797d64b371aeae50fb98758f8497272e76d5dcdcba47f21db9aba",
+        "compared_with": "build/qa1511/final/preconfigured/ProtoPlus-Android-1.5.11.apk"
+      },
+      {
+        "package": "org.vibeorg.yaps.test",
+        "installed_sha256": "0b52f9da37b4b4ac8996d29f97f77d1b422ffebb85dc7d1b5535fb3563a0b730",
+        "compared_with": "build/qa1511/final/checks.apk"
+      }
+    ],
+    "feedback": [
+      {
+        "package": "org.vibeorg.yaps",
+        "installed_sha256": "6254d620ec992510c98f0a54dc76898b6629fbc46c6989b6fae1cdf26c821416",
+        "compared_with": "build/qa1511/final/stock/ProtoPlus-Android-1.5.11.apk"
+      },
+      {
+        "package": "org.vibeorg.yaps.test",
+        "installed_sha256": "0b52f9da37b4b4ac8996d29f97f77d1b422ffebb85dc7d1b5535fb3563a0b730",
+        "compared_with": "build/qa1511/final/checks.apk"
+      }
+    ],
+    "tablet-recheck": [
+      {
+        "package": "org.vibeorg.yaps",
+        "installed_sha256": "6254d620ec992510c98f0a54dc76898b6629fbc46c6989b6fae1cdf26c821416",
+        "compared_with": "build/qa1511/final/stock/ProtoPlus-Android-1.5.11.apk"
+      },
+      {
+        "package": "org.vibeorg.yaps.test",
+        "installed_sha256": "6153f9df2de18e0ae9b2e45cbfb26193dc92823e8100ef61a43a385332aef65b",
+        "compared_with": "build/qa1511/final/isolated-checks.apk"
+      }
+    ]
+  },
+  "tablet_recheck": "QA dismissal carried across profiles and could remove the station required later in the same check. Playback now runs before dismissal, and each viewport starts with its own clean Mix cursor and dismissal state."
+}

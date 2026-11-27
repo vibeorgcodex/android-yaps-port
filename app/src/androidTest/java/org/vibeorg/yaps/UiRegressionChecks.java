@@ -58,6 +58,11 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                 target.deleteSharedPreferences("regression_" + base);
             }
         }
+        if ("mix-art".equals(scope)) {
+            // Dismissing a card must not change the deck for the next viewport.
+            new AppSession(target, false, true).preferences("yaps.home").edit()
+                    .remove("dismissed").remove("cursor").commit();
+        }
         boolean intro = "feedback-save".equals(scope) || "feedback-like".equals(scope);
         boolean publicDemo = "public-book-showcase".equals(scope) && target.getResources().getBoolean(R.bool.initial_demo_mode);
         if (intro || publicDemo || "discovery-shelves".equals(scope)) new AppSession(target, false, true).switchMode(true);

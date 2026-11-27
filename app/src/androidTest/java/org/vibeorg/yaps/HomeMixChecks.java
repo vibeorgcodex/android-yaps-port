@@ -48,7 +48,6 @@ final class HomeMixChecks {
         });
         String gestures = HomeScrollChecks.run(runner, host);
         String artwork = checkArtworkContinuity(runner, host);
-        checkDismissAfterTabSwitch(runner, host);
         findStation(runner, host);
         if (onUi(runner, host::chromeMusicPlaying)) {
             onUi(runner, () -> { host.toggleChromePlayer(); return null; });
@@ -61,6 +60,7 @@ final class HomeMixChecks {
             throw new AssertionError("Playback inserted a separate button on the mix card");
         onUi(runner, () -> host.findViewById(R.id.promo_center_art).performClick());
         await(() -> onUi(runner, () -> !host.chromeMusicPlaying()), "Tapping the station artwork did not pause it");
+        checkDismissAfterTabSwitch(runner, host);
         String demoAlbum = checkCleanDemo(runner, activity, host, catalog.local());
         return "Clean demo album with portrait and artist navigation: «" + demoAlbum + "»; " + geometry + "; "
                 + gestures + "; " + artwork + "; dismissal survived switching tabs; 8 aligned bylines at 138–272 dp;"

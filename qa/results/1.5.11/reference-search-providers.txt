@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS search-providers 2 checks; viewport_dp=402x874
+workload_cpu_ms=3988 elapsed_ms=3275 initial_pss_kib=57570 final_pss_kib=60347
+Home is attached and accepts input
+Both non-bundled titles reached the UI before the unrelated music request finished. Verified separate HTTPS key headers, paging and the Google volume without a cover.
+
+INSTRUMENTATION_CODE: -1

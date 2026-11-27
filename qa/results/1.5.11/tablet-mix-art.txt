@@ -1,0 +1,7 @@
+INSTRUMENTATION_RESULT: stream=
+PASS mix-art 2 checks; viewport_dp=800x1100
+workload_cpu_ms=39819 elapsed_ms=51497 initial_pss_kib=55803 final_pss_kib=124958
+Home is attached and accepts input
+Clean demo album with portrait and artist navigation: «Из цветов и темноты»; Artist/rectangle corner alpha 57/108, radial samples 103/100, maximum film glow alpha at viewport edge on 5 sizes=3/255 before 50% layer opacity; Home fade sampled at 9 offsets, 10 rapid reversals peaked at 15 px, release drift 0 px; cancel, two-finger handoff and native scrolling passed; Six forward/reverse handoffs reused their cover in 38 sampled frames with no blank or detach; dismissal survived switching tabs; 8 aligned bylines at 138–272 dp; station artwork started and paused «Outfoxing the Fox»
+
+INSTRUMENTATION_CODE: -1

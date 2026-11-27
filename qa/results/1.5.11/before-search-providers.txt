@@ -1,0 +1,16 @@
+INSTRUMENTATION_RESULT: stream=
+FAIL search-providers
+java.lang.AssertionError: Completed 1 checks
+Home is attached and accepts input
+QA_FAILURE_FRAME=/storage/emulated/0/Android/data/org.vibeorg.yaps/files/qa-failed-search-providers-4725251.png
+
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:143)
+	at org.vibeorg.yaps.LibraryChecks.runScreenChecks(LibraryChecks.java:87)
+	at org.vibeorg.yaps.LibraryChecks.onStart(LibraryChecks.java:35)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2074)
+Caused by: java.lang.AssertionError: Provider results absent before the delayed music response. Film/Book HTTP requests 1/1
+	at org.vibeorg.yaps.SearchProviderChecks.run(SearchProviderChecks.java:99)
+	at org.vibeorg.yaps.UiRegressionChecks.run(UiRegressionChecks.java:85)
+	... 3 more
+
+INSTRUMENTATION_CODE: 0

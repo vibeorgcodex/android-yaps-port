@@ -1,0 +1,45 @@
+{
+  "suites": [
+    "search-providers",
+    "mix-art"
+  ],
+  "profiles": [
+    "reference"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-search-providers",
+      "pass": false,
+      "error": "search-providers failed, see reference-search-providers.txt",
+      "focused_window_after_failure": "Window{4570dc7 u0 com.android.settings/com.android.settings.Settings$NetworkDashboardActivity}",
+      "elapsed_s": 45.98
+    },
+    {
+      "name": "reference-mix-art",
+      "pass": false,
+      "error": "mix-art failed, see reference-mix-art.txt",
+      "focused_window_after_failure": "Window{4570dc7 u0 com.android.settings/com.android.settings.Settings$NetworkDashboardActivity}",
+      "elapsed_s": 33.87
+    }
+  ],
+  "status": "failed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "21c7bce2a5dd8d010fe30bfa14905692100ec69f50fd7f69c9a7b21c27d8390a",
+      "compared_with": "build/qa1510/preconfigured/ProtoPlus-Android-1.5.10.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "a01eed8e024a5f36416664b54b1472d8e6f7df6d86a9cad70d85aab60f198782",
+      "compared_with": "app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk"
+    }
+  ]
+}
