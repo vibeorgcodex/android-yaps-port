@@ -1,0 +1,34 @@
+{
+  "stock": {
+    "ProtoPlus-Android-1.5.11-Demo-Likes.apk": {
+      "google_books": false,
+      "poiskkino_dev": false
+    },
+    "ProtoPlus-Android-1.5.11-Demo-Plus.apk": {
+      "google_books": false,
+      "poiskkino_dev": false
+    },
+    "ProtoPlus-Android-1.5.11.apk": {
+      "google_books": false,
+      "poiskkino_dev": false
+    }
+  },
+  "preconfigured": {
+    "ProtoPlus-Android-1.5.11-Demo-Likes.apk": {
+      "google_books": true,
+      "poiskkino_dev": true
+    },
+    "ProtoPlus-Android-1.5.11-Demo-Plus.apk": {
+      "google_books": true,
+      "poiskkino_dev": true
+    },
+    "ProtoPlus-Android-1.5.11.apk": {
+      "google_books": true,
+      "poiskkino_dev": true
+    },
+    "ProtoPlus-Personal-1.5.11.apk": {
+      "google_books": true,
+      "poiskkino_dev": true
+    }
+  }
+}
