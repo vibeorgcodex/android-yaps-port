@@ -34,7 +34,7 @@ final class OpenMedia {
     private OpenMedia() {}
 
     static boolean bundledVideoPreview(Catalog.Item item) {
-        return ("movie".equals(item.type) || "series".equals(item.type) || "episode".equals(item.type))
+        return ("movie".equals(item.type) || "series".equals(item.type) || "episode".equals(item.type) || "ott-title".equals(item.type))
                 && (item.media.isEmpty() || item.media.startsWith("asset:///media/ios/"));
     }
 

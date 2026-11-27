@@ -40,7 +40,7 @@ final class PersonalPromoChecks {
         }
         int carousel = cinema ? R.id.service_cinema_promo : R.id.service_books_promo;
         if (featured.isEmpty()) {
-            if (ui(runner, () -> host.findViewById(carousel) != null)) throw new AssertionError("Empty or artless source received a promo");
+            if (!ui(runner, () -> host.findViewById(carousel) != null)) throw new AssertionError("The shared layout must retain a promo with partial data");
             return;
         }
         int cover = cinema ? R.id.service_movie_cover : R.id.service_book_cover;
@@ -94,7 +94,7 @@ final class PersonalPromoChecks {
                 View card = cinema ? (View) center.getParent() : center;
                 if (!item.title.contentEquals(card.getContentDescription())) return false;
                 if (logo != null && !contains(card, logo)) return false;
-                return !cinema || hasAction(card, item.media.isEmpty() ? "Подробнее" : "Смотреть");
+                return !cinema || hasAction(card, host.isPlayable(item) ? "Смотреть" : "Подробнее");
             }), "The centered personal promo should show its exact image, title, logo and available action");
         } finally {
             expected.recycle();

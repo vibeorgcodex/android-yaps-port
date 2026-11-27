@@ -55,7 +55,8 @@ final class PublicBookShowcase {
                     !resource.getString("id").matches("bookmate-[A-Za-z0-9_.-]{1,160}"))
                 throw new JSONException("Invalid public edition");
             JSONObject values = new JSONObject(resource.toString()).put("source", SOURCE);
-            if (values.optString("title").isEmpty()) {
+            if (values.optString("title").isEmpty() || !("book".equals(type) || "audiobook".equals(type))
+                    && values.optString("title").equalsIgnoreCase("Featured Post")) {
                 String nested=names.get(resource.optString("target"));
                 values.put("title",nested!=null && !nested.isEmpty()? nested : kindName(type));
             }
@@ -91,6 +92,20 @@ final class PublicBookShowcase {
         return result;
     }
 
+    static String displayTitle(String value, String fallback) {
+        String title = value.trim();
+        if (title.isEmpty() || !title.matches("(?s).*\\p{IsCyrillic}.*")) {
+            switch (title.toLowerCase(java.util.Locale.ROOT)) {
+                case "featured post": return "Рекомендуем";
+                case "new releases": return "Новинки";
+                case "popular": return "Популярное";
+                case "bestsellers": return "Бестселлеры";
+                default: return fallback;
+            }
+        }
+        return title;
+    }
+
     static String kindName(String type) {
         switch(type) {
             case "book": return "Книга";
@@ -104,7 +119,7 @@ final class PublicBookShowcase {
             case "publisher": return "Издательство";
             case "podcast": return "Подкаст";
             case "podcast_episode": return "Эпизод подкаста";
-            default: return type;
+            default: return "Подборка";
         }
     }
 
@@ -114,7 +129,7 @@ final class PublicBookShowcase {
         JSONObject row=groups.get(key);
         if (row==null) return "";
         String title=row.optString("title");
-        return title.isEmpty()? row.optJSONArray("key").optString(1) : title;
+        return displayTitle(title, "Подборка книг");
     }
 
     Catalog.Item resource(String key) { return items.get(key); }
@@ -128,7 +143,7 @@ final class PublicBookShowcase {
             JSONObject section=sections.optJSONObject(i);
             if (section == null) continue;
             List<Catalog.Item> cards=placements(section.optJSONArray("items"),general);
-            String heading=section.optString("title");
+            String heading = displayTitle(section.optString("title"), "Подборка книг");
             if (!cards.isEmpty()) rows.add(new Catalog.Shelf(heading,TITLE,SOURCE,false,cards));
         }
         return rows;
@@ -174,6 +189,12 @@ final class PublicBookShowcase {
         return copy!=null ? copy : owned.get(item.type+":"+canonicalEdition(item.url,item.type));
     }
 
+    String editionLink(Catalog.Item item) {
+        if (!contains(item) || !("book".equals(item.type) || "audiobook".equals(item.type))) return "";
+        if (!item.url.isEmpty()) return item.url;
+        return "https://books.yandex.ru/" + item.type + "s/" + item.id.substring("bookmate-".length());
+    }
+
     List<Catalog.Shelf> rows(boolean audio, boolean general) {
         List<Catalog.Shelf> result = new ArrayList<>();
         String type = audio ? "audiobook" : "book";
@@ -182,7 +203,19 @@ final class PublicBookShowcase {
             for (Catalog.Item item : shelf.items) {
                 if (type.equals(item.type) && (!general || general(item))) selected.add(item);
             }
-            if (!selected.isEmpty()) result.add(new Catalog.Shelf(shelf.title, TITLE, SOURCE, false, selected));
+            if (!selected.isEmpty()) result.add(new Catalog.Shelf(displayTitle(shelf.title, audio ? "Аудиокниги" : "Подборка книг"), TITLE, SOURCE, false, selected));
+        }
+        for (String groupKey : groups.keySet()) {
+            for (Catalog.Shelf group : groupRows(groupKey, general)) {
+                List<Catalog.Item> cards = new ArrayList<>();
+                for (Catalog.Item item : group.items) {
+                    Catalog.Item effective = type.equals(item.type) ? item : resource(edition(item).optString("target"));
+                    if (effective != null && type.equals(effective.type) && (!general || general(effective))) cards.add(effective);
+                }
+                if (cards.isEmpty()) continue;
+                boolean duplicate = result.stream().anyMatch(row -> row.title.equals(group.title));
+                if (!duplicate) result.add(new Catalog.Shelf(group.title, TITLE, SOURCE, false, cards));
+            }
         }
         return result;
     }

@@ -27,7 +27,11 @@ final class KinopoiskFilms {
 
     static String id(Catalog.Item item) {
         if (item.id.matches("kp-[1-9][0-9]{0,9}")) return item.id;
-        Matcher match = link(item.url);
+        return id(item.url);
+    }
+
+    static String id(String url) {
+        Matcher match = link(url);
         return match.find() ? "kp-" + match.group(2) : "";
     }
 

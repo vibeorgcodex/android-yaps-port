@@ -238,7 +238,7 @@ final class ServiceView extends FrameLayout {
         renderFilters();
     }
 
-    private int filterCount() { return host.usesPersonalCatalog() ? (tab == CINEMA ? 1 : 2) : host.isDemoMode() ? 2 : FILTERS[tab].length; }
+    private int filterCount() { return host.usesPersonalCatalog() ? 2 : host.isDemoMode() ? 2 : FILTERS[tab].length; }
 
     private void renderFilters() {
         filterButtons.removeAllViews();
@@ -277,7 +277,7 @@ final class ServiceView extends FrameLayout {
         recentlyHeardRow = null;
         artistButtons.clear();
         headerFade.bind(content);
-        if (tab == MUSIC && filter == 0 && host.usesPersonalCatalog()) {
+        if (tab == MUSIC && filter == 0 && host.usesPersonalCatalog() && host.hasOwnerWave()) {
             personalHero = new PersonalWaveHero(host, this, statusInset, session);
             content.addView(personalHero, new LayoutParams(-1, -1));
             personalHero.updatePlayback(currentTrack, playing);
@@ -302,24 +302,13 @@ final class ServiceView extends FrameLayout {
         column.setPadding(0, filter != 0 && tab == MUSIC ? statusInset : 0, 0, host.chromeClearance() + dp(16));
         feed.addView(column, new ScrollView.LayoutParams(-1, -2));
         content.addView(feed, new LayoutParams(-1, -1));
-        if (host.usesPersonalCatalog()) {
+        if (host.usesPersonalCatalog() && (tab != CINEMA || filter == 0)) {
             List<Catalog.Shelf> rows = tab == BOOKS && filter == 1 ? host.audiobookRows() : host.discoveryRows(tab);
-            List<Promo> featured = personalPromos(rows);
-            if (featured.isEmpty()) {
+            if (tab == CINEMA) personalCinema(column, rows);
+            else if (tab == BOOKS) personalBooks(column, rows, filter == 1);
+            else {
                 column.setPadding(0, statusInset + dp(NAV_HEIGHT), 0, column.getPaddingBottom());
-            } else if (tab == CINEMA) {
-                cinemaHero(column, featured);
-            } else {
-                bookHero(column, featured, filter == 1);
-            }
-            CatalogShelves shelfViews = new CatalogShelves(host);
-            shelfViews.personal(column, rows, tab);
-            if (tab == BOOKS) {
-                List<Catalog.Shelf> publicRows = host.publicBookRows(filter == 1, false);
-                if (!publicRows.isEmpty() || host.hasPublicBookNavigation()) {
-                    shelfViews.heading(column, PublicBookShowcase.TITLE, true, false, () -> host.openPublicBooks(filter == 1));
-                    if (!publicRows.isEmpty()) shelfViews.personal(column, publicRows, BOOKS);
-                }
+                new CatalogShelves(host).personal(column, rows, tab);
             }
             return;
         }
@@ -334,29 +323,65 @@ final class ServiceView extends FrameLayout {
         }
     }
 
-    private List<Promo> personalPromos(List<Catalog.Shelf> rows) {
+    private void personalCinema(LinearLayout column, List<Catalog.Shelf> rows) {
         List<Promo> promos = new ArrayList<>();
-        if (tab == MUSIC) return promos;
-        Set<String> seen = new HashSet<>();
-        for (Catalog.Shelf row : rows) {
-            for (Catalog.Item item : row.items) {
-                if (seen.contains(item.key())) continue;
-                if (tab == CINEMA) {
-                    if (!isMovie(item) && !"ott-title".equals(item.type)
-                            && !"video".equals(item.type) && !"episode".equals(item.type)) continue;
+        Set<String> chosen = new HashSet<>();
+        for (boolean dedicated : new boolean[]{true, false}) {
+            for (Catalog.Shelf row : rows) {
+                if (promos.size() >= 6) break;
+                if (dedicated ? !PersonalPresentation.promo(row) : PersonalPresentation.hideCinema(row)
+                        || PersonalPresentation.announcement(row) || PersonalPresentation.channels(row)) continue;
+                for (Catalog.Item item : row.items) {
+                    if (!item.isCinema() || item.isOtt() && !"ott-title".equals(item.type) || !chosen.add(item.key())) continue;
                     CinemaPromoArtwork art = CinemaPromoArtwork.fromPersonal(item);
-                    if (art == null) continue;
+                    if (art == null) art = CinemaPromoArtwork.forFilm(host, item);
                     promos.add(new Promo(item, art.scene, art.logo, art.lead, item.media, true));
-                } else {
-                    if (!(filter == 1 ? "audiobook" : "book").equals(item.type)
-                            || PersonalCatalog.path(item.image).isEmpty()) continue;
-                    promos.add(new Promo(item, IosAssets.artworkKey(item), "", item.description, item.media, false));
+                    if (promos.size() >= 6) break;
                 }
-                seen.add(item.key());
-                if (promos.size() == 6) return promos;
             }
         }
-        return promos;
+        if (promos.isEmpty()) column.setPadding(0, statusInset + dp(NAV_HEIGHT), 0, column.getPaddingBottom());
+        else cinemaHero(column, promos);
+        List<Catalog.Shelf> visible = new ArrayList<>();
+        for (Catalog.Shelf shelf : rows) if (!PersonalPresentation.hideCinema(shelf)) visible.add(shelf);
+        new CatalogShelves(host).personal(column, visible, CINEMA);
+    }
+
+    private void personalBooks(LinearLayout column, List<Catalog.Shelf> owner, boolean narration) {
+        List<Catalog.Shelf> editorial = host.publicBookRows(narration, false);
+        List<Catalog.Shelf> rows = new ArrayList<>(owner);
+        rows.addAll(editorial);
+        if (rows.size() < 8) {
+            Set<String> headings = new HashSet<>();
+            for (Catalog.Shelf row : rows) headings.add(Catalog.normalize(row.title));
+            for (Catalog.Shelf row : host.signedOutBookRows(narration))
+                if (headings.add(Catalog.normalize(row.title))) rows.add(row);
+        }
+        List<Catalog.Item> lead = new ArrayList<>();
+        Set<String> used = new HashSet<>();
+        String type = narration ? "audiobook" : "book";
+        Catalog.Shelf chart = null;
+        for (Catalog.Shelf row : rows) {
+            if (chart == null && PersonalPresentation.monthly(row)) chart = row;
+            for (Catalog.Item book : row.items) {
+                if (lead.size() == 6) break;
+                if (type.equals(book.type) && (!IosAssets.artworkKey(book).isEmpty() || book.image.startsWith("https://"))
+                        && used.add(book.key())) lead.add(book);
+            }
+        }
+        if (lead.isEmpty() && !rows.isEmpty()) {
+            for (Catalog.Shelf row : rows) for (Catalog.Item book : row.items)
+                if (lead.size() < 6 && type.equals(book.type) && used.add(book.key())) lead.add(book);
+        }
+        List<Promo> promos = new ArrayList<>();
+        for (Catalog.Item item : lead) promos.add(new Promo(item, IosAssets.artworkKey(item), "",
+                BookDescriptions.shortSynopsis(item.description), item.media, false));
+        if (!promos.isEmpty()) bookHero(column, promos, narration);
+        else column.setPadding(0, statusInset + dp(NAV_HEIGHT), 0, column.getPaddingBottom());
+        if (chart != null) rows.remove(chart);
+        rows.add(0, new Catalog.Shelf(narration ? "Топ аудиокниг за месяц" : "Топ книг за месяц", "", "", true,
+                chart == null ? Collections.emptyList() : limit(chart.items, 10)));
+        new CatalogShelves(host).personal(column, rows, BOOKS);
     }
 
     private void cinema(LinearLayout column) {
@@ -513,7 +538,7 @@ final class ServiceView extends FrameLayout {
         buttons.setGravity(Gravity.CENTER);
         buttons.setPadding(0, dp(12), 0, dp(12));
         meta.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
-        boolean available = !host.usesPersonalCatalog() || !promo.item.media.isEmpty();
+        boolean available = host.isPlayable(promo.item);
         View watch = available ? action("Смотреть", "iconPlay", true, () -> primaryAction.accept(promo.playable()))
                 : action("Подробнее", "", true, () -> host.open(promo.item));
         buttons.addView(watch, new LinearLayout.LayoutParams(-2, dp(48)));
@@ -589,8 +614,6 @@ final class ServiceView extends FrameLayout {
 
         if (!discovery.isEmpty()) {
             CatalogShelves shelves = new CatalogShelves(host);
-            if (host.hasPublicBookNavigation() || !host.publicBookRows(narration, true).isEmpty())
-                shelves.heading(column, PublicBookShowcase.TITLE, true, false, () -> host.openPublicBooks(narration));
             for (Catalog.Shelf section : discovery) shelves.media(column, section.title, section.items, BOOKS, section.ranked);
             return;
         }
@@ -643,8 +666,7 @@ final class ServiceView extends FrameLayout {
                 Promo item = promos.get(index);
                 FrameLayout slotView = new FrameLayout(host);
                 slotView.setClipChildren(false);
-                View cover = narration ? host.usesPersonalCatalog() ? host.exactArtwork(item.art, 12)
-                        : new IosShelfUi(host).image(item.item, 12) : bookCover(item.item, item.art);
+                View cover = narration ? new IosShelfUi(host).image(item.item, 12) : bookCover(item.item, item.art);
                 if (centered) cover.setId(R.id.service_book_cover);
                 LayoutParams coverParams = new LayoutParams(coverWidth,
                         coverHeight, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -696,7 +718,7 @@ final class ServiceView extends FrameLayout {
             else host.open(current.item);
         }), new LayoutParams(-2, -1));
         if (host.usesPersonalCatalog()) {
-            String caption = current.blurb.isEmpty() ? current.item.title : current.blurb;
+            String caption = current.blurb.isEmpty() ? current.item.title : BookDescriptions.shortSynopsis(current.blurb);
             if (current.blurb.isEmpty() && !current.item.subtitle.isEmpty()) caption += " · " + current.item.subtitle;
             description.setText(Catalog.bindShortWords(caption));
             return;
@@ -1371,7 +1393,7 @@ final class ServiceView extends FrameLayout {
         org.json.JSONObject context = host.personalWaveContext(station.item);
         // A kit context without its own shape may still carry the current artist's portrait as generic art.
         // Keep the native petal in that case; the unmasked artist image belongs in the hero.
-        String artwork = context.length() == 0 ? station.item.image : context.optString("artworkAsset");
+        String artwork = context.optString("artworkAsset");
         if (artwork.isEmpty()) artwork = context.optString("shapeAsset");
         if (!PersonalCatalog.path(artwork).isEmpty() || artwork.startsWith("https://")) {
             String source = artwork;
@@ -1536,7 +1558,8 @@ final class ServiceView extends FrameLayout {
     }
 
     private FrameLayout bookCover(Catalog.Item item, String art) {
-        return new BookFigure(host, !host.usesPersonalCatalog() && BookEditionArt.published(item.url) ? host.art(item, 0) : coverBox(item, art, 0));
+        return new BookFigure(host, !host.usesPersonalCatalog() && BookEditionArt.published(item.url) || art.isEmpty()
+                ? host.art(item, 0) : coverBox(item, art, 0));
     }
 
     private FrameLayout coverBox(Catalog.Item item, String key, float radius) {

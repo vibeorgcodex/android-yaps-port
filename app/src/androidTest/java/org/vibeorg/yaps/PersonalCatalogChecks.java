@@ -56,13 +56,26 @@ final class PersonalCatalogChecks {
             if (tab == 1) tap(runner, host, "Для вас");
             List<Catalog.Shelf> rows = catalog.discoveryRows(tab);
             PersonalPromoChecks.inspect(runner, host, rows, tab, false);
+            if (tab == 2) {
+                tap(runner, host, "Спорт");
+                waitUntil(() -> ui(runner, () -> host.getWindow().getDecorView().findViewWithTag("sports-promo") != null),
+                        "the shared sports promotion is in the personal cinema tab");
+                tap(runner, host, "Кино");
+                for (Catalog.Shelf row : rows) if (PersonalPresentation.hideCinema(row))
+                    check(ui(runner, () -> find(host.getWindow().getDecorView(), row.title) == null), "hidden service title absent");
+                rows = rows.stream().filter(row -> !PersonalPresentation.hideCinema(row)
+                        && !PersonalPresentation.announcement(row) && !PersonalPresentation.channels(row))
+                        .collect(java.util.stream.Collectors.toList());
+            } else if (tab == 3) rows = rows.stream().filter(row -> !PersonalPresentation.monthly(row))
+                    .collect(java.util.stream.Collectors.toList());
             int[] observed = assertRows(runner, host, rows);
             shelves += rows.size(); shortRows += observed[0]; emptyRows += observed[1];
             if (tab == 3) {
                 tap(runner, host, "Аудиокниги");
                 rows = catalog.audiobookRows();
                 PersonalPromoChecks.inspect(runner, host, rows, tab, true);
-                observed = assertRows(runner, host, rows);
+                observed = assertRows(runner, host, rows.stream().filter(row -> !PersonalPresentation.monthly(row))
+                        .collect(java.util.stream.Collectors.toList()));
                 shelves += rows.size(); shortRows += observed[0]; emptyRows += observed[1];
             }
         }
@@ -209,9 +222,9 @@ final class PersonalCatalogChecks {
         check(unavailable != null, "fixture also contains the same kind of title without mapped media");
         Catalog.Item video = source, onlineOnly = unavailable;
         runner.runOnMainSync(() -> host.open(onlineOnly));
-        check(ui(runner, () -> host.findViewById(R.id.movie_preview) == null
-                && find(host.getWindow().getDecorView(), "Открыть на Кинопоиске") != null),
-                "unmapped OTT title offers only the real provider for watching");
+        check(ui(runner, () -> host.findViewById(R.id.movie_preview) != null
+                && OpenMedia.bundledVideoPreview(onlineOnly) && host.isPlayable(onlineOnly)),
+                "Metadata-only title uses the existing internal preview with the same identity");
         check(SearchResults.domain(video) == 2 && CollectionView.Section.forItem(video)==CollectionView.Section.CINEMA,
                 "OTT uses the cinema category in search and the library");
         runner.runOnMainSync(() -> {

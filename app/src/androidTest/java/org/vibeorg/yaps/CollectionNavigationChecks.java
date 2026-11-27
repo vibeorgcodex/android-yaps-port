@@ -127,6 +127,21 @@ final class CollectionNavigationChecks {
             });
             awaitRoute(null);
             requireDescription("Изменить порядок");
+            click("Изменить порядок");
+            final View[] oldBlock = new View[1];
+            runner.runOnMainSync(() -> oldBlock[0] = route().findViewWithTag(CollectionView.Section.CINEMA));
+            click("Готово");
+            runner.runOnMainSync(() -> {
+                check(oldBlock[0] != null && oldBlock[0].getAnimation() == null && oldBlock[0].getParent() == null,
+                        "exiting sort discards the moving block immediately");
+                View current = route().findViewWithTag(CollectionView.Section.CINEMA);
+                check(current != null && current.getTranslationY() == 0 && current.getAnimation() == null,
+                        "only the settled static row remains on screen");
+                List<View> views = new ArrayList<>();
+                all(current, views);
+                check(views.stream().noneMatch(view -> view.getContentDescription() != null
+                        && view.getContentDescription().toString().startsWith("Действия ")), "small cover cards have no corner overflow");
+            });
             runner.runOnMainSync(() -> check(text(route(), tip) == null
                     && oldOrder.equals(prefs.getString("collection_sections.0", "")),
                     "leaving edit dismisses the hint and preserves the default until a real drag"));
@@ -212,6 +227,12 @@ final class CollectionNavigationChecks {
     private void click(String title) {
         runner.runOnMainSync(() -> {
             View view = text(route(), title);
+            if (view == null) {
+                List<View> tree = new ArrayList<>();
+                all(route(), tree);
+                view = tree.stream().filter(candidate -> title.equals(candidate.getContentDescription()))
+                        .findFirst().orElse(null);
+            }
             while (view != null && !view.isClickable()) {
                 view = view.getParent() instanceof View ? (View) view.getParent() : null;
             }

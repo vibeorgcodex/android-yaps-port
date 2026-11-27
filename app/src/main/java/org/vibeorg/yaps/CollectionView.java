@@ -240,6 +240,10 @@ final class CollectionView extends LinearLayout {
     }
 
     private void drawShelf() {
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (child instanceof ReorderBlock) ((ReorderBlock) child).stopReordering();
+        }
         content.removeAllViews();
         content.setPadding(0, ui.dp(57), 0, Math.max(ui.dp(16), host.chromeClearance() + ui.dp(16)));
         if (selectedShelf == 1 && !AutoDownloadCard.dismissed(settings)) {
@@ -351,8 +355,7 @@ final class CollectionView extends LinearLayout {
                     return true;
                 });
             }
-            View cell = editing ? cardView : withMenu(host, ui, cardView, item, () -> actions.itemMenu(item));
-            row.addView(cell, spaced(ui.dp(width), -2));
+            row.addView(cardView, spaced(ui.dp(width), -2));
         }
         strip.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
         block.addView(strip, new LayoutParams(-1, -2));
@@ -454,18 +457,6 @@ final class CollectionView extends LinearLayout {
         header.addView(ui.headline(section.title, 24, Color.WHITE), new LayoutParams(0, -2, 1));
         header.addView(grip());
         block.addView(header, new LayoutParams(-1, -2));
-    }
-
-    static FrameLayout withMenu(MainActivity host, IosShelfUi ui, View card, Catalog.Item item, Runnable action) {
-        FrameLayout frame = new FrameLayout(host);
-        frame.addView(card, new FrameLayout.LayoutParams(-1, -2));
-        FrameLayout more = ui.icon("iconMore", "Действия " + item.title, 32, 15, Color.WHITE, action);
-        View glyph = more.getChildAt(0);
-        glyph.setBackground(ui.capsule(0xaa151515, 12));
-        glyph.setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2));
-        glyph.setLayoutParams(new FrameLayout.LayoutParams(ui.dp(22), ui.dp(22), Gravity.CENTER));
-        frame.addView(more, new FrameLayout.LayoutParams(ui.dp(32), ui.dp(32), Gravity.TOP | Gravity.RIGHT));
-        return frame;
     }
 
     private View grip() {
@@ -636,11 +627,18 @@ final class CollectionView extends LinearLayout {
             }
         }
 
-        @Override protected void onDetachedFromWindow() {
+        void stopReordering() {
+            clearAnimation();
+            animate().cancel();
             removeCallbacks(lift);
             removeCallbacks(frame);
             if (dragging) persistOrder();
             dragging = false;
+            gripPressed = false;
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            stopReordering();
             super.onDetachedFromWindow();
         }
     }
@@ -658,6 +656,7 @@ final class CollectionView extends LinearLayout {
         float otherY = other.getY();
         float activeY = active.getY();
         boolean held = active instanceof ReorderBlock && ((ReorderBlock) active).dragging;
+        other.clearAnimation();
         other.animate().cancel();
         content.removeView(other);
         content.addView(other, content.indexOfChild(active) + (target < from ? 1 : 0));
@@ -672,7 +671,7 @@ final class CollectionView extends LinearLayout {
             @Override public void onLayoutChange(View v, int left, int top, int right, int bottom,
                                                 int oldLeft, int oldTop, int oldRight, int oldBottom) {
                 v.removeOnLayoutChangeListener(this);
-                if (v instanceof ReorderBlock && ((ReorderBlock) v).dragging) return;
+                if (!editing || v.getParent() != content || v instanceof ReorderBlock && ((ReorderBlock) v).dragging) return;
                 v.setTranslationY(previousY - top);
                 v.animate().translationY(0).setDuration(300)
                         .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();

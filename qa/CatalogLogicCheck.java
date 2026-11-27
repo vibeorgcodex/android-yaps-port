@@ -36,6 +36,25 @@ public final class CatalogLogicCheck {
         equal("Offline genre survives persistence", Catalog.Item.fromJson(film.toJson()).filmFact("genre"), "Драма");
         equal("Absent country remains absent", film.filmFact("country"), "");
 
+        org.json.JSONObject wiki = new org.json.JSONObject("{\"pages\":["
+                + "{\"id\":42,\"key\":\"Вымышленный_фильм\",\"title\":\"Вымышленный (фильм, 1999)\","
+                + "\"description\":\"фильм 1999 года\",\"thumbnail\":{\"url\":\"//assets.example/still.png\",\"width\":640,\"height\":360}},"
+                + "{\"id\":43,\"key\":\"Вымышленный_актёр\",\"title\":\"Вымышленный\",\"description\":\"актёр театра и кино\"}]}");
+        List<Catalog.Item> films = Catalog.publicFilmSearch(wiki, "Вымышленный");
+        equal("Online backup finds actual film metadata only", films.size(), 1);
+        equal("Online backup rejects thumbnail stills", films.get(0).image, "");
+        equal("Online backup preserves the known year", films.get(0).subtitle, "1999");
+        Catalog.Item poster = Catalog.movie(new org.json.JSONObject("{\"id\":42664,\"name\":\"Иван Васильевич меняет профессию\","
+                + "\"posterUrl\":\"https://assets.example/poster.jpg\",\"posterUrlPreview\":\"https://assets.example/preview.jpg\","
+                + "\"backdrop\":{\"url\":\"https://assets.example/still.jpg\"}}"));
+        equal("Official poster wins over promotional artwork", poster.image, "https://assets.example/poster.jpg");
+        equal("Editorial token is translated", PublicBookShowcase.displayTitle("Featured Post", "Подборка"), "Рекомендуем");
+        Catalog.Shelf announcement = new Catalog.Shelf("editorial_feature__1", "Сегодня вечером: «Тайный город»", "", "", false, java.util.Collections.emptyList());
+        equal("Tonight cards are announcements", PersonalPresentation.announcement(announcement), true);
+        Catalog.Shelf service = new Catalog.Shelf("editorial_showcases__1", "Витрины стримингов", "", "", false, java.util.Collections.emptyList());
+        equal("The service-only row stays hidden", PersonalPresentation.hideCinema(service), true);
+        System.out.println("Film sources/posters, editorial titles, cinema rail policies passed");
+
         publicBookSnapshot();
         publicStorefront();
         discoveryShelves();

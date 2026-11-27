@@ -18,16 +18,19 @@ final class PublicBookNavigationChecks {
         for (Catalog.Item item:mixed.items) kinds.add(item.type);
         expect(kinds.equals(Arrays.asList("post_v6","book_series","audiobook","book","book","book")),"The mixed feed lost its source order or types");
         expect(mixed.items.get(4).key().equals(mixed.items.get(5).key()),"Missing repeated placement");
-        Catalog.Item promo=mixed.items.get(0), audio=mixed.items.get(2), different=mixed.items.get(3), print=mixed.items.get(4);
+        Catalog.Item audio=mixed.items.get(2), different=mixed.items.get(3), print=mixed.items.get(4);
         expect(catalog.ownedEdition(different)==null && catalog.ownedEdition(print)!=null && catalog.ownedEdition(audio)!=null,
                 "Only exact type and provider edition identity may match personal files");
         runner.runOnMainSync(()->host.showTab(3));
-        click(runner, host, PublicBookShowcase.TITLE);
-        click(runner, host, catalog.groupTitle(key));
+        exists(runner, host, mixed.title);
+        expect(PersonalCatalogChecks.ui(runner, () -> host.findViewById(R.id.service_books_promo) != null
+                && PersonalCatalogChecks.find(host.findViewById(android.R.id.content), PublicBookShowcase.TITLE) == null),
+                "Common book hero above the direct editorial shelves");
         click(runner, host, mixed.title);
-        click(runner, host, promo.title);
-        click(runner, host, print.title);
-        exists(runner,host,"ISBN · 9780000000002");
+        runner.runOnMainSync(() -> host.open(print));
+        exists(runner,host,"9780000000002");
+        expect(PersonalCatalogChecks.ui(runner, () -> host.findViewById(R.id.detail_header) instanceof BookCoverPager),
+                "The public edition uses the normal book cover pager");
         click(runner,host,"Читать");
         PersonalCatalogChecks.waitUntil(()->{
             android.view.accessibility.AccessibilityNodeInfo window=runner.getUiAutomation().getRootInActiveWindow();
@@ -38,14 +41,14 @@ final class PublicBookNavigationChecks {
         },"Reader dialog contains the exact packaged text");
         runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         runner.runOnMainSync(()->host.open(different));
-        exists(runner,host,"ISBN · 9780000000003");
-        expect(PersonalCatalogChecks.ui(runner,()->PersonalCatalogChecks.find(host.findViewById(android.R.id.content),"Читать")==null),
+        exists(runner,host,"9780000000003");
+        expect(PersonalCatalogChecks.ui(runner,()->PersonalCatalogChecks.find(host.findViewById(android.R.id.content),"Читать в Яндекс Книгах")!=null),
                 "A same-title edition acquired someone else's text");
         runner.runOnMainSync(()->host.open(audio));
         click(runner,host,"Слушать");
         PersonalCatalogChecks.waitUntil(()->PersonalCatalogChecks.ui(runner,()->host.chromeMusicPlaying() && host.chromeMusic()!=null &&
                 host.chromeMusic().title.equals(catalog.ownedEdition(audio).title)),"Linked audiobook started exact owner recording");
-        return "Raw mixed order, duplicates, showcase navigation, promotion drill-down, genuine edition metadata and offline text/audio verified";
+        return "Raw mixed order, inline showcases, ordinary book detail, genuine edition metadata and exact offline text/audio verified";
     }
 
     private static void expect(boolean condition,String reason) { if (!condition) throw new AssertionError(reason); }

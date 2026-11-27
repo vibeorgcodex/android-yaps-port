@@ -68,8 +68,8 @@ android {
         applicationId 'org.vibeorg.yaps'
         minSdk 26
         targetSdk 36
-        versionCode 16
-        versionName '1.5.6'
+        versionCode 17
+        versionName '1.5.7'
         resValue 'bool', 'personal_profile', 'false'
         testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
     }

@@ -4,9 +4,7 @@ import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.RenderEffect;
 import android.graphics.Rect;
-import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.Editable;
@@ -39,7 +37,6 @@ import java.util.function.BiConsumer;
 
 final class SearchView extends FrameLayout implements TextWatcher {
     private static final long DEBOUNCE_MS = 180;
-    private static final long SKELETON_DELAY_MS = 600;
     private static final int PAGE_TILES = 24;
     private static final String FOCUS_HINT = "Поиск по всему";
     private static final int RESULT_LIMIT = 45;
@@ -97,21 +94,16 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private String similarArtistKey = "";
     private List<Catalog.Item> relatedArtists = Collections.emptyList();
     private boolean retainingResults;
-    private Runnable delayedSkeleton;
     private boolean stretching;
-    private int hintCharacters;
-    private final Runnable typeHint = new Runnable() {
-        @Override public void run() {
-            if (!isAttachedToWindow() || query.length() != 0) return;
-            hintCharacters = Math.min(hintCharacters + 1, FOCUS_HINT.length());
-            query.setHint(FOCUS_HINT.substring(0, hintCharacters));
-            if (hintCharacters < FOCUS_HINT.length()) postDelayed(this, 42);
-        }
-    };
+    private int statusInset;
+    private final int initialCategory;
+    private Catalog.Item wizardArtist;
+    private List<Catalog.Item> wizardAlbums = Collections.emptyList();
+    private final BackdropSource backdrop;
     private final ViewTreeObserver.OnGlobalLayoutListener keyboardLayout = this::updateBar;
 
     SearchView(MainActivity host, Catalog catalog, SearchRecents recents, ExecutorService network,
-               View backdrop, Runnable close, BiConsumer<Catalog.Item, List<Catalog.Item>> play) {
+               View backdrop, int initialCategory, Runnable close, BiConsumer<Catalog.Item, List<Catalog.Item>> play) {
         super(host);
         this.host = host;
         this.ui = new IosShelfUi(host);
@@ -119,10 +111,13 @@ final class SearchView extends FrameLayout implements TextWatcher {
         this.recents = recents;
         this.network = network;
         this.play = play;
+        this.initialCategory = initialCategory;
+        category = initialCategory;
         setTag("Поиск");
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setBackgroundColor(Color.BLACK);
         BackdropSource results = new BackdropSource(host);
+        this.backdrop = results;
         addView(results, new LayoutParams(-1, -1));
         addBackdrop(results, backdrop);
 
@@ -190,26 +185,22 @@ final class SearchView extends FrameLayout implements TextWatcher {
 
     private void addBackdrop(BackdropSource results, View source) {
         if (source != null && source.getWidth() > 0 && source.getHeight() > 0) {
-            int stride = Build.VERSION.SDK_INT >= 31 ? 2 : Math.max(1, ui.dp(8));
+            int stride = Math.max(1, ui.dp(8));
             int width = Math.max(1, source.getWidth() / stride);
             int height = Math.max(1, source.getHeight() / stride);
             Bitmap snapshot = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             Canvas target = new Canvas(snapshot);
             target.scale((float) width / source.getWidth(), (float) height / source.getHeight());
             source.draw(target);
-            if (Build.VERSION.SDK_INT < 31) SampledBackdrop.blur(snapshot, 6);
+            SampledBackdrop.blur(snapshot, 6);
             ImageView background = new ImageView(host);
             background.setImageBitmap(snapshot);
             background.setScaleType(ImageView.ScaleType.FIT_XY);
             background.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            if (Build.VERSION.SDK_INT >= 31) {
-                float radius = ui.dp(50);
-                background.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
-            }
             results.addView(background, new LayoutParams(-1, -1));
         }
         View dim = new View(host);
-        dim.setBackgroundColor(0x99000000);
+        dim.setBackgroundColor(0xd0000000);
         results.addView(dim, new LayoutParams(-1, -1));
     }
 
@@ -256,13 +247,6 @@ final class SearchView extends FrameLayout implements TextWatcher {
         field.animate().scaleX(1).scaleY(1).setDuration(160).start();
     }
 
-    private void startHint() {
-        removeCallbacks(typeHint);
-        hintCharacters = 0;
-        query.setHint("");
-        post(typeHint);
-    }
-
     private void hideIme() {
         InputMethodManager ime = host.getSystemService(InputMethodManager.class);
         if (ime != null) ime.hideSoftInputFromWindow(query.getWindowToken(), 0);
@@ -273,9 +257,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
         getViewTreeObserver().addOnGlobalLayoutListener(keyboardLayout);
         query.addTextChangedListener(this);
         refreshTrackPlayback(host.chromeMusic(), host.chromeMusicPlaying());
-        if (query.length() == 0) startHint();
         if (!term().equals(settledTerm)) update();
-        else if (term().isEmpty()) draw();
         else if (needsRedraw) redrawAt(scroll.getScrollY());
         needsRedraw = false;
     }
@@ -285,7 +267,6 @@ final class SearchView extends FrameLayout implements TextWatcher {
         query.removeTextChangedListener(this);
         needsRedraw |= paging;
         cancelLookup();
-        removeCallbacks(typeHint);
         content.animate().cancel();
         content.setAlpha(1);
         super.onDetachedFromWindow();
@@ -303,6 +284,8 @@ final class SearchView extends FrameLayout implements TextWatcher {
         cancelLookup();
         host.sessionSearchQuery = query.getText().toString();
         settledTerm = null;
+        wizardArtist = null;
+        wizardAlbums = Collections.emptyList();
         String text = term();
         if (!text.isEmpty()) historyExpanded = false;
         clear.setVisibility(query.length() == 0 ? GONE : VISIBLE);
@@ -311,14 +294,14 @@ final class SearchView extends FrameLayout implements TextWatcher {
         tileLimit = PAGE_TILES;
         scroll.scrollTo(0, 0);
         if (normalized.isEmpty()) {
-            category = 0;
+            category = initialCategory;
             filter = 0;
             matches = Collections.emptyList();
             results = null;
             loading = false;
             retainingResults = false;
             settledTerm = text;
-            startHint();
+            query.setHint(FOCUS_HINT);
             draw();
             return;
         }
@@ -326,13 +309,6 @@ final class SearchView extends FrameLayout implements TextWatcher {
         loading = true;
         if (!retainingResults) draw();
         int request = generation;
-        delayedSkeleton = () -> {
-            if (request != generation || !loading || !retainingResults) return;
-            retainingResults = false;
-            matches = Collections.emptyList();
-            draw();
-        };
-        postDelayed(delayedSkeleton, SKELETON_DELAY_MS);
         scheduled = () -> {
             scheduled = null;
             if (!isAttachedToWindow() || request != generation) return;
@@ -343,21 +319,44 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 List<Catalog.Item> fixture = host.referenceState()
                         ? IosReferenceData.search(normalized, local) : Collections.emptyList();
                 boolean useProviders = fixture.isEmpty() && text.length() <= 160;
+                List<Catalog.Item> seeds = fixture.isEmpty() ? local : fixture;
+                host.runOnUiThread(() -> {
+                    if (request != generation || !isAttachedToWindow() || host.isDestroyed()) return;
+                    matches = seeds;
+                    results = null;
+                    retainingResults = !seeds.isEmpty();
+                    draw();
+                });
+                boolean online = useProviders && hasNetwork();
                 SearchResults.Page[] pages = !useProviders ? finishedPages()
-                        : hasNetwork() ? catalog.searchPages(text, cursors) : new SearchResults.Page[SearchResults.SOURCES];
+                        : online ? catalog.searchPages(text, cursors) : new SearchResults.Page[SearchResults.SOURCES];
                 if (Thread.currentThread().isInterrupted()) return;
+                model.append(cursors, pages, seeds);
+                List<Catalog.Item> music = model.items(1);
+                Catalog.Item artist = music.stream().filter(item -> "artist".equals(item.type)
+                        && Catalog.normalize(item.title).equals(normalized)
+                        && (!item.image.isEmpty() || !IosAssets.artworkKey(item).isEmpty())).findFirst().orElse(null);
+                List<Catalog.Item> albums = artist == null ? Collections.emptyList() : catalog.searchArtistAlbums(artist, music, false);
                 host.runOnUiThread(() -> {
                     if (request != generation || !isAttachedToWindow() || host.isDestroyed()) return;
                     inFlight = null;
                     loading = false;
                     settledTerm = text;
-                    removeCallbacks(delayedSkeleton);
                     results = model;
-                    model.append(cursors, pages, fixture.isEmpty() ? local : fixture);
                     matches = fixture.isEmpty() ? model.items(0) : fixture;
                     retainingResults = false;
-                    transition();
+                    wizardArtist = artist;
+                    wizardAlbums = albums;
+                    redrawAt(scroll.getScrollY());
                 });
+                if (online && artist != null && albums.isEmpty()) {
+                    List<Catalog.Item> discography = catalog.searchArtistAlbums(artist, music, true);
+                    if (!discography.isEmpty()) host.runOnUiThread(() -> {
+                        if (request != generation || !isAttachedToWindow() || host.isDestroyed()) return;
+                        wizardAlbums = discography;
+                        if (category == 1 && filter == 0) redrawAt(scroll.getScrollY());
+                    });
+                }
             });
         };
         postDelayed(scheduled, DEBOUNCE_MS);
@@ -374,14 +373,16 @@ final class SearchView extends FrameLayout implements TextWatcher {
         return all;
     }
 
-    private void transition() {
-        needsRedraw = true;
-        content.animate().cancel();
-        content.animate().alpha(0).setDuration(90).withEndAction(() -> {
-            draw();
-            needsRedraw = false;
-            content.animate().alpha(1).setDuration(135).start();
-        }).start();
+    void setStatusInset(int inset) {
+        statusInset = inset;
+        header.setPadding(0, inset, 0, 0);
+        updateHeaderInset();
+    }
+
+    private void updateHeaderInset() {
+        int top = statusInset + ui.dp(56 * header.getChildCount());
+        headerShade.height(top);
+        scroll.setPadding(0, top, 0, 0);
     }
 
     private void selectCategory(int selected) {
@@ -390,7 +391,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
         filter = 0;
         tileLimit = PAGE_TILES;
         scroll.scrollTo(0, 0);
-        transition();
+        draw();
         if (!loading && results != null && results.hasFailure(selected)) fetchMore(selected, true);
     }
 
@@ -500,7 +501,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
         pageFooter = null;
         header.removeAllViews();
         headerShade.setVisibility(GONE);
-        scroll.setPadding(0, 0, 0, 0);
+        updateHeaderInset();
         content.removeAllViews();
         content.setGravity(Gravity.TOP);
         scroll.scrollTo(0, 0);
@@ -546,13 +547,13 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 filter = selected;
                 tileLimit = PAGE_TILES;
                 scroll.scrollTo(0, 0);
-                transition();
+                draw();
             }), new LinearLayout.LayoutParams(-1, ui.dp(56)));
         }
         headerShade.setVisibility(VISIBLE);
-        headerShade.height(ui.dp(56 * header.getChildCount()));
-        scroll.setPadding(0, ui.dp(56 * header.getChildCount()), 0, 0);
+        updateHeaderInset();
         List<Catalog.Item> visible = visibleItems();
+        if (category == 1 && filter == 0 && wizardArtist != null && !wizardAlbums.isEmpty()) drawMusicWizard();
         if (visible.isEmpty()) {
             if (paging) addSkeleton();
             else if (unavailable) showError(true);
@@ -566,6 +567,43 @@ final class SearchView extends FrameLayout implements TextWatcher {
             appendVisible(visible);
             pageFooter();
         }
+    }
+
+    private void drawMusicWizard() {
+        Catalog.Item artist = wizardArtist;
+        List<Catalog.Item> releases = wizardAlbums;
+        LinearLayout wizard = ui.column();
+        wizard.setTag("music-search-wizard");
+        wizard.setBackground(ui.capsule(0x20ffffff, 24));
+        wizard.setClipToOutline(true);
+        wizard.setPadding(0, ui.dp(12), 0, ui.dp(12));
+        LinearLayout.LayoutParams inset = new LinearLayout.LayoutParams(-1, -2);
+        inset.setMargins(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(16));
+        content.addView(wizard, inset);
+        LinearLayout top = ui.row();
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(12));
+        wizard.addView(top);
+        View portrait = SearchEntity.artwork(host, artist, 40);
+        top.addView(portrait, new LinearLayout.LayoutParams(ui.dp(80), ui.dp(80)));
+        LinearLayout names = ui.column();
+        names.setPadding(ui.dp(12), 0, ui.dp(4), 0);
+        TextView title = ui.text(artist.title, 16, Color.WHITE, true);
+        ui.lines(title, 1);
+        names.addView(title);
+        names.addView(ui.text("Исполнитель", 14, IosShelfUi.SUBTITLE, false));
+        top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
+        portrait.setOnClickListener(v -> open(artist, releases, true));
+        names.setOnClickListener(v -> open(artist, releases, true));
+        top.addView(host.favoriteControl(artist, "", 36), new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
+        View playArtist = ui.icon("iconPlay", "Слушать " + artist.title, 40, 20, Color.WHITE,
+                () -> host.playArtistMix(artist));
+        playArtist.setBackground(ui.capsule(0x42ffffff, 24));
+        top.addView(playArtist);
+        wizard.addView(ui.rail(12, 8, (row, viewport) -> {
+            float width = IosContentLayout.shelfCard(viewport, 3, 8, 130);
+            for (Catalog.Item album : releases) addCarouselTile(row, card(album, releases, true), width);
+        }));
     }
 
     private View showError(boolean centered) {
@@ -750,7 +788,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
                 relatedArtists = Collections.emptyList();
                 String requested = similarArtistKey;
                 host.loadRelatedMusicians(seed, live -> {
-                    if (!requested.equals(similarArtistKey)) return;
+                    if (!requested.equals(similarArtistKey) || live.isEmpty() || live.equals(relatedArtists)) return;
                     relatedArtists = live;
                     refreshDiscovery();
                 });
@@ -857,12 +895,16 @@ final class SearchView extends FrameLayout implements TextWatcher {
         AspectFrame artwork = new AspectFrame(aspect);
         boolean music = IosShelfUi.music(item) || "station".equals(item.type);
         View cover = SearchEntity.artwork(host, item, round ? 250 : music ? 12 : 8);
-        artwork.addView(cover, new LayoutParams(-1, -1));
         if ("track".equals(item.type)) {
+            BackdropSource trackArt = new BackdropSource(host);
+            trackArt.addView(cover, new LayoutParams(-1, -1));
+            artwork.addView(trackArt, new LayoutParams(-1, -1));
             FrameLayout.LayoutParams pin = new LayoutParams(ui.dp(40), ui.dp(40), Gravity.BOTTOM | Gravity.LEFT);
             pin.setMargins(ui.dp(6), 0, 0, ui.dp(6));
-            artwork.addView(trackButton(item, 40, 20, () -> play(item, context, remember)), pin);
-        }
+            FrameLayout button = trackButton(item, 40, 20, () -> play(item, context, remember));
+            artwork.addView(button, pin);
+            trackArt.glass(button, 16, 0x45ffffff, 0x28ffffff);
+        } else artwork.addView(cover, new LayoutParams(-1, -1));
         String subtitleText = SearchEntity.subtitle(item);
         if (music) {
             MusicCardView tile = new MusicCardView(host, artwork, item.title, subtitleText, round, size, null, true);
@@ -897,6 +939,7 @@ final class SearchView extends FrameLayout implements TextWatcher {
         content.setGravity(Gravity.TOP);
         View playTrack = "track".equals(item.type)
                 ? trackButton(item, 32, 16, () -> play(item, context, remember)) : null;
+        if (playTrack != null) backdrop.glass(playTrack, 16, 0x45ffffff, 0x28ffffff);
         if (category == 2 && context != availabilityRows) {
             availabilityRows = context;
             catalog.loadMovieAvailability(context, () -> host.runOnUiThread(host::cinemaAvailabilityChanged));
@@ -953,7 +996,6 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private void cancelLookup() {
         generation++;
         paging = false;
-        if (delayedSkeleton != null) removeCallbacks(delayedSkeleton);
         if (scheduled != null) {
             removeCallbacks(scheduled);
             scheduled = null;

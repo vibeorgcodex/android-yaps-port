@@ -46,6 +46,11 @@ final class WaveStation {
         return new Catalog.Item("wave-" + title, "station", title, "", "", "asset:" + artwork, "", "");
     }
 
+    static boolean isDefault(Catalog.Item item) {
+        for (WaveStation station : WHEEL) if (station.item.id.equals(item.id)) return true;
+        return false;
+    }
+
     static String artwork(Catalog.Item item) {
         if (item.image.startsWith("asset:")) return item.image.substring(6);
         for (WaveStation station : WHEEL) {

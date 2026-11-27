@@ -298,6 +298,11 @@ public final class IosAssets {
         return "";
     }
 
+    static String filmPosterKey(Context context, String id) {
+        String key = id.startsWith("kp-") ? "filmArt" + id.substring(3) : "";
+        return index(context).containsKey(key) ? key : "";
+    }
+
     /** Horizontal stills are distinct from normal movie posters. */
     public static String recentArtworkKey(Catalog.Item item) {
         if (item == null) return "";

@@ -62,7 +62,7 @@ final class PersonalCatalog {
             List<Catalog.Shelf> rows = new ArrayList<>();
             for (int i = 0; i < groups.length(); i++) {
                 JSONObject group = groups.getJSONObject(i);
-                rows.add(new Catalog.Shelf(group.getString("title"), "", "", group.optBoolean("ranked"),
+                rows.add(new Catalog.Shelf(group.optString("id"), group.getString("title"), "", "", group.optBoolean("ranked"),
                         readItems(group.getJSONArray("items"))));
             }
             shelves.put(service, Collections.unmodifiableList(rows));

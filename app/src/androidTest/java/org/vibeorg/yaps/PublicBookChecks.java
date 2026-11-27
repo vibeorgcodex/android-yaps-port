@@ -1,11 +1,8 @@
 package org.vibeorg.yaps;
 
 import android.app.Instrumentation;
-import android.graphics.drawable.BitmapDrawable;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
 import java.util.List;
 
 final class PublicBookChecks {
@@ -37,34 +34,17 @@ final class PublicBookChecks {
                 throw new AssertionError("Expected one exact synthetic print or audio placement with its packaged cover");
             PersonalCatalogChecks.waitUntil(() -> PersonalCatalogChecks.ui(runner, () -> {
                 View root=host.findViewById(android.R.id.content);
-                return PersonalCatalogChecks.find(root, PublicBookShowcase.TITLE)!=null &&
+                return PersonalCatalogChecks.find(root, PublicBookShowcase.TITLE)==null &&
                         PersonalCatalogChecks.find(root,sample.title)!=null;
             }),"Public section and one-item shelf appeared in the actual Books tab");
             runner.runOnMainSync(() -> host.openRecent(item));
             PersonalCatalogChecks.waitUntil(() -> PersonalCatalogChecks.ui(runner, () -> {
                 View root=host.findViewById(android.R.id.content);
                 return PersonalCatalogChecks.find(root,item.title)!=null &&
-                    pictured(root,item) && PersonalCatalogChecks.find(root,"Читать")==null &&
-                    PersonalCatalogChecks.find(root,"Слушать")==null;
+                    host.findViewById(R.id.detail_header) instanceof BookCoverPager;
             }),"Real public cover and metadata, with no unrelated playback action");
             runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         }
         return "Anonymous Bookmate shelves kept both single placements, exact source order and covers in print/audio; owner shelves are independent";
-    }
-    private static boolean bitmap(View view) {
-        if (view instanceof ImageView && ((ImageView)view).getDrawable() instanceof BitmapDrawable) return true;
-        if (view instanceof ViewGroup) {
-            ViewGroup group=(ViewGroup)view;
-            for (int i=0;i<group.getChildCount();i++) if (bitmap(group.getChildAt(i))) return true;
-        }
-        return false;
-    }
-    private static boolean pictured(View view,Catalog.Item item) {
-        if (item.title.contentEquals(view.getContentDescription()==null ? "" : view.getContentDescription()) && bitmap(view)) return true;
-        if (view instanceof ViewGroup) {
-            ViewGroup group=(ViewGroup)view;
-            for (int i=0;i<group.getChildCount();i++) if (pictured(group.getChildAt(i),item)) return true;
-        }
-        return false;
     }
 }

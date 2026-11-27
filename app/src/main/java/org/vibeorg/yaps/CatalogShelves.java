@@ -39,7 +39,9 @@ final class CatalogShelves {
     }
 
     private void personalRow(LinearLayout feed, Catalog.Shelf row, int service) {
-        if (row.items.isEmpty()) {
+        if (service == 2 && (PersonalPresentation.announcement(row) || PersonalPresentation.channels(row))) {
+            cinemaArtworkRail(feed, row);
+        } else if (row.items.isEmpty()) {
             heading(feed, row.title, false, false, null);
             TextView empty = ui.text("Пока пусто", 15, IosShelfUi.SUBTITLE, false);
             empty.setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(16));
@@ -49,6 +51,25 @@ final class CatalogShelves {
         } else {
             media(feed, row.title, row.items, service, row.ranked);
         }
+    }
+
+    private void cinemaArtworkRail(LinearLayout feed, Catalog.Shelf shelf) {
+        if (shelf.items.isEmpty()) return;
+        boolean channels = PersonalPresentation.channels(shelf);
+        if (channels) heading(feed, shelf.title, false, false, null);
+        feed.addView(ui.rail(16, 8, (row, viewport) -> {
+            int size = Math.round(IosContentLayout.shelfCard(viewport, channels ? 4 : 3, 8, 200));
+            for (Catalog.Item item : shelf.items) {
+                View card = channels ? ui.artwork(item, size, size) : host.moviePoster(item, 12);
+                card.setContentDescription(item.title);
+                IosShelfUi.pressScale(card, .97f);
+                card.setOnClickListener(v -> host.open(item));
+                LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(ui.dp(size),
+                        ui.dp(channels ? size : Math.round(size * 1.5f)));
+                if (row.getChildCount() > 0) frame.leftMargin = ui.dp(8);
+                row.addView(card, frame);
+            }
+        }), new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** Keep scroll space for every exported row but create expensive card trees only as they approach the viewport. */
@@ -253,7 +274,7 @@ final class CatalogShelves {
         card.setClipToPadding(false);
         FrameLayout.LayoutParams cover = new FrameLayout.LayoutParams(ui.dp(slot) - ui.dp(lead), ui.dp(height));
         cover.leftMargin = ui.dp(lead);
-        card.addView(ui.artwork(item, Math.round(width), Math.round(height)), cover);
+        card.addView(host.usesPersonalCatalog() && item.isCinema() ? host.moviePoster(item, 8) : ui.artwork(item, Math.round(width), Math.round(height)), cover);
 
         LinearLayout labels = ui.column();
         TextView name = ui.text(item.title, 13, Color.WHITE, false);

@@ -28,6 +28,8 @@ final class BookDetailView extends ScrollView {
     private final LinearLayout content, names, stats, actions, sections;
     private final BookCoverPager covers;
     private final Catalog.Item selected;
+    private final boolean publicEdition;
+    private final Catalog.Item ownerEdition;
     private final String bundledText;
     private final BookMetrics metrics;
     private BookVersions.Print print;
@@ -49,6 +51,8 @@ final class BookDetailView extends ScrollView {
         setFillViewport(true);
         setVerticalScrollBarEnabled(false);
         selected = item;
+        publicEdition = catalog.publicBooks.contains(item);
+        ownerEdition = publicEdition ? catalog.publicBooks.ownedEdition(item) : null;
         Catalog.Item work = BookVersions.printEdition(catalog, item);
         bundledText = work.description.isEmpty() ? OpenMedia.synopsisExcerpt(host, work) : "";
         metrics = new BookMetrics(work);
@@ -105,7 +109,7 @@ final class BookDetailView extends ScrollView {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (host.usesPersonalCatalog()) return;
+        if (host.usesPersonalCatalog() || publicEdition) return;
         int ticket = ++generation;
         Catalog.Item item = print.item;
         if (!item.subtitle.isEmpty() || printComplete) startAudio(ticket, item);
@@ -230,8 +234,8 @@ final class BookDetailView extends ScrollView {
     private void renderVersion() {
         stats.removeAllViews();
         boolean actualRecording = !BookVersions.usesExample(audio, print.item);
-        if (host.usesPersonalCatalog()) {
-            JSONObject fields=catalog.personal.edition(selected);
+        if (host.usesPersonalCatalog() || publicEdition) {
+            JSONObject fields = editionDetails(selected);
             if (!audioSelected && fields!=null && !fields.optString("pages").isEmpty()) addStat(fields.optString("pages"),"Страницы");
         } else if (audioSelected) {
             addStat(BookVersions.statHours(metrics.duration(actualRecording ? audio.duration : 0, print.pages)), "Часов");
@@ -241,27 +245,47 @@ final class BookDetailView extends ScrollView {
             addStat(BookVersions.statCount(metrics.readers(print.readers)), "Читатели");
         }
         actions.removeAllViews();
-        View read = host.detailButton("Читать", "iconRead", "Читать", 48, !audioSelected, () -> {
+        String readAction = publicEdition && ownerEdition == null && publicAction("book") ? "Читать в Яндекс Книгах" : "Читать";
+        View read = host.detailButton("Читать", "iconRead", readAction, 48, !audioSelected, () -> {
             if (audioSelected) covers.settle(0);
+            else if (publicEdition) openPublicEdition(false);
             else host.read(print.item);
         });
-        if (host.usesPersonalCatalog() && (!"book".equals(print.item.type) || print.item.media.isEmpty() && print.item.text.isEmpty())) {
+        if (publicEdition ? !publicAction("book") : host.usesPersonalCatalog()
+                && (!"book".equals(print.item.type) || print.item.media.isEmpty() && print.item.text.isEmpty())) {
             read.setEnabled(false);
             read.setAlpha(.42f);
         }
         actions.addView(read, new LinearLayout.LayoutParams(-2, ui.dp(48)));
-        View listen = host.detailButton("Слушать", "iconHeadphones", "Слушать", 52, audioSelected, () -> {
+        String listenAction = publicEdition && ownerEdition == null && publicAction("audiobook") ? "Слушать в Яндекс Книгах" : "Слушать";
+        View listen = host.detailButton("Слушать", "iconHeadphones", listenAction, 52, audioSelected, () -> {
             if (!audioSelected) covers.settle(1);
+            else if (publicEdition) openPublicEdition(true);
             else host.playBookAudio(print.item, audio, currentEdition());
         });
         LinearLayout.LayoutParams listenBox = new LinearLayout.LayoutParams(-2, ui.dp(52));
         listenBox.leftMargin = ui.dp(8);
-        if (host.usesPersonalCatalog() && !audio.playable()) {
+        if (publicEdition ? !publicAction("audiobook") : host.usesPersonalCatalog() && !audio.playable()) {
             listen.setEnabled(false);
             listen.setAlpha(.42f);
         }
         actions.addView(listen, listenBox);
         renderSections();
+    }
+
+    private JSONObject editionDetails(Catalog.Item item) {
+        return publicEdition ? catalog.publicBooks.edition(item)
+                : catalog.personal == null ? null : catalog.personal.edition(item);
+    }
+
+    private boolean publicAction(String kind) {
+        return kind.equals(selected.type) && (ownerEdition != null || !catalog.publicBooks.editionLink(selected).isEmpty());
+    }
+
+    private void openPublicEdition(boolean audio) {
+        if (!publicAction(audio ? "audiobook" : "book")) return;
+        if (ownerEdition != null) host.openRecent(ownerEdition);
+        else host.openSource(catalog.publicBooks.editionLink(selected));
     }
 
     private void addStat(String value, String label) {
@@ -285,17 +309,20 @@ final class BookDetailView extends ScrollView {
         body.setPadding(ui.dp(16), 0, ui.dp(16), 0);
         sections.addView(body);
         boolean realAudio = audioSelected && audio.album != null && !BookVersions.usesExample(audio, print.item);
-        String synopsis = host.usesPersonalCatalog() ? selected.description : BookDescriptions.synopsis(print.item, bundledText);
+        String synopsis = host.usesPersonalCatalog() || publicEdition ? selected.description : BookDescriptions.synopsis(print.item, bundledText);
         if (!synopsis.isEmpty()) {
+            if ((publicEdition || host.usesPersonalCatalog()) && synopsis.length() > 120)
+                body.addView(ui.headline("О книге", 24, Color.WHITE));
             TextView description = ui.text(Catalog.bindShortWords(synopsis), 16, Color.WHITE, false);
             description.setLineSpacing(ui.dp(3), 1);
             description.setPadding(0, ui.dp(16), 0, 0);
             body.addView(description);
         }
         LinearLayout details = ui.column();
-        if (host.usesPersonalCatalog()) {
-            Catalog.Item edition=currentEdition();
-            JSONObject info=catalog.personal.edition(edition);
+        if (host.usesPersonalCatalog() || publicEdition) {
+            Catalog.Item edition = publicEdition ? selected : currentEdition();
+            JSONObject info = editionDetails(edition);
+            addDetail(details, "Формат", audioSelected ? "Аудиокнига" : "Электронная книга");
             addDetail(details,"Автор",edition.subtitle);
             if (info != null) {
                 org.json.JSONArray narrators=info.optJSONArray("readers");
@@ -308,7 +335,7 @@ final class BookDetailView extends ScrollView {
                         {"age","Возраст"},{"publicationDate","Дата издания"},{"language","Язык"}}) addDetail(details,fact[1],info.optString(fact[0]));
             }
             if (details.getChildCount()>0) { body.addView(ui.headline("Детали",24,Color.WHITE)); body.addView(details); }
-            if (!edition.url.isEmpty()) body.addView(host.detailButton("Открыть в Яндекс Книгах","iconChevronRight","Открыть в Яндекс Книгах",48,true,
+            if (!publicEdition && !edition.url.isEmpty()) body.addView(host.detailButton("Открыть в Яндекс Книгах","iconChevronRight","Открыть в Яндекс Книгах",48,true,
                     () -> host.openSource(edition.url)));
             return;
         }

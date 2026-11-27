@@ -188,7 +188,7 @@ public final class MainActivity extends Activity {
                 android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
                 int top = referenceTop(bars.top);
                 updateInsets(bars.left, top, bars.right, referenceBottom(bars.bottom));
-                content.setPadding(0, (detailAtPhysicalTop(currentView) || currentView instanceof ProfileView || hasCollectionCover(currentView)) ? 0 : top, 0, ime.bottom);
+                content.setPadding(0, (detailAtPhysicalTop(currentView) || currentView instanceof SearchView || currentView instanceof ProfileView || hasCollectionCover(currentView)) ? 0 : top, 0, ime.bottom);
                 return WindowInsets.CONSUMED;
             }
             int bottom = insets.getStableInsetBottom();
@@ -196,7 +196,7 @@ public final class MainActivity extends Activity {
             int top = referenceTop(insets.getSystemWindowInsetTop());
             updateInsets(insets.getSystemWindowInsetLeft(), top,
                     insets.getSystemWindowInsetRight(), referenceBottom(bottom));
-            content.setPadding(0, (detailAtPhysicalTop(currentView) || currentView instanceof ProfileView || hasCollectionCover(currentView)) ? 0 : top, 0, interpretedIme);
+            content.setPadding(0, (detailAtPhysicalTop(currentView) || currentView instanceof SearchView || currentView instanceof ProfileView || hasCollectionCover(currentView)) ? 0 : top, 0, interpretedIme);
             return insets.consumeSystemWindowInsets();
         });
 
@@ -451,6 +451,22 @@ public final class MainActivity extends Activity {
     boolean isDemoMode() { return session.isDemo(); }
     CinemaFeed cinemaFeed() { return catalog.cinemaFeed(); }
 
+    private Catalog publicFallback;
+    private Catalog publicFallback() {
+        if (publicFallback == null) publicFallback = new Catalog(this,
+                getSharedPreferences("catalog_providers", MODE_PRIVATE), false);
+        return publicFallback;
+    }
+
+    List<Catalog.Shelf> signedOutBookRows(boolean narration) {
+        return narration ? publicFallback().audiobookRows() : publicFallback().discoveryRows(3);
+    }
+
+    boolean hasOwnerWave() {
+        for (Catalog.Item item : personalStations()) if (personalWaveContext(item).length() > 0) return true;
+        return false;
+    }
+
     List<Catalog.Item> topBooks() {
         return ServiceView.rankedBooks(catalog.local(), feeds.getOrDefault(3, Collections.emptyList()));
     }
@@ -572,6 +588,7 @@ public final class MainActivity extends Activity {
         safeBottom = bottom;
         safeTop = top;
         if (currentView instanceof ServiceView) extendServiceBackdrop(currentView);
+        if (currentView instanceof SearchView) ((SearchView) currentView).setStatusInset(top);
         if (currentView instanceof ProfileView) ((ProfileView) currentView).setTopInset(top);
         toolbarFade.height(top + dp(56));
         chrome.setSafeBottom(bottom);
@@ -742,9 +759,9 @@ public final class MainActivity extends Activity {
 
     private View itemArtwork(Catalog.Item item, String key, float radius, String placeholder) {
         if (usesPersonalCatalog()) {
-            String packaged = item == null || PersonalCatalog.path(item.image).isEmpty() ? "" : item.image.substring(6);
+            String packaged = item == null || !item.image.startsWith("asset:") ? key : item.image.substring(6);
             String monogram = item != null && "artist".equals(item.type) && !placeholder.isEmpty() ? item.title : "";
-            return makeArtwork(packaged, "", radius, placeholder, "", "", monogram);
+            return makeArtwork(packaged, item == null ? "" : item.image, radius, placeholder, "", "", monogram);
         }
         String artist = item != null && "artist".equals(item.type) && item.id.matches("dz-[0-9]+") ? item.id : "";
         String url = item == null ? "" : BookEditionArt.published(item.url) ? item.url : item.image;
@@ -799,9 +816,58 @@ public final class MainActivity extends Activity {
     }
 
     View searchArtwork(Catalog.Item item, String asset, float radius) {
-        View cover = itemArtwork(item, asset, radius, "");
+        View cover = item.isCinema() ? moviePoster(item, radius) : itemArtwork(item, asset, radius, "");
         cover.setBackground(shape(SearchEntity.FILL_NINE, radius));
         return cover;
+    }
+
+    View moviePoster(Catalog.Item item, float radius) {
+        String canonical = KinopoiskFilms.id(item);
+        if (canonical.isEmpty()) canonical = KinopoiskFilms.id(item.linkedFilmUrl());
+        if (canonical.isEmpty() && item.isOtt()) canonical = knownOttFilm(item);
+        String resolved = canonical.isEmpty() ? "" : "https://st.kp.yandex.net/images/film_iphone/iphone360_" + canonical.substring(3) + ".jpg";
+        String bundled = IosAssets.filmPosterKey(this, canonical);
+        if (bundled.isEmpty()) {
+            String key = IosAssets.artworkKey(item);
+            if (!key.isEmpty() && !key.startsWith("recentStill")) bundled = key;
+        }
+        String selected = bundled;
+        ImageView cover = (ImageView) makeArtwork(selected, "", radius, "iconTrailerOutline");
+        if (cover instanceof BundledArtworkView) {
+            ((BundledArtworkView)cover).onArtworkReady((art, symbol, width, height) -> {
+                if (art != null && art.getIntrinsicHeight() > art.getIntrinsicWidth()) {
+                    cover.setImageDrawable(art);
+                    return;
+                }
+                cover.setImageDrawable(symbol != null ? symbol : IosAssets.image(this, "iconTrailerOutline", dp(28)));
+                cover.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                String remote = item.image;
+                if (!remote.startsWith("https://") || remote.equals(item.cinemaBackdrop)) remote = "";
+                artwork.loadPoster(remote, resolved, cover);
+            });
+        }
+        return cover;
+    }
+
+    private Map<String,String> knownOttFilms;
+    private String knownOttFilm(Catalog.Item item) {
+        if (knownOttFilms == null) {
+            knownOttFilms = new java.util.HashMap<>();
+            org.json.JSONObject facts = FilmFacts.index(this);
+            java.util.Iterator<String> keys = facts.keys();
+            while (keys.hasNext()) {
+                String id = keys.next();
+                org.json.JSONObject film = facts.optJSONObject(id);
+                if (film == null || !id.matches("kp-[0-9]+")) continue;
+                String title = Catalog.normalize(film.optString("title"));
+                String year = film.optString("year");
+                if (title.isEmpty() || year.isEmpty()) continue;
+                knownOttFilms.merge(title + "|" + year, id, (first, second) -> "");
+            }
+        }
+        String year = item.filmFact("year");
+        if (year.isEmpty() && item.subtitle.matches("(?:18|19|20)[0-9]{2}")) year = item.subtitle;
+        return knownOttFilms.getOrDefault(Catalog.normalize(item.title) + "|" + year, "");
     }
 
     View exactArtwork(String key, float radiusDp) {
@@ -908,14 +974,16 @@ public final class MainActivity extends Activity {
         boolean settingsPage = view.getId() == R.id.settings_page;
         boolean profile = view instanceof ProfileView;
         Catalog.Item detail = route instanceof Catalog.Item ? (Catalog.Item) route : null;
-        boolean film = detail != null && isVideo(detail) && !detail.isOtt();
+        boolean film = view instanceof MovieDetailView;
         if (!top && route instanceof String && !search && !settingsPage && !hasCollectionCover(view) && !"Профиль".equals(route)) {
             centered.topMargin = dp(56);
         }
         screen.addView(view, centered);
         extendServiceBackdrop(view);
         View content = (View) screen.getParent();
-        content.setPadding(0, detail == null && !(view instanceof ProfileView) && !hasCollectionCover(view) ? safeTop : 0, 0, content.getPaddingBottom());
+        content.setPadding(0, detail == null && !(view instanceof ProfileView) && !(view instanceof SearchView)
+                && !hasCollectionCover(view) ? safeTop : 0, 0, content.getPaddingBottom());
+        if (view instanceof SearchView) ((SearchView) view).setStatusInset(safeTop);
         if (view instanceof ProfileView) ((ProfileView) view).setTopInset(safeTop);
         toolbarFade.bind(view);
         currentView = view;
@@ -1423,7 +1491,7 @@ public final class MainActivity extends Activity {
     private void showSearch() {
         chrome.beginSearch();
         SearchView page = new SearchView(this, catalog, searchRecents, searchNetwork,
-                currentView, this::goBack, this::playSearchResult);
+                currentView, tab == 1 ? 1 : 0, this::goBack, this::playSearchResult);
         push(page);
         page.focusQuery();
     }
@@ -1483,7 +1551,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showDetail(Catalog.Item item, Catalog.Item creditedFilm, AlbumTrackFocus focus) {
-        if (catalog.publicBooks.contains(item)) {
+        if (catalog.publicBooks.contains(item) && !"book".equals(item.type) && !"audiobook".equals(item.type)) {
             push(PublicBookDetail.create(this, item, catalog.publicBooks.edition(item)));
             return;
         }
@@ -1491,7 +1559,7 @@ public final class MainActivity extends Activity {
             push(BookDetailView.create(this, catalog, network, library.playable(item)));
             return;
         }
-        if (isVideo(item) && !item.isOtt()) {
+        if (isVideo(item) && (!item.isOtt() || "ott-title".equals(item.type))) {
             push(new MovieDetailView(this, catalog, network, item));
             return;
         }
@@ -1745,14 +1813,6 @@ public final class MainActivity extends Activity {
     private void renderMovieBar(Catalog.Item item) {
         movieBar.removeAllViews();
         Catalog.Item preview = currentView instanceof MovieDetailView ? ((MovieDetailView) currentView).previewItem() : item;
-        if (usesPersonalCatalog() && preview.media.isEmpty()) {
-            if (isKinopoiskSource(item.url)) {
-                View link = detailButton("Открыть на Кинопоиске", "iconPlay", "Открыть на Кинопоиске", 52,
-                        true, () -> openSource(item.url));
-                movieBar.addView(link, new LinearLayout.LayoutParams(-2, dp(52)));
-            } else movieBar.setVisibility(View.GONE);
-            return;
-        }
         String action = OpenMedia.videoActionLabel(preview);
         LinearLayout watch = (LinearLayout) detailButton("Смотреть", "iconPlay", action, 52, true, () -> {
             if (currentView instanceof MovieDetailView) ((MovieDetailView) currentView).watch();
@@ -1900,7 +1960,7 @@ public final class MainActivity extends Activity {
 
     boolean isPlayable(Catalog.Item item) {
         if (item != null && catalog.publicBooks.contains(item)) return false;
-        if (usesPersonalCatalog()) return !item.media.isEmpty() || library.isDownloaded(item);
+        if (usesPersonalCatalog() && !OpenMedia.bundledVideoPreview(item)) return !item.media.isEmpty() || library.isDownloaded(item);
         if (Library.isTrackGroup(item)) return false;
         return isVideo(item) || !item.media.isEmpty() || library.isDownloaded(item)
                 || ("track".equals(item.type) && (item.id.startsWith("recording-") || item.id.matches("(track-|my-vibe-t)[0-9]+")));
@@ -2027,15 +2087,19 @@ public final class MainActivity extends Activity {
             return;
         }
         List<Catalog.Item> tracks = new ArrayList<>();
-        for (Catalog.Item member : catalog.bundledChildren(station)) {
+        List<Catalog.Item> members = catalog.bundledChildren(station);
+        boolean genreStation = WaveStation.isDefault(station);
+        if (members.isEmpty() && genreStation && usesPersonalCatalog()) members = publicFallback().bundledChildren(station);
+        for (Catalog.Item member : members) {
             Catalog.Item source = library.playable(member);
             if ("track".equals(source.type) && (source.media.startsWith("asset:") || source.media.startsWith("file:")
                     || isPersonalMode() && source.media.startsWith("https://"))) {
                 tracks.add(source);
             }
         }
-        if (tracks.isEmpty() && !usesPersonalCatalog()) {
-            for (Catalog.Item member : catalog.local()) {
+        if (tracks.isEmpty() && (!usesPersonalCatalog() || genreStation)) {
+            List<Catalog.Item> fallback = usesPersonalCatalog() ? publicFallback().local() : catalog.local();
+            for (Catalog.Item member : fallback) {
                 if ("track".equals(member.type) && member.media.startsWith("asset:///media/open/")) tracks.add(member);
             }
             if (!tracks.isEmpty()) Collections.rotate(tracks, Math.floorMod(station.id.hashCode(), tracks.size()));
@@ -2051,7 +2115,7 @@ public final class MainActivity extends Activity {
     }
 
     void warmStation(Catalog.Item station) {
-        if (usesPersonalCatalog()) return;
+        if (usesPersonalCatalog() && !station.id.startsWith("wave-playlist-")) return;
         String key = station.key();
         if (stationTracks.containsKey(key) || fetchingStations.contains(key) || referenceCapture) return;
         android.net.Uri url = android.net.Uri.parse(station.url);

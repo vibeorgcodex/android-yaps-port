@@ -70,6 +70,41 @@ final class Artwork {
         load(url, view, "", "");
     }
 
+    void loadPoster(String preferred, String canonical, ImageView view) {
+        if (preferred.isEmpty() && canonical.isEmpty()) return;
+        int target = Math.min(MAX_DIMENSION, Math.max(256, view.getHeight() * 2));
+        String key = "film-poster:" + target + ":" + preferred + "\n" + canonical;
+        view.setTag(key);
+        Bitmap known = cache.get(key);
+        if (known != null) {
+            view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            display(view, known);
+            return;
+        }
+        if (worker.isShutdown()) return;
+        try {
+            worker.execute(() -> {
+                Bitmap candidate = preferred.isEmpty() ? null : loadCover(preferred, target);
+                if (!portrait(candidate) && !canonical.isEmpty() && !canonical.equals(preferred))
+                    candidate = loadCover(canonical, target);
+                if (!portrait(candidate)) return;
+                Bitmap result = candidate;
+                main.post(() -> {
+                    cache.put(key, result);
+                    if (!key.equals(view.getTag())) return;
+                    view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    display(view, result);
+                });
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // Leave the placeholder when the image queue is shutting down or full.
+        }
+    }
+
+    private static boolean portrait(Bitmap image) {
+        return image != null && image.getHeight() > image.getWidth();
+    }
+
     void loadPortrait(String url, ImageView view, String artistId, String release) {
         if (view.getGlobalVisibleRect(new android.graphics.Rect())) {
             load(url, view, artistId, release);

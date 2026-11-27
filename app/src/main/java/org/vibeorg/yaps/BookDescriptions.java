@@ -2,6 +2,17 @@ package org.vibeorg.yaps;
 
 /** Short catalogue notes for the print titles that ship without Google Books volume metadata. */
 final class BookDescriptions {
+    static String shortSynopsis(String input) {
+        final int limit = 120;
+        if (input.length() <= limit) return input;
+        java.text.BreakIterator sentences = java.text.BreakIterator.getSentenceInstance(new java.util.Locale("ru"));
+        sentences.setText(input);
+        int end = sentences.next();
+        if (end > 0 && end <= limit) return input.substring(0, end).trim();
+        int word = input.lastIndexOf(' ', limit - 1);
+        return input.substring(0, word > limit / 2 ? word : limit - 1).trim() + "…";
+    }
+
     static String synopsis(Catalog.Item item, String fullText) {
         String title = Catalog.normalize(item.title);
         if (!item.description.isEmpty() && !Catalog.normalize(item.description).equals(title)) return item.description;

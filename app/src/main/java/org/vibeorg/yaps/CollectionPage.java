@@ -170,7 +170,7 @@ final class CollectionPage extends ScrollView {
                 LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(end - ui.dp(start), -2);
                 if (i != items.size() - 1) box.rightMargin = ui.dp(start + itemWidth + 8) - end;
                 start += itemWidth + 8;
-                row.addView(CollectionView.withMenu(host, ui, card, item, () -> showMenu(item)), box);
+                row.addView(card, box);
             }
         }), new LinearLayout.LayoutParams(-1, -2));
     }

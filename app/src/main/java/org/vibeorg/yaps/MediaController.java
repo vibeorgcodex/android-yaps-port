@@ -456,7 +456,7 @@ final class MediaController {
         notifyChanged();
         scheduleTimeout(ticket);
         if (isVideo(entry) || !entry.media.isEmpty()) {
-            prepare(ticket, isVideo(entry) && catalog.personal == null ? OpenMedia.videoSource(entry) : entry.media);
+            prepare(ticket, isVideo(entry) ? OpenMedia.videoSource(entry) : entry.media);
             return;
         }
         if (entry.type.equals("audiobook")) {

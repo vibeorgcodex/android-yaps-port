@@ -36,7 +36,7 @@ package org.vibeorg.yaps;
 final class R { static final class bool { static final int personal_profile = 1; } }
 JAVA
 "$javac" --release 11 -cp "$platform:$jsoup" -d "$build_dir" \
-    "$build_dir/R.java" app/src/main/java/org/vibeorg/yaps/{Catalog,PersonalCatalog,PersonalStorefront,PublicBookShowcase,CinemaRequests,CinemaFeed,DiscoveryCatalog,DiscoveryShelves,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,SearchResults,IosContentLayout}.java qa/CatalogLogicCheck.java qa/SearchResultsCheck.java qa/CinemaRequestsCheck.java qa/PersonalStorefrontCheck.java
+    "$build_dir/R.java" app/src/main/java/org/vibeorg/yaps/{Catalog,PersonalPresentation,PersonalCatalog,PersonalStorefront,PublicBookShowcase,CinemaRequests,CinemaFeed,DiscoveryCatalog,DiscoveryShelves,PublicStorefront,BookVersions,KinopoiskImport,KinopoiskProfileVotes,SearchRecents,SearchResults,IosContentLayout}.java qa/CatalogLogicCheck.java qa/SearchResultsCheck.java qa/CinemaRequestsCheck.java qa/PersonalStorefrontCheck.java
 "$java" -cp "$runtime" org.vibeorg.yaps.CatalogLogicCheck
 "$java" -cp "$runtime" org.vibeorg.yaps.SearchResultsCheck
 "$java" -cp "$runtime" org.vibeorg.yaps.CinemaRequestsCheck

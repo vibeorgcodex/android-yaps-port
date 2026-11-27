@@ -121,12 +121,16 @@ public final class HomeView extends FrameLayout {
         feedScroll.setFillViewport(true);
         feedScroll.setVerticalScrollBarEnabled(false);
         addView(feedScroll, new LayoutParams(MATCH, MATCH));
+        feedScroll.setClipChildren(false);
         feed = column();
+        feed.setClipChildren(false);
+        feed.setClipToPadding(false);
         feed.setPadding(0, host.dp(HEADER_HEIGHT), 0, host.chromeClearance() + host.dp(56));
         feedScroll.addView(feed, new ScrollView.LayoutParams(MATCH, WRAP));
 
         if (!recent.isEmpty() && !"hidden".equals(recentlyMode)) {
             recentStrip = new RecentStrip(recent, false);
+            recentStrip.setTranslationZ(1f);
             LinearLayout.LayoutParams recentLayout = new LinearLayout.LayoutParams(MATCH, WRAP);
             recentLayout.topMargin = host.dp(presentation.getBoolean("headerGapEnabled", true)
                     ? presentation.getInt("headerGap", 8) : 16);
@@ -150,6 +154,14 @@ public final class HomeView extends FrameLayout {
                 shelf.setTag("home-shelf:" + section.id);
                 feed.addView(shelf, new LinearLayout.LayoutParams(MATCH, WRAP));
                 drawPersonalShelf(shelf, section);
+                if (section == PersonalStorefront.Section.CINEMA_TOP) {
+                    for (Catalog.Shelf row : host.discoveryRows(2)) {
+                        if (!PersonalPresentation.watchLater(row)) continue;
+                        shelves.personal(feed, java.util.Collections.singletonList(new Catalog.Shelf(
+                                "Вы хотели посмотреть", "", "", false, row.items)), 2);
+                        break;
+                    }
+                }
             }
         } else if (host.isDemoMode()) {
             Catalog.Shelf films = host.discoveryShelf(2);
@@ -868,6 +880,7 @@ public final class HomeView extends FrameLayout {
                 presentation.edit().remove("replayIntro").apply();
                 host.getIntent().removeExtra("qa_promo_intro");
             }
+            setClipChildren(false);
             candidates = host.usesPersonalCatalog() || host.isDemoMode() ? new ArrayList<>(items) : mixItems(items);
             restoreDeck();
 
@@ -1116,6 +1129,7 @@ public final class HomeView extends FrameLayout {
                 if (slot.offset == 0) addPage(slot);
             }
             addView(detail, new LayoutParams(MATCH, MATCH));
+            detail.setTranslationZ(host.dp(24));
             rebuildFeedback();
             positionCards(0);
             updateStationMotion();
@@ -1474,6 +1488,7 @@ public final class HomeView extends FrameLayout {
             for (PromoSlot slot : visibleCards) {
                 float p = slot.offset - relativePage;
                 float progress = smooth(Math.min(1, Math.abs(p)));
+                slot.card.setTranslationZ(host.dp(8) * (2 - Math.min(2, Math.abs(p))));
                 slot.card.setTranslationX(slotX(slot.offset, relativePage));
                 slot.card.setTranslationY(host.dp((11 + sideOffset) * scale) * progress);
                 float drawScale = 1 + (slot.sideRatio - 1) * progress;
