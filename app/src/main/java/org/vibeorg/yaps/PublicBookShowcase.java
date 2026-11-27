@@ -94,7 +94,9 @@ final class PublicBookShowcase {
 
     static String displayTitle(String value, String fallback) {
         String title = value.trim();
-        if (title.isEmpty() || !title.matches("(?s).*\\p{IsCyrillic}.*")) {
+        boolean hasCyrillic = title.codePoints().anyMatch(
+                codePoint -> Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.CYRILLIC);
+        if (!hasCyrillic) {
             switch (title.toLowerCase(java.util.Locale.ROOT)) {
                 case "featured post": return "Рекомендуем";
                 case "new releases": return "Новинки";

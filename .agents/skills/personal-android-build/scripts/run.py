@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 REPOSITORY = "https://github.com/vibeorgcodex/android-yaps-port.git"
-RELEASE = "personal-android-v1.5.7"
+RELEASE = "personal-android-v1.5.8"
 
 
 def resolve_captures(repo, interpreter, source, work, output, uid, allow_missing):

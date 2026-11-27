@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.FrameLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -143,12 +142,10 @@ final class SportsShowcaseChecks {
         LocalDate tomorrow = LocalDate.now(SportsCalendar.MOSCOW).plusDays(1);
         click(waitFor(text(tomorrow.format(DateTimeFormatter.ofPattern("d MMM", SportsCalendar.RU)))));
         waitFor(v -> ("sports-day-" + tomorrow).equals(v.getTag()));
-        View heading = waitFor(v -> {
-            if (!(v instanceof TextView) || !"Бундеслига".contentEquals(((TextView)v).getText())) return false;
-            View ancestor = v;
-            while (ancestor != null && !ancestor.isClickable())
-                ancestor = ancestor.getParent() instanceof View ? (View) ancestor.getParent() : null;
-            return ancestor != null && !(ancestor instanceof FrameLayout);
+        View leagueRail = waitFor(v -> "sports-rail-bundesliga".equals(v.getTag()));
+        View heading = PersonalCatalogChecks.ui(runner, () -> {
+            ViewGroup parent = (ViewGroup) leagueRail.getParent();
+            return parent.getChildAt(parent.indexOfChild(leagueRail) - 1);
         });
         click(heading);
         View list = waitFor(v -> v instanceof ListView && "Бундеслига".equals(v.getTag()));

@@ -3,6 +3,7 @@ package org.vibeorg.yaps;
 import android.app.Instrumentation;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -11,6 +12,10 @@ import java.util.List;
 final class PublicBookNavigationChecks {
     static String run(Instrumentation runner, MainActivity host) {
         PublicBookShowcase catalog=host.publicBooks();
+        expect("Рекомендуем".equals(PublicBookShowcase.displayTitle("Featured Post", "Подборка"))
+                && "Ёлка".equals(PublicBookShowcase.displayTitle("Ёлка", "Подборка")),
+                "Showcase title localization must work on the installed Android version");
+        expect(!catalog.roots().isEmpty(), "The packaged personal manifest did not load");
         String key=catalog.roots().get(0);
         List<Catalog.Shelf> groups=catalog.groupRows(key,false);
         Catalog.Shelf mixed=groups.stream().filter(s->s.title.equals("Редакторский выбор")).findFirst().orElseThrow(AssertionError::new);
@@ -42,7 +47,8 @@ final class PublicBookNavigationChecks {
         runner.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         runner.runOnMainSync(()->host.open(different));
         exists(runner,host,"9780000000003");
-        expect(PersonalCatalogChecks.ui(runner,()->PersonalCatalogChecks.find(host.findViewById(android.R.id.content),"Читать в Яндекс Книгах")!=null),
+        expect(PersonalCatalogChecks.ui(runner, () -> hasDescription(
+                host.findViewById(android.R.id.content), "Читать в Яндекс Книгах")),
                 "A same-title edition acquired someone else's text");
         runner.runOnMainSync(()->host.open(audio));
         click(runner,host,"Слушать");
@@ -52,6 +58,17 @@ final class PublicBookNavigationChecks {
     }
 
     private static void expect(boolean condition,String reason) { if (!condition) throw new AssertionError(reason); }
+
+    private static boolean hasDescription(View view, String label) {
+        if (label.contentEquals(view.getContentDescription() == null ? "" : view.getContentDescription())) return true;
+        if (view instanceof ViewGroup) {
+            ViewGroup children = (ViewGroup) view;
+            for (int i = 0; i < children.getChildCount(); i++) {
+                if (hasDescription(children.getChildAt(i), label)) return true;
+            }
+        }
+        return false;
+    }
 
     private static void exists(Instrumentation runner,MainActivity host,String label) {
         PersonalCatalogChecks.waitUntil(()->PersonalCatalogChecks.ui(runner,()->
