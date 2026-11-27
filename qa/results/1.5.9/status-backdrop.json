@@ -1,0 +1,261 @@
+{
+  "mode": "android",
+  "logical_viewport_pt": [
+    402,
+    874
+  ],
+  "band_y_pt": [
+    40,
+    60
+  ],
+  "above_boundary_y_pt": [
+    59,
+    62
+  ],
+  "below_boundary_y_pt": [
+    62,
+    66
+  ],
+  "screens": {
+    "music": {
+      "ios": {
+        "x_range_pt": [
+          108,
+          294
+        ],
+        "safe_top_pt": 62,
+        "upper_ink": 36.577,
+        "lower_ink": 68.886,
+        "seam_step": 4.339,
+        "adjacent_median_step": 4.406,
+        "pass": true
+      },
+      "candidate": {
+        "x_range_pt": [
+          108,
+          294
+        ],
+        "safe_top_pt": 62,
+        "upper_ink": 70.97,
+        "lower_ink": 94.232,
+        "seam_step": 3.409,
+        "adjacent_median_step": 3.242,
+        "pass": true
+      },
+      "pass": true,
+      "frame_sha256": "8cba32deca831b4a21b0125a0b6eb229b0cdfca73171f0d521625aa04ae990ed"
+    },
+    "cinema": {
+      "sides": {
+        "left": {
+          "x_range_pt": [
+            0,
+            100
+          ],
+          "ios": {
+            "band_mean_rgb": [
+              45.779998779296875,
+              39.72999954223633,
+              30.489999771118164
+            ],
+            "below_mean_rgb": [
+              46.06999969482422,
+              41.349998474121094,
+              31.780000686645508
+            ],
+            "band_nonblack_fraction": 1.0,
+            "below_nonblack_fraction": 1.0,
+            "seam_median_max_channel_jump": 1.0,
+            "seam_p90_max_channel_jump": 1.675,
+            "seam_median_limit": 12.0,
+            "texture_below_boundary": true,
+            "visible_band": true,
+            "smooth_boundary": true,
+            "pass": true
+          },
+          "candidate": {
+            "band_mean_rgb": [
+              32.54999923706055,
+              27.959999084472656,
+              21.290000915527344
+            ],
+            "below_mean_rgb": [
+              32.79999923706055,
+              28.59000015258789,
+              22.010000228881836
+            ],
+            "band_nonblack_fraction": 1.0,
+            "below_nonblack_fraction": 1.0,
+            "seam_median_max_channel_jump": 0.333,
+            "seam_p90_max_channel_jump": 1.0,
+            "seam_median_limit": 12.0,
+            "texture_below_boundary": true,
+            "visible_band": true,
+            "smooth_boundary": true,
+            "pass": true
+          },
+          "palette_rgb_mae_information_only": 11.398
+        },
+        "right": {
+          "x_range_pt": [
+            302,
+            402
+          ],
+          "ios": {
+            "band_mean_rgb": [
+              54.90999984741211,
+              57.93000030517578,
+              48.72999954223633
+            ],
+            "below_mean_rgb": [
+              53.880001068115234,
+              56.61000061035156,
+              46.91999816894531
+            ],
+            "band_nonblack_fraction": 1.0,
+            "below_nonblack_fraction": 1.0,
+            "seam_median_max_channel_jump": 0.5,
+            "seam_p90_max_channel_jump": 1.842,
+            "seam_median_limit": 12.0,
+            "texture_below_boundary": true,
+            "visible_band": true,
+            "smooth_boundary": true,
+            "pass": true
+          },
+          "candidate": {
+            "band_mean_rgb": [
+              39.22999954223633,
+              42.04999923706055,
+              35.15999984741211
+            ],
+            "below_mean_rgb": [
+              38.86000061035156,
+              41.16999816894531,
+              34.439998626708984
+            ],
+            "band_nonblack_fraction": 1.0,
+            "below_nonblack_fraction": 1.0,
+            "seam_median_max_channel_jump": 0.667,
+            "seam_p90_max_channel_jump": 1.517,
+            "seam_median_limit": 12.0,
+            "texture_below_boundary": true,
+            "visible_band": true,
+            "smooth_boundary": true,
+            "pass": true
+          },
+          "palette_rgb_mae_information_only": 15.042
+        }
+      },
+      "mean_candidate_seam_median": 0.5,
+      "pass": true,
+      "frame_sha256": "0473048cea76c5586336f9ed660735827fe9880d2b364fe924f8b7b26e6d8341"
+    },
+    "books": {
+      "sides": {
+        "left": {
+          "x_range_pt": [
+            0,
+            100
+          ],
+          "ios": {
+            "band_mean_rgb": [
+              92.02999877929688,
+              87.16000366210938,
+              23.030000686645508
+            ],
+            "below_mean_rgb": [
+              91.95999908447266,
+              87.33999633789062,
+              22.920000076293945
+            ],
+            "band_nonblack_fraction": 1.0,
+            "below_nonblack_fraction": 1.0,
+            "seam_median_max_channel_jump": 0.0,
+            "seam_p90_max_channel_jump": 0.75,
+            "seam_median_limit": 18.391,
+            "texture_below_boundary": true,
+            "visible_band": true,
+            "smooth_boundary": true,
+            "pass": true
+          },
+          "candidate": {
+            "band_mean_rgb": [
+              80.5,
+              76.41999816894531,
+              18.8799991607666
+            ],
+            "below_mean_rgb": [
+              80.04000091552734,
+              75.98999786376953,
+              18.8799991607666
+            ],
+            "band_nonblack_fraction": 1.0,
+            "below_nonblack_fraction": 1.0,
+            "seam_median_max_channel_jump": 0.25,
+            "seam_p90_max_channel_jump": 0.75,
+            "seam_median_limit": 16.008,
+            "texture_below_boundary": true,
+            "visible_band": true,
+            "smooth_boundary": true,
+            "pass": true
+          },
+          "palette_rgb_mae_information_only": 8.808
+        },
+        "right": {
+          "x_range_pt": [
+            302,
+            402
+          ],
+          "ios": {
+            "band_mean_rgb": [
+              89.70999908447266,
+              85.33999633789062,
+              24.18000030517578
+            ],
+            "below_mean_rgb": [
+              89.81999969482422,
+              85.44999694824219,
+              24.389999389648438
+            ],
+            "band_nonblack_fraction": 1.0,
+            "below_nonblack_fraction": 1.0,
+            "seam_median_max_channel_jump": 0.0,
+            "seam_p90_max_channel_jump": 1.0,
+            "seam_median_limit": 17.964,
+            "texture_below_boundary": true,
+            "visible_band": true,
+            "smooth_boundary": true,
+            "pass": true
+          },
+          "candidate": {
+            "band_mean_rgb": [
+              79.37999725341797,
+              75.30999755859375,
+              19.700000762939453
+            ],
+            "below_mean_rgb": [
+              79.08999633789062,
+              74.72000122070312,
+              20.059999465942383
+            ],
+            "band_nonblack_fraction": 1.0,
+            "below_nonblack_fraction": 1.0,
+            "seam_median_max_channel_jump": 0.333,
+            "seam_p90_max_channel_jump": 1.55,
+            "seam_median_limit": 15.818,
+            "texture_below_boundary": true,
+            "visible_band": true,
+            "smooth_boundary": true,
+            "pass": true
+          },
+          "palette_rgb_mae_information_only": 8.277
+        }
+      },
+      "mean_candidate_seam_median": 0.291,
+      "pass": true,
+      "frame_sha256": "d60b62a80097fe5d2b3feaa0319ff3e3fe12a790e80cef3045039500cfd9feef"
+    }
+  },
+  "android_apk_sha256": "201383a925e72c899d7b87d0b60678a9682cc6e396d50410a1f0f061175e0da2",
+  "pass": true
+}

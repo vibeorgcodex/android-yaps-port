@@ -1,0 +1,234 @@
+{
+  "suites": [
+    "search-entities",
+    "collection-pages",
+    "sports",
+    "mix-art",
+    "load"
+  ],
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-search-entities",
+      "transcript": "reference-search-entities.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 11629,
+        "elapsed_ms": 19773,
+        "cpu_percent_of_one_core": 58.8,
+        "pss_start_kib": 53099,
+        "pss_end_kib": 78611
+      },
+      "pass": true,
+      "elapsed_s": 43.51
+    },
+    {
+      "name": "reference-collection-pages",
+      "transcript": "reference-collection-pages.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 15514,
+        "elapsed_ms": 19285,
+        "cpu_percent_of_one_core": 80.4,
+        "pss_start_kib": 53385,
+        "pss_end_kib": 67379
+      },
+      "pass": true,
+      "elapsed_s": 37.52
+    },
+    {
+      "name": "reference-sports",
+      "transcript": "reference-sports.txt",
+      "screenshots": [
+        "reference-sports-showcase.png",
+        "reference-sports-guide.png",
+        "reference-sports-event.png"
+      ],
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13112,
+        "elapsed_ms": 14327,
+        "cpu_percent_of_one_core": 91.5,
+        "pss_start_kib": 58582,
+        "pss_end_kib": 79820
+      },
+      "pass": true,
+      "elapsed_s": 34.84
+    },
+    {
+      "name": "reference-mix-art",
+      "transcript": "reference-mix-art.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 19279,
+        "elapsed_ms": 27464,
+        "cpu_percent_of_one_core": 70.2,
+        "pss_start_kib": 53659,
+        "pss_end_kib": 91135
+      },
+      "pass": true,
+      "elapsed_s": 45.06
+    },
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "891d893f-5e19-46ee-b630-d3f1c50d27ff",
+        "hardware_sha256": "e0c284cf2f399f71f8f7a441755008760e681ac10e15bd1fa086bf63afbfd236",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "6e72ba1edead27a57be3bf97a77a9a1231dbd0f29b27b953834ef2b52f71c9c6",
+        "apk_sha256": "baeb0c0d8cd3f07d3503dadfdad3d5e658f356dec73dd29d2109573eb4299407"
+      },
+      "cold_launch": {
+        "status": "ok",
+        "am_start": "Starting: Intent { cmp=org.vibeorg.yaps/.MainActivity (has extras) }\nStatus: ok\nActivity: org.vibeorg.yaps/.MainActivity\nThisTime: 9649\nTotalTime: 9649\nWaitTime: 9879\nComplete"
+      },
+      "cycles": 1,
+      "tab_taps": 5,
+      "mix_swipes": 1,
+      "pss_kib": [
+        53866,
+        86911
+      ],
+      "pss_end_growth_kib": 33045,
+      "pss_peak_kib": 86911,
+      "cpuinfo_observed_percent": [],
+      "frames": {
+        "rendered_total": 103,
+        "janky_platform_count": 103,
+        "sample_n": 101,
+        "median_ms": 451.76,
+        "p95_ms": 1584.67,
+        "max_ms": 5351.07,
+        "frames_over_100_ms": 99
+      },
+      "pass": true,
+      "elapsed_s": 72.98
+    },
+    {
+      "name": "compact-search-entities",
+      "transcript": "compact-search-entities.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 24441,
+        "elapsed_ms": 43951,
+        "cpu_percent_of_one_core": 55.6,
+        "pss_start_kib": 48128,
+        "pss_end_kib": 70556
+      },
+      "pass": true,
+      "elapsed_s": 81.83
+    },
+    {
+      "name": "compact-collection-pages",
+      "transcript": "compact-collection-pages.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 23839,
+        "elapsed_ms": 32500,
+        "cpu_percent_of_one_core": 73.4,
+        "pss_start_kib": 49503,
+        "pss_end_kib": 64086
+      },
+      "pass": true,
+      "elapsed_s": 57.56
+    },
+    {
+      "name": "compact-sports",
+      "transcript": "compact-sports.txt",
+      "screenshots": [
+        "compact-sports-showcase.png",
+        "compact-sports-guide.png",
+        "compact-sports-event.png"
+      ],
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 15953,
+        "elapsed_ms": 17995,
+        "cpu_percent_of_one_core": 88.7,
+        "pss_start_kib": 49940,
+        "pss_end_kib": 75093
+      },
+      "pass": true,
+      "elapsed_s": 51.9
+    },
+    {
+      "name": "compact-mix-art",
+      "transcript": "compact-mix-art.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 13173,
+        "elapsed_ms": 20104,
+        "cpu_percent_of_one_core": 65.5,
+        "pss_start_kib": 53800,
+        "pss_end_kib": 82921
+      },
+      "pass": true,
+      "elapsed_s": 35.52
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "baeb0c0d8cd3f07d3503dadfdad3d5e658f356dec73dd29d2109573eb4299407",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.8.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "291081361bfea50bc26631f10ff020658d425cbd840afbb1d083bd76e3b6f19d",
+      "compared_with": "app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk"
+    }
+  ]
+}

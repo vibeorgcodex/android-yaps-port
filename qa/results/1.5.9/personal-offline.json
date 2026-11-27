@@ -1,0 +1,18 @@
+{
+  "signed_apk_bytes_verified_on_device": true,
+  "api": 26,
+  "reference": {
+    "cold_launch_ms": 8762,
+    "mix_matches_owner": true,
+    "source_recent_count": 0,
+    "sports_tab": true,
+    "book_and_audio_promos": true
+  },
+  "compact": {
+    "cold_launch_ms": 4447,
+    "mix_matches_owner": true,
+    "source_recent_count": 0,
+    "sports_tab": true,
+    "book_and_audio_promos": true
+  }
+}

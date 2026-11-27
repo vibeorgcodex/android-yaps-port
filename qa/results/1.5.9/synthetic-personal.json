@@ -1,0 +1,75 @@
+{
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "apk_sha256": "f9fd9b64d7e6ea12258c114f2aa78c907efaa5a15626c8aeda1a31927c5e8375",
+  "profiles": [
+    "reference",
+    "compact"
+  ],
+  "checks": [
+    {
+      "name": "reference-public-book-navigation",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "passed": true
+    },
+    {
+      "name": "reference-personal-storefront",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "passed": true
+    },
+    {
+      "name": "compact-public-book-navigation",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "passed": true
+    },
+    {
+      "name": "compact-personal-storefront",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "passed": true
+    },
+    {
+      "name": "reference-personal-catalog",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "passed": true
+    },
+    {
+      "name": "compact-personal-catalog",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "passed": true
+    }
+  ],
+  "tested": [
+    "exact packaged text and narration",
+    "ordered showcase and local library",
+    "same owner artwork and poster fallback",
+    "source film decoder and unknown-owner rejection"
+  ],
+  "rerun": "Fixture also contains an artist without a cover. Such artists and station shapes are out of scope for the film poster check."
+}

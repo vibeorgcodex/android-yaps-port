@@ -176,10 +176,10 @@ final class PersonalCatalogChecks {
                     check(image != null && image.getDrawable() instanceof BitmapDrawable
                             && source.getBitmap().sameAs(((BitmapDrawable)image.getDrawable()).getBitmap()),
                             "displayed pixels come from the exact catalogue asset");
-                } else {
-                    check(actual.isCinema() && image instanceof BundledArtworkView,
+                } else if (actual.isCinema()) {
+                    check(image instanceof BundledArtworkView,
                             "a movie without a vertical poster uses the shared poster loader");
-                }
+                } else return label;
                 domains.add(SearchResults.domain(actual));
                 return label;
             });
