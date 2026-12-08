@@ -1153,6 +1153,7 @@ public final class HomeView extends FrameLayout {
             }
             for (PromoSlot slot : previous) {
                 artLayers.removeView(slot.card);
+                if (slot.shadow != null) artLayers.removeView(slot.shadow);
                 if (slot.glow != null) artLayers.removeView(slot.glow);
             }
             rebuildFeedback();
@@ -1203,6 +1204,35 @@ public final class HomeView extends FrameLayout {
             slot.glow = glow;
         }
 
+        private void addShadow(PromoSlot slot) {
+            switch (slot.item.type) {
+                case "track": case "album": case "artist": case "playlist": case "station":
+                case "book": case "audiobook":
+                    break;
+                default:
+                    return;
+            }
+            int width = host.dp(slot.width), height = host.dp(slot.height);
+            int radius = Math.max(1, Math.round(Math.max(width * .72f, height * .56f)));
+            int drop = Math.round(height * .14f);
+            View shadow = new View(host);
+            GradientDrawable ink = new GradientDrawable();
+            ink.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+            ink.setGradientRadius(radius);
+            ink.setColors(new int[]{0xad000000, 0x66000000, Color.TRANSPARENT});
+            shadow.setBackground(ink);
+            shadow.setOutlineProvider(null);
+            shadow.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LayoutParams layout = new LayoutParams(2 * radius, 2 * radius, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            layout.topMargin = centerY + drop - radius;
+            // Tilt and scale around the cover's centre, even though the ink sits below it.
+            shadow.setPivotX(radius);
+            shadow.setPivotY(radius - drop);
+            shadow.setCameraDistance(slot.card.getCameraDistance());
+            artLayers.addView(shadow, layout);
+            slot.shadow = shadow;
+        }
+
         private void addPage(PromoSlot slot) {
             Catalog.Item item = slot.item;
             boolean circle = "artist".equals(item.type) || artistWave(item);
@@ -1249,6 +1279,7 @@ public final class HomeView extends FrameLayout {
             LayoutParams layout = new LayoutParams(host.dp(slot.width), host.dp(slot.height),
                     Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             layout.topMargin = centerY - layout.height / 2;
+            addShadow(slot);
             artLayers.addView(card, layout);
         }
 
@@ -1320,6 +1351,7 @@ public final class HomeView extends FrameLayout {
             for (PromoSlot slot : visibleCards) {
                 if (slot.offset != 0) continue;
                 slot.card.animate().withLayer().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS).start();
+                if (slot.shadow != null) slot.shadow.animate().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS).start();
                 if (slot.glow != null) slot.glow.animate().alpha(0f).setDuration(PromoFeedbackCopy.FADE_MS).start();
             }
             detail.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -1478,6 +1510,7 @@ public final class HomeView extends FrameLayout {
             View card;
             View cover;
             View glow;
+            View shadow;
             View waveArt;
             float previousX, centerX, nextX;
 
@@ -1568,28 +1601,37 @@ public final class HomeView extends FrameLayout {
             for (PromoSlot slot : visibleCards) {
                 float p = slot.offset - relativePage;
                 float progress = smooth(Math.min(1, Math.abs(p)));
-                slot.card.setTranslationZ(host.dp(8) * (2 - Math.min(2, Math.abs(p))));
-                slot.card.setTranslationX(slotX(slot, relativePage));
-                slot.card.setTranslationY(host.dp((11 + sideOffset) * scale) * progress);
+                float z = host.dp(8) * (2 - Math.min(2, Math.abs(p)));
+                float x = slotX(slot, relativePage);
+                float y = host.dp((11 + sideOffset) * scale) * progress;
                 float drawScale = 1 + (slot.sideRatio - 1) * progress;
-                slot.card.setScaleX(drawScale);
-                slot.card.setScaleY(drawScale);
-                slot.card.setRotation(upright ? sideAngle * progress * Math.signum(p)
+                float rotation = upright ? sideAngle * progress * Math.signum(p)
                         : -(slot.centerTilt + (slot.sideTilt - slot.centerTilt) * progress)
-                        * (float) Math.cos(Math.PI * p));
-                if (motion) {
-                    slot.card.setRotationX(4 * progress);
-                    slot.card.setRotationY(-20 * (float) Math.sin(Math.max(-1, Math.min(1, p)) * Math.PI / 2));
-                } else {
-                    slot.card.setRotationX(0);
-                    slot.card.setRotationY(0);
-                }
-                slot.card.setAlpha(1 - smooth((Math.abs(p) - visibleCount / 2 - .25f) * 4));
+                        * (float) Math.cos(Math.PI * p);
+                float tilt = motion ? 4 * progress : 0;
+                float turn = motion ? -20 * (float) Math.sin(Math.max(-1, Math.min(1, p)) * Math.PI / 2) : 0;
+                float alpha = 1 - smooth((Math.abs(p) - visibleCount / 2 - .25f) * 4);
+                positionLayer(slot.card, x, y, z, drawScale, rotation, tilt, turn, alpha);
+                if (slot.shadow != null)
+                    positionLayer(slot.shadow, x, y, z - .01f, drawScale, rotation, tilt, turn, alpha);
                 if (slot.glow != null) slot.glow.setAlpha(.5f * Math.max(0, 1f - Math.abs(p)));
             }
             float detailsAlpha = Math.max(0, 1f - Math.abs(relativePage) * 5);
             detail.setAlpha(detailsAlpha);
             artLayers.setGlassSamplingEnabled(detailsAlpha > 0);
+        }
+
+        private void positionLayer(View layer, float x, float y, float z, float size,
+                float rotation, float tilt, float turn, float alpha) {
+            layer.setTranslationX(x);
+            layer.setTranslationY(y);
+            layer.setTranslationZ(z);
+            layer.setScaleX(size);
+            layer.setScaleY(size);
+            layer.setRotation(rotation);
+            layer.setRotationX(tilt);
+            layer.setRotationY(turn);
+            layer.setAlpha(alpha);
         }
 
         private float slotX(PromoSlot slot, float page) {

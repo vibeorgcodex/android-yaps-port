@@ -3,6 +3,8 @@ package org.vibeorg.yaps;
 import android.app.Instrumentation;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
@@ -48,7 +50,9 @@ final class HomeMixChecks {
         });
         String gestures = HomeScrollChecks.run(runner, host);
         String artwork = checkArtworkContinuity(runner, host);
+        checkBookAndFilm(runner, host, catalog.local());
         findStation(runner, host);
+        onUi(runner, () -> { checkRadialShadow(host.findViewById(R.id.promo_center_art)); return null; });
         if (onUi(runner, host::chromeMusicPlaying)) {
             onUi(runner, () -> { host.toggleChromePlayer(); return null; });
             await(() -> onUi(runner, () -> !host.chromeMusicPlaying()), "Initial player did not pause");
@@ -76,12 +80,14 @@ final class HomeMixChecks {
             ImageView cover = onUi(runner, () -> image(incoming));
             if (cover == null) throw new AssertionError("Neighbour art view missing");
             String title = String.valueOf(incoming.getContentDescription());
+            View shadow = onUi(runner, () -> precedingShadow(incoming));
             boolean startsLoaded = onUi(runner, () -> cover.getDrawable() != null);
             int[] counts = new int[2];
             ViewTreeObserver.OnPreDrawListener sample = () -> {
                 counts[0]++;
                 if (!incoming.isAttachedToWindow() || incoming.getAlpha() < .99f
-                        || startsLoaded && cover.getDrawable() == null) counts[1]++;
+                        || startsLoaded && cover.getDrawable() == null
+                        || shadow != null && !shadowTracks(shadow, incoming)) counts[1]++;
                 return true;
             };
             onUi(runner, () -> {
@@ -105,6 +111,59 @@ final class HomeMixChecks {
         }
         if (frames < 6) throw new AssertionError("The Mix handoffs did not produce enough drawn frames");
         return "Six forward/reverse handoffs reused their cover in " + frames + " sampled frames with no blank or detach";
+    }
+
+    private static void checkBookAndFilm(Instrumentation runner, MainActivity host, List<Catalog.Item> catalog) {
+        boolean book = false, film = false;
+        for (int i = 0; i < 30; i++) {
+            int type = onUi(runner, () -> {
+                ViewGroup card = host.findViewById(R.id.promo_center_art);
+                if (card.getChildAt(0) instanceof BookFigure) {
+                    checkRadialShadow(card);
+                    return 1;
+                }
+                for (Catalog.Item item : catalog) {
+                    if (item.isCinema() && selectedTitle(host).equals("Открыть рекомендацию: " + item.title)) {
+                        if (precedingShadow(card) != null) throw new AssertionError("Film received a music/book shadow");
+                        return 2;
+                    }
+                }
+                return 0;
+            });
+            book |= type == 1;
+            film |= type == 2;
+            if (book && film) return;
+            advance(runner, host);
+        }
+        throw new AssertionError("Mix fixture is missing a book or film for the shadow comparison");
+    }
+
+    private static View precedingShadow(View card) {
+        ViewGroup group = (ViewGroup) card.getParent();
+        View previous = group.getChildAt(group.indexOfChild(card) - 1);
+        if (previous == null || !(previous.getBackground() instanceof GradientDrawable)) return null;
+        GradientDrawable fill = (GradientDrawable) previous.getBackground();
+        return fill.getGradientType() == GradientDrawable.RADIAL_GRADIENT ? previous : null;
+    }
+
+    private static boolean shadowTracks(View shadow, View card) {
+        return shadow.isAttachedToWindow() && shadow.getZ() < card.getZ()
+                && shadow.getAlpha() == card.getAlpha() && shadow.getTranslationX() == card.getTranslationX()
+                && shadow.getTranslationY() == card.getTranslationY() && shadow.getRotation() == card.getRotation()
+                && shadow.getScaleX() == card.getScaleX() && shadow.getRotationY() == card.getRotationY();
+    }
+
+    private static void checkRadialShadow(View card) {
+        View shadow = precedingShadow(card);
+        if (shadow == null || !shadowTracks(shadow, card)) throw new AssertionError("Missing Mix cover shadow");
+        int size = shadow.getWidth(), r = size / 2;
+        if (size != shadow.getHeight() || shadow.getTop() + size <= card.getBottom())
+            throw new AssertionError("Shadow must be circular and extend beyond the artwork");
+        Bitmap raster = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        shadow.draw(new Canvas(raster));
+        int middle = alpha(raster, r, r), half = alpha(raster, r / 2, r), edge = alpha(raster, 0, r);
+        if (middle <= half || half <= edge || edge > 2 || Math.abs(half - alpha(raster, r, r / 2)) > 2)
+            throw new AssertionError("Shadow must fade equally to transparency on both axes");
     }
 
     private static View neighbour(MainActivity host, int direction) {
@@ -172,6 +231,7 @@ final class HomeMixChecks {
             if (name == null) throw new AssertionError("Clean Home offered no catalog album");
             String albumTitle = name;
             HomeMusicCaption caption = onUi(runner, () -> {
+                checkRadialShadow(demo.findViewById(R.id.promo_center_art));
                 ImageView portrait = demo.findViewById(R.id.promo_album_artist);
                 if (portrait == null || !portrait.isShown() || portrait.getDrawable() == null)
                     throw new AssertionError("Actual demo album has no portrait: " + albumTitle);
