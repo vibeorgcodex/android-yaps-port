@@ -1,0 +1,134 @@
+{
+  "suites": [
+    "mix-art",
+    "load"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-mix-art",
+      "transcript": "reference-mix-art.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 73455,
+        "elapsed_ms": 88394,
+        "cpu_percent_of_one_core": 83.1,
+        "pss_start_kib": 91351,
+        "pss_end_kib": 137802
+      },
+      "pass": true,
+      "elapsed_s": 148.23
+    },
+    {
+      "name": "reference-load",
+      "context": {
+        "schema": 1,
+        "run_id": "795ed625-61e4-47e6-b83e-5ff0a3a8e1ca",
+        "hardware_sha256": "29e7317ce70299019545d15c25ef1d2233677df2f8f4093782c449b8ebe2fc06",
+        "model": "Android SDK built for x86_64",
+        "sdk": "26",
+        "abi": "x86_64",
+        "build_fingerprint": "Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys",
+        "width_px": 402,
+        "height_px": 874,
+        "density_dpi": 160,
+        "width_dp": 402.0,
+        "height_dp": 874.0,
+        "start_mode": "force-stop",
+        "workload_sha256": "6e72ba1edead27a57be3bf97a77a9a1231dbd0f29b27b953834ef2b52f71c9c6",
+        "apk_sha256": "69f2d7d355ca967009ac39b981856ba1bbc122e88fa354e8e6e1725a5f11fc58"
+      },
+      "cold_launch": {
+        "status": "timeout",
+        "am_start": "Starting: Intent { cmp=org.vibeorg.yaps/.MainActivity (has extras) }\nStatus: timeout\nActivity: org.vibeorg.yaps/.MainActivity\nWaitTime: 12085\nComplete"
+      },
+      "cycles": 1,
+      "tab_taps": 5,
+      "mix_swipes": 1,
+      "pss_kib": [
+        68857,
+        115856
+      ],
+      "pss_end_growth_kib": 46999,
+      "pss_peak_kib": 115856,
+      "cpuinfo_observed_percent": [
+        0.0
+      ],
+      "frames": {
+        "rendered_total": 110,
+        "janky_platform_count": 110,
+        "sample_n": 108,
+        "median_ms": 866.3,
+        "p95_ms": 3273.36,
+        "max_ms": 6863.73,
+        "frames_over_100_ms": 108
+      },
+      "pass": true,
+      "elapsed_s": 127.53
+    },
+    {
+      "name": "compact-mix-art",
+      "transcript": "compact-mix-art.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 70036,
+        "elapsed_ms": 85855,
+        "cpu_percent_of_one_core": 81.6,
+        "pss_start_kib": 88644,
+        "pss_end_kib": 133076
+      },
+      "pass": true,
+      "elapsed_s": 146.9
+    },
+    {
+      "name": "tablet-mix-art",
+      "transcript": "tablet-mix-art.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 91399,
+        "elapsed_ms": 108066,
+        "cpu_percent_of_one_core": 84.6,
+        "pss_start_kib": 95204,
+        "pss_end_kib": 174923
+      },
+      "pass": true,
+      "elapsed_s": 160.33
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "69f2d7d355ca967009ac39b981856ba1bbc122e88fa354e8e6e1725a5f11fc58",
+      "compared_with": "build/stack-alignment/1.5.14-debug-166cda8/app.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "a8a0b887bfceaa1793790d9773ccd97b071dc284e60579a7c527e7ade46cf067",
+      "compared_with": "build/stack-alignment/1.5.14-debug-166cda8/checks.apk"
+    }
+  ]
+}

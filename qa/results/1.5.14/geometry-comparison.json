@@ -1,0 +1,30 @@
+{
+  "api": "26",
+  "window_dp": [
+    402,
+    874
+  ],
+  "app_commit": "166cda89b520b0a07139196b2578fdefc88953c0",
+  "screens": {
+    "home": {
+      "views": 25,
+      "maximum_difference_px": 0
+    },
+    "music": {
+      "views": 22,
+      "maximum_difference_px": 0
+    },
+    "cinema": {
+      "views": 21,
+      "maximum_difference_px": 0
+    },
+    "books": {
+      "views": 21,
+      "maximum_difference_px": 0
+    },
+    "collection": {
+      "views": 23,
+      "maximum_difference_px": 0
+    }
+  }
+}
