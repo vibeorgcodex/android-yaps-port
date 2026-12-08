@@ -8,6 +8,8 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.vibeorg.yaps.e2e.kit.data.Assets
 import java.net.URL
 import java.net.URLStreamHandler
@@ -26,7 +28,7 @@ internal class CatalogFixture : AutoCloseable {
             .callTimeout(5, TimeUnit.SECONDS)
             .build()
 
-    val calls = ConcurrentLinkedQueue<RecordedRequest>()
+    private val calls = ConcurrentLinkedQueue<RecordedRequest>()
 
     val server =
         MockWebServer().apply {
@@ -80,6 +82,24 @@ internal class CatalogFixture : AutoCloseable {
         return client.newCall(request.build()).execute().use { reply ->
             reply.code to checkNotNull(reply.body).bytes()
         }
+    }
+
+    fun expectSearchRequests(term: String) {
+        val books =
+            calls.single {
+                it.requestUrl?.encodedPath == "/books/v1/volumes" && it.requestUrl?.queryParameter("q") == term
+            }
+        val films =
+            calls.single {
+                it.requestUrl?.encodedPath == "/v1.4/movie/search" && it.requestUrl?.queryParameter("query") == term
+            }
+        assertEquals(Assets.BOOKS_KEY, books.getHeader("X-Goog-Api-Key"))
+        assertEquals(Assets.KINO_KEY, films.getHeader("X-API-KEY"))
+        assertNull(books.getHeader("X-API-KEY"))
+        assertNull(films.getHeader("X-Goog-Api-Key"))
+        assertNull(books.requestUrl?.queryParameter("key"))
+        assertEquals("0", books.requestUrl?.queryParameter("startIndex"))
+        assertEquals("1", films.requestUrl?.queryParameter("page"))
     }
 
     override fun close() {

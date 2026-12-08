@@ -6,6 +6,8 @@ import androidx.test.uiautomator.UiDevice
 internal object SystemNavigation {
     // The full-screen film player owns a separate Android window.
     fun goBack() {
-        check(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack())
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val result = device.executeShellCommand("input keyevent KEYCODE_BACK")
+        check(result.isBlank()) { result }
     }
 }

@@ -3,8 +3,6 @@ package org.vibeorg.yaps.e2e.scenario
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,14 +32,7 @@ internal class SearchScenarios : BaseScenario() {
                 SearchScreen.expectResult(Assets.FILM_ID, Assets.FILM_TITLE)
             }
             expect("Провайдеры получили свои ключи только в заголовках") {
-                val books = fixture.calls.single { it.requestUrl?.encodedPath == "/books/v1/volumes" }
-                val films = fixture.calls.single { it.requestUrl?.encodedPath == "/v1.4/movie/search" }
-                assertEquals(Assets.BOOKS_KEY, books.getHeader("X-Goog-Api-Key"))
-                assertEquals(Assets.KINO_KEY, films.getHeader("X-API-KEY"))
-                assertNull(books.getHeader("X-API-KEY"))
-                assertNull(films.getHeader("X-Goog-Api-Key"))
-                assertNull(books.requestUrl?.queryParameter("key"))
-                assertEquals("1", films.requestUrl?.queryParameter("page"))
+                fixture.expectSearchRequests(Assets.QUERY)
             }
         }
     }
