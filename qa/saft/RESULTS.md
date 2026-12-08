@@ -12,9 +12,21 @@
 
 | Android | Прогон 1 | Прогон 2 | Прогон 3 | Самый долгий кейс |
 | --- | ---: | ---: | ---: | ---: |
-| API 26, GitHub Actions | 7/7 | 7/7 | 7/7 | 3,89 с |
+| API 26, GitHub Actions | 7/7 | 7/7 | 7/7 | 6,55 с |
+| API 31, GitHub Actions | 7/7 | 7/7 | 7/7 | 5,40 с |
+| API 36, GitHub Actions | 7/7 | 7/7 | 7/7 | 5,14 с |
 
-Устройство CI использовало окно 402 × 874 dp. На локальном программном эмуляторе API 26 перед добавлением общей проверки заставки те же семь сценариев прошли три раза подряд. Самый долгий кейс занял 53,28 с. Allure CLI сгенерировал HTML с 7 успешными кейсами и 0 ошибок. [Прогоны CI на API 26](https://github.com/vibeorgcodex/android-yaps-port/actions/runs/48103281110/job/147608081753)
+Устройства CI использовали окно 402 × 874 dp. На локальном программном эмуляторе API 26 перед добавлением общей проверки заставки те же семь сценариев прошли три раза подряд. Самый долгий кейс занял 53,28 с. В ранних прогонах эмулятор API 36 терял соединение ADB при открытии видеоплеера. После перехода на программный драйвер `swangle` и выделения 4 ГБ памяти задания с тремя прогонами, Marathon и Allure завершились успешно на всех трёх API. [Android 8](https://github.com/vibeorgcodex/android-yaps-port/actions/runs/48107219806/job/147622131057) · [Android 12](https://github.com/vibeorgcodex/android-yaps-port/actions/runs/48107219806/job/147622131447) · [Android 16](https://github.com/vibeorgcodex/android-yaps-port/actions/runs/48107219806/job/147622131335)
+
+| Локальный запуск Marathon на API 26 | Успехи | Падения и пропуски | Самый долгий кейс |
+| --- | ---: | ---: | ---: |
+| Весь набор | 7/7 | 0 | 52,26 с |
+| Фильтр по классу `SearchScenarios` | 2/2 | 0 | 84,36 с |
+| Фильтр по методу `SearchScenarios#findFilmAndBook` | 1/1 | 0 | 80,56 с |
+
+Allure CLI собрал HTML из результатов Marathon и подтвердил 7 успешных кейсов полного набора. Отчёты CI доступны в артефактах `Kotlin-E2E-API-26`, `Kotlin-E2E-API-31` и `Kotlin-E2E-API-36`. [Артефакты GitHub Actions](https://github.com/vibeorgcodex/android-yaps-port/actions/runs/48107219806)
+
+В прежнем задании `personal-storefront` сборка подписанного APK и instrumentation прошла. Эмуляторный этап завершился с кодом 137. [Задание personal-storefront](https://github.com/vibeorgcodex/android-yaps-port/actions/runs/48107219806/job/147622130458)
 
 ## Проверка, что поиск дошёл до HTTP
 
