@@ -251,6 +251,7 @@ final class CollectionView extends LinearLayout {
         }
         if (order.isEmpty()) {
             LinearLayout empty = ui.column();
+            empty.setId(R.id.collection_empty);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(ui.dp(32), 0, ui.dp(32), 0);
             String message = selectedShelf == 0 ? "Здесь будет любимое" : "Скачанного пока нет";

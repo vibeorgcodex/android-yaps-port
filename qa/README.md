@@ -458,3 +458,7 @@ python3 qa/check-ios-assets.py --apk app/build/outputs/apk/standard/release/app-
 `python3 qa/measure-personal-artwork.py --output build/personal-artwork.json` сравнивает полностью декодированные исходники и файлы, фактически сохранённые импортёром. Параметр `--shapes` принимает каталог поставленных SVG и добавляет проверку растрированных форм. Отдельная команда `python3 -m unittest discover -s qa -p 'test_android_artwork.py'` проверяет цветовые профили, поворот EXIF, анимацию, каналы прозрачности, проверку исходного SHA-256 и хеш результата.
 
 В JSON подготовки поле `artwork` считает уникальные входы по SHA-256. `source_bytes` — сколько байтов прочитано, `encoder_input_bytes` — размер пригодных для Android растров после обязательного преобразования SVG или HEIF/AVIF, `encoder_output_bytes` — размер этих же изображений после оптимизации. Новая переносимая папка сохраняет агрегат. У старых архивов без исходных счётчиков общая экономия неизвестна. При замене публичной витрины в ранее подготовленном архиве `public_artwork` показывает измерения нового импорта. [Сравнение восьми изображений](results/1.5.6/artwork/personal-codec.json)
+
+## Kotlin E2E
+
+[Архитектура и команды](saft/01-project-overview.md) · [Как написать тест](saft/05-test-creation-guide.md) · [Критерии приёмки](saft/GOALS.md)

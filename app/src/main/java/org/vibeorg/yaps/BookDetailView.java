@@ -256,6 +256,7 @@ final class BookDetailView extends ScrollView {
             read.setEnabled(false);
             read.setAlpha(.42f);
         }
+        read.setId(R.id.book_read_action);
         actions.addView(read, new LinearLayout.LayoutParams(-2, ui.dp(48)));
         String listenAction = publicEdition && ownerEdition == null && publicAction("audiobook") ? "Слушать в Яндекс Книгах" : "Слушать";
         View listen = host.detailButton("Слушать", "iconHeadphones", listenAction, 52, audioSelected, () -> {

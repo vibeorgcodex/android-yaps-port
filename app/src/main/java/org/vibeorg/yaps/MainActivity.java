@@ -50,7 +50,7 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends androidx.activity.ComponentActivity {
     static final int BG = Color.BLACK;
     static final int PANEL = 0xff1f1f1f;
     static final int SUBTLE = 0x80ffffff;

@@ -90,6 +90,17 @@ with tempfile.TemporaryDirectory() as scratch, ZipFile(args.apk) as z:
         for path in extra.rglob("*"):
             if path.is_file():
                 source[path.relative_to(args.personal_assets).as_posix()] = path
+    # AGP generates ART profiles for dependencies that ship a baseline profile.
+    profiles = {"dexopt/baseline.prof": b"pro\0", "dexopt/baseline.profm": b"prm\0"}
+    if installed.intersection(profiles):
+        if not profiles.keys() <= installed or profiles.keys() & source.keys():
+            raise ValueError("Incomplete or reserved Android baseline profile pair")
+        for name, magic in profiles.items():
+            with z.open("assets/" + name) as profile:
+                if profile.read(4) != magic:
+                    raise ValueError("Invalid Android baseline profile: " + name)
+        installed.difference_update(profiles)
+        report["baseline_profiles"] = sorted(profiles)
     if installed != source.keys():
         raise ValueError("Asset paths differ: " + repr(installed ^ source.keys()))
     for name in installed:

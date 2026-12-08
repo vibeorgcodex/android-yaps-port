@@ -1,0 +1,86 @@
+import java.security.MessageDigest
+
+def cliRoot = layout.buildDirectory.dir('qa-cli')
+def installCli = { String taskName, String url, String digest, String executable ->
+    tasks.register(taskName) {
+        def launcher = cliRoot.map { it.file(executable) }
+        outputs.file(launcher)
+        doLast {
+            def output = launcher.get().asFile
+            def archive = new File(temporaryDir, 'tool.zip')
+            ant.get(src: url, dest: archive, retries: 2)
+            def sha = MessageDigest.getInstance('SHA-256')
+            archive.withInputStream { input ->
+                byte[] buffer = new byte[65536]
+                for (int count = input.read(buffer); count != -1; count = input.read(buffer)) {
+                    sha.update(buffer, 0, count)
+                }
+            }
+            if (sha.digest().encodeHex().toString() != digest) {
+                throw new GradleException("Checksum mismatch for ${taskName}")
+            }
+            copy {
+                from zipTree(archive)
+                into cliRoot
+            }
+            if (!output.setExecutable(true)) throw new GradleException("Cannot launch ${output}")
+            archive.delete()
+        }
+    }
+}
+
+def marathonVersion = '0.7.6'
+def allureVersion = '2.35.1'
+def marathonPath = "marathon-${marathonVersion}/bin/marathon"
+def allurePath = "allure-${allureVersion}/bin/allure"
+def marathonCli = installCli('installMarathonCli',
+        "https://github.com/MarathonLabs/marathon/releases/download/${marathonVersion}/marathon-${marathonVersion}.zip",
+        '5157d57c978c46931ca0c8bf5efd43ea17ca35b622ef4ce41113268a8f7dcdde', marathonPath)
+def allureCli = installCli('installAllureCli',
+        "https://repo.maven.apache.org/maven2/io/qameta/allure/allure-commandline/${allureVersion}/allure-commandline-${allureVersion}.zip",
+        '3cb17dd207291fe120c99a0e59919a45de656debc416c2ab3a4a2e1aa997aa54', allurePath)
+
+tasks.register('marathonDebugAndroidTest', Exec) {
+    group = 'verification'
+    dependsOn marathonCli, 'assembleStandardDebug', 'assembleStandardDebugAndroidTest'
+    doFirst {
+        if (!providers.gradleProperty('yapsE2e').isPresent()) throw new GradleException('Pass -PyapsE2e to build the Kotlin E2E runner')
+        def config = rootProject.file('qa/saft/Marathonfile')
+        def prefix = 'marathon.filtering.allowlist.'
+        def byClass = providers.gradleProperty(prefix + 'fully-qualified-class-name').orNull
+        def byMethod = providers.gradleProperty(prefix + 'fully-qualified-test-name').orNull
+        if (byClass && byMethod) throw new GradleException('Choose one Marathon filter')
+        def destination = layout.buildDirectory.file('qa-cli/Marathonfile').get().asFile
+        def yaml = config.getText('UTF-8').replace('"../../app/build/', '"../')
+        if (byClass || byMethod) {
+            def value = byClass ?: byMethod
+            if (!(value ==~ /org\.vibeorg\.yaps\.e2e\.scenario\.[A-Za-z0-9_]+(#[A-Za-z0-9_]+)?/)) {
+                throw new GradleException('Expected an E2E fully qualified name, optionally followed by #method')
+            }
+            def type = byClass ? 'fully-qualified-class-name' : 'fully-qualified-test-name'
+            def line = "    - type: \"${type}\"\n      values: [\"${value}\"]"
+            yaml = yaml.replaceFirst(/(?m)^    - type: "fully-qualified-class-name"\n      regex: "[^"]+"/,
+                    java.util.regex.Matcher.quoteReplacement(line))
+        }
+        destination.setText(yaml, 'UTF-8')
+        commandLine cliRoot.get().file(marathonPath).asFile, '--marathonfile', destination,
+                '--analyticsTracking', 'false', '--bugsnag', 'false'
+    }
+}
+
+def results = providers.gradleProperty('allureResults').map { rootProject.file(it) }
+        .orElse(layout.buildDirectory.dir('reports/marathon/allure-results').map { it.asFile })
+def report = layout.buildDirectory.dir('reports/allure')
+tasks.register('allureReport', Exec) {
+    group = 'verification'
+    dependsOn allureCli
+    doFirst {
+        commandLine cliRoot.get().file(allurePath).asFile, 'generate', results.get(),
+                '--clean', '--output', report.get().asFile
+    }
+}
+tasks.register('allureServe', Exec) {
+    group = 'verification'
+    dependsOn 'allureReport'
+    doFirst { commandLine cliRoot.get().file(allurePath).asFile, 'open', report.get().asFile }
+}

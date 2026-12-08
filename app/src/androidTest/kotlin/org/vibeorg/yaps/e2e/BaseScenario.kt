@@ -1,0 +1,52 @@
+package org.vibeorg.yaps.e2e
+
+import android.content.Intent
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kaspersky.components.alluresupport.interceptors.step.AllureMapperStepInterceptor
+import com.kaspersky.kaspresso.kaspresso.Kaspresso
+import com.kaspersky.kaspresso.testcases.api.testcase.TestCase
+import com.kaspersky.kaspresso.testcases.core.testcontext.TestContext
+import dagger.hilt.android.testing.HiltAndroidRule
+import org.junit.Rule
+import org.junit.rules.TestName
+import org.vibeorg.yaps.MainActivity
+import org.vibeorg.yaps.e2e.kit.apiService.TestApiService
+import org.vibeorg.yaps.e2e.kit.models.TestProfile
+import javax.inject.Inject
+
+internal abstract class BaseScenario :
+    TestCase(
+        kaspressoBuilder =
+            Kaspresso.Builder.simple().apply {
+                stepWatcherInterceptors.add(AllureMapperStepInterceptor())
+            },
+    ) {
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val testName = TestName()
+
+    @Inject
+    lateinit var testApiService: TestApiService
+
+    protected fun scenario(
+        profile: TestProfile = TestProfile.STANDARD,
+        arrange: TestApiService.() -> Unit = {},
+        steps: TestContext<Unit>.() -> Unit,
+    ) {
+        hilt.inject()
+        testApiService.createUserByType(profile)
+        try {
+            testApiService.arrange()
+            val target = InstrumentationRegistry.getInstrumentation().targetContext
+            val intent = Intent(target, MainActivity::class.java).putExtra("qa_session", "regression")
+            ActivityScenario.launch<MainActivity>(intent).use {
+                run(testName.methodName, steps)
+            }
+        } finally {
+            testApiService.clear()
+        }
+    }
+}

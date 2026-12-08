@@ -729,10 +729,11 @@ final class SearchView extends FrameLayout implements TextWatcher {
     private void centeredMessage(String message) {
         TextView label = ui.headline(message, 24, Color.WHITE);
         label.setGravity(Gravity.CENTER);
-        label.setTranslationY(-scroll.getPaddingTop() / 2f);
+        View status = SearchStatus.create(label);
+        status.setTranslationY(-scroll.getPaddingTop() / 2f);
         label.setPadding(ui.dp(32), 0, ui.dp(32), 0);
         content.setGravity(Gravity.CENTER);
-        content.addView(label, new LinearLayout.LayoutParams(-1, -2));
+        content.addView(status, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void drawZeroState() {

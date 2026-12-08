@@ -1420,6 +1420,7 @@ final class MediaController {
 
         private void bindVideoSurface() {
             TextureView attached = new TextureView(activity);
+            attached.setId(R.id.video_player_surface);
             texture = attached;
             videoFrame.addView(attached, frame(-1, -1, Gravity.CENTER));
             videoFrame.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {

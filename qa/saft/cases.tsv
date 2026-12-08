@@ -1,0 +1,8 @@
+id	class	method	title
+1001	DiscoveryScenarios	swipeMix	Главная / Свайп Mix-карусели
+1002	DiscoveryScenarios	playMovieFromPromoBlock	Кино / Переход из промо в плеер
+1003	DiscoveryScenarios	playAndPauseWave	Музыка / Включение и пауза Моей волны
+1004	DiscoveryScenarios	readBookFromPromo	Книги / Читалка из промо
+1005	DiscoveryScenarios	startWithEmptyCollection	Демо / Пустое Моё на первом запуске
+1006	SearchScenarios	findFilmAndBook	Поиск / Фильм и книга из внешних каталогов
+1007	SearchScenarios	showEmptySearchResult	Поиск / Пустая выдача

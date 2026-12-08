@@ -1,7 +1,13 @@
 plugins {
     id 'com.android.application' version '8.13.2'
+    id 'org.jetbrains.kotlin.android' version '2.2.21'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.21'
+    id 'org.jetbrains.kotlin.kapt' version '2.2.21'
+    id 'com.google.dagger.hilt.android' version '2.57.2'
+    id 'org.jlleitschuh.gradle.ktlint' version '13.1.0'
 }
 
+def kotlinE2e = providers.gradleProperty('yapsE2e').isPresent()
 def personalAssets = providers.gradleProperty('personalAssets').orNull
 def publicBooksAssets = providers.gradleProperty('publicBooksAssets').orNull
 def searchTokenFile = providers.gradleProperty('poiskkinoDemoTokenFile').orNull
@@ -78,12 +84,17 @@ android {
         applicationId 'org.vibeorg.yaps'
         minSdk 26
         targetSdk 36
-        versionCode 22
-        versionName '1.5.12'
+        versionCode 23
+        versionName '1.5.13'
         resValue 'bool', 'personal_profile', 'false'
         resValue 'string', 'poiskkino_search_token', searchToken
         resValue 'string', 'google_books_build_key', googleBooksKey
-        testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
+        if (kotlinE2e) {
+            testApplicationId 'org.vibeorg.yaps.e2e'
+            testInstrumentationRunner 'org.vibeorg.yaps.e2e.framework.E2eRunner'
+        } else {
+            testInstrumentationRunner 'org.vibeorg.yaps.LibraryChecks'
+        }
     }
 
     flavorDimensions += 'profile'
@@ -127,6 +138,8 @@ android {
         }
     }
 
+    buildFeatures { compose true }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -157,4 +170,28 @@ androidComponents {
 
 dependencies {
     implementation files('libs/jsoup-1.18.3.jar')
+    implementation 'androidx.compose.foundation:foundation:1.9.4'
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4:1.9.4'
+    androidTestImplementation 'com.kaspersky.android-components:kaspresso:1.6.1'
+    androidTestImplementation 'com.kaspersky.android-components:kaspresso-allure-support:1.6.1'
+    androidTestImplementation 'io.github.kakaocup:kakao:3.7.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
+    androidTestImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    androidTestImplementation 'com.squareup.okhttp3:okhttp-tls:4.12.0'
+    implementation 'com.google.dagger:hilt-android:2.57.2'
+    androidTestImplementation 'com.google.dagger:hilt-android-testing:2.57.2'
+    kaptAndroidTest 'com.google.dagger:hilt-compiler:2.57.2'
 }
+
+kotlin {
+    jvmToolchain(21)
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        moduleName.set('yaps')
+        freeCompilerArgs.add('-Xcontext-parameters')
+    }
+}
+ktlint { version = '1.8.0' }
+
+apply from: rootProject.file('qa/saft/tools.gradle')

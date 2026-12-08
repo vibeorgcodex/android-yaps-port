@@ -1,0 +1,38 @@
+# 01. Обзор проекта
+
+Автоматизация регрессии «Прото Плюс» проверяет реальные сценарии Android-прототипа перед выпуском обычного APK и двух демосборок. Проверки жестов, геометрии, медиа, импорта витрин и нагрузки сохраняются в общей матрице GitHub Actions.
+
+## Стек и слои
+
+| Слой | Контракт |
+| --- | --- |
+| Сценарии | Kotlin и JUnit4. Классы в `app/src/androidTest/kotlin/org/vibeorg/yaps/e2e/scenario/` наследуются от `BaseScenario`. |
+| Экран и компоненты | Kaspresso, Kakao, Espresso, UI Automator и Compose Test. Screen Objects находятся в `screen/`. Общие компоненты находятся в `screen/element/`. |
+| Подготовка | `kit/data` хранит профили и фикстуры, `kit/models` — типы данных, `kit/apiService` — интерфейс подготовки и локальные HTTP-ответы. Hilt связывает зависимости теста. |
+| Запуск и отчёт | Gradle, Marathon, Allure и ktlint. Локальный реестр связывает `@EndToEnd` с проверяемыми сценариями. |
+| Численные проверки | Существующие host-проверки и `LibraryChecks` измеряют геометрию, кадры, загрузку, импорт, медиаданные и поведение релизных APK. |
+
+## Границы прототипа
+
+Здесь используется пакет `org.vibeorg.yaps` и модуль `:app`. Эталон SAFT описывает архитектуру автотестов. Нативные экраны остаются тестируемыми через ресурсные ID, Compose-экран через `testTag`. Основной язык интерфейса — русский. Локализованные ожидания хранятся отдельно от селекторов.
+
+Профили прототипа и фикстуры заменяют сервисное создание подписки и зависимость от SAFT backend. Сеть каталога проверяется через локальный HTTP-сервер с заранее известными ответами. TestPalm заменён локальным реестром ID. Реальные Passport WebView, подписки, SAFT GraphQL, Remote Config, игры и арабский RTL отсутствуют в прототипе. UI Automator проверяет системные действия, доступные в текущем приложении.
+
+[Гайд по тестам](05-test-creation-guide.md) · [Метрики и прогресс](GOALS.md) · [Существующие проверки](../README.md)
+
+## Команды
+
+Запуск требует JDK 21, Android SDK 36 и подключённый Android API 26 или новее. Три пользовательских APK собираются текущими задачами Gradle. Для Marathon и Allure Gradle скачивает CLI с фиксированными версиями и проверяет SHA‑256.
+
+```sh
+./gradlew :app:assembleStandardRelease :app:assembleDemoPlusRelease :app:assembleDemoLikesRelease
+./gradlew :app:ktlintCheck
+./gradlew :app:ktlintFormat
+./gradlew -PyapsE2e :app:marathonDebugAndroidTest
+./gradlew -PyapsE2e :app:marathonDebugAndroidTest -Pmarathon.filtering.allowlist.fully-qualified-class-name=org.vibeorg.yaps.e2e.scenario.DiscoveryScenarios
+./gradlew -PyapsE2e :app:marathonDebugAndroidTest '-Pmarathon.filtering.allowlist.fully-qualified-test-name=org.vibeorg.yaps.e2e.scenario.DiscoveryScenarios#swipeMix'
+./gradlew :app:allureReport
+./gradlew :app:allureServe
+```
+
+Для трёх последовательных запусков без переустановки сначала собери `./gradlew -PyapsE2e :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest` и установи оба APK. Затем выполни `python3 qa/saft/repeat.py --output build/e2e-repeated`. Сводка сохраняется в `summary.json`, сырой Allure — в каждом `run-N/allure.tar`.

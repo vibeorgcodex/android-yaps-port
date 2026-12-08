@@ -161,6 +161,7 @@ final class ReaderScreen {
             worker.shutdownNow();
         });
         root = new FrameLayout(activity);
+        root.setId(R.id.book_reader);
         root.setBackgroundColor(night ? Color.BLACK : PAPER);
 
         scroll = new ScrollView(activity);
