@@ -1,0 +1,86 @@
+{
+  "suites": [
+    "mix-art"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-mix-art",
+      "transcript": "reference-mix-art.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 37958,
+        "elapsed_ms": 56639,
+        "cpu_percent_of_one_core": 67.0,
+        "pss_start_kib": 54686,
+        "pss_end_kib": 102020
+      },
+      "pass": true,
+      "elapsed_s": 154.08
+    },
+    {
+      "name": "compact-mix-art",
+      "transcript": "compact-mix-art.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 38693,
+        "elapsed_ms": 58057,
+        "cpu_percent_of_one_core": 66.6,
+        "pss_start_kib": 50515,
+        "pss_end_kib": 93112
+      },
+      "pass": true,
+      "elapsed_s": 81.57
+    },
+    {
+      "name": "tablet-mix-art",
+      "transcript": "tablet-mix-art.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 61109,
+        "elapsed_ms": 76843,
+        "cpu_percent_of_one_core": 79.5,
+        "pss_start_kib": 62033,
+        "pss_end_kib": 116355
+      },
+      "pass": true,
+      "elapsed_s": 104.36
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "597be328faf74406b6bf4773c4484d07016d67a0fd52db30b1b84ab8b0633cd4",
+      "compared_with": "distribution/ProtoPlus-Android-1.5.12.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "44ca2459a55d954b17b4e038a180bce798c3596629480bc6227b8cbb40d7a590",
+      "compared_with": "app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk"
+    }
+  ]
+}
