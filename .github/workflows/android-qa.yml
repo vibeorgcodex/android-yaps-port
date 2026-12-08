@@ -77,12 +77,20 @@ jobs:
           name: Android-APKs
           path: apks/
       - name: Prepare archived 1.5.2 demo APKs for an in-place update on CI
+        shell: bash
         run: |
-          (cd distribution && sha256sum -c ProtoPlus-Android-1.5.2-Demo-{Plus,Likes}.apk.sha256)
+          (cd distribution && sha256sum -c ProtoPlus-Android-1.5.2-Demo-Plus.apk.sha256 ProtoPlus-Android-1.5.2-Demo-Likes.apk.sha256)
           mkdir previous-demos
           # The current CI applications use this runner's temporary development certificate.
           # Only these test copies of the predecessors need a matching signature.
-          ci_key="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore"
+          ci_key=$(./gradlew --no-daemon -q :app:signingReport | awk '
+            $1 == "Variant:" { variant = $2 }
+            variant == "standardRelease" && $1 == "Store:" { sub(/^Store: /, ""); print }
+          ')
+          if [[ ! -r "$ci_key" ]]; then
+            echo '::error title=Demo update APK::The standard release signing key was not found.'
+            exit 1
+          fi
           for preset in Plus Likes; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$ci_key" --ks-pass pass:android --key-pass pass:android --out "previous-demos/$preset.apk" "distribution/ProtoPlus-Android-1.5.2-Demo-$preset.apk"
           done
@@ -235,7 +243,9 @@ jobs:
           python scripts/build-personal.py --uid "$FIXTURE_UID" --folder "$STOREFRONT_WORK/owner" --public-books "$STOREFRONT_WORK/public-assets" --output "$STOREFRONT_WORK/prepared" --prepare-only --bundle "$STOREFRONT_WORK/owner.zip" > "$STOREFRONT_WORK/prepare.json"
       - name: Build and verify the signed personal APK and its instrumentation from the portable ZIP
         run: |
-          python scripts/build-personal.py --uid "$FIXTURE_UID" --folder "$STOREFRONT_WORK/owner.zip" --output "$STOREFRONT_WORK/installed" --with-tests
+          env 'ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy=in-process' \
+            python scripts/build-personal.py --uid "$FIXTURE_UID" --folder "$STOREFRONT_WORK/owner.zip" --output "$STOREFRONT_WORK/installed" --with-tests
+          ./gradlew --stop
           python - <<'PYTHON'
           import json
           import os

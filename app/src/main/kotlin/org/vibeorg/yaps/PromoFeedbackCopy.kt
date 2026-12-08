@@ -1,13 +1,14 @@
-package org.vibeorg.yaps;
+package org.vibeorg.yaps
 
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ThreadLocalRandom
 
 /** The three receipt vocabularies from PromoFeedbackCopy.swift. */
-final class PromoFeedbackCopy {
-    static final int FADE_MS = 800;
-    static final int RECEIPT_MS = 4000;
+internal object PromoFeedbackCopy {
+    const val FADE_MS = 800
+    const val RECEIPT_MS = 4000
 
-    private static final String[] LIKES = {
+    private val LIKES =
+        arrayOf(
             "Учтём оценку в рекомендациях",
             "Будем советовать больше такого",
             "Покажем больше похожего",
@@ -18,9 +19,10 @@ final class PromoFeedbackCopy {
             "Таких рекомендаций будет больше",
             "Учли: такого хочется больше",
             "Будем чаще советовать похожее",
-    };
+        )
 
-    private static final String[] DISLIKES = {
+    private val DISLIKES =
+        arrayOf(
             "Будем показывать меньше такого",
             "Станем реже советовать такое",
             "Покажем меньше похожего",
@@ -31,9 +33,10 @@ final class PromoFeedbackCopy {
             "Учтём оценку: реже предложим похожее",
             "В рекомендациях будет меньше такого",
             "Похожее будем показывать реже",
-    };
+        )
 
-    private static final String[] SAVES = {
+    private val SAVES =
+        arrayOf(
             "Сохранили в «Моё»",
             "Добавили в «Моё»",
             "Теперь в разделе «Моё»",
@@ -44,19 +47,14 @@ final class PromoFeedbackCopy {
             "Можно найти в разделе «Моё»",
             "Готово — сохранили",
             "Сохранено в вашей коллекции",
-    };
+        )
 
-    static String liked() {
-        return LIKES[ThreadLocalRandom.current().nextInt(LIKES.length)];
-    }
+    @JvmStatic
+    fun liked(): String = LIKES[ThreadLocalRandom.current().nextInt(LIKES.size)]
 
-    static String disliked() {
-        return DISLIKES[ThreadLocalRandom.current().nextInt(DISLIKES.length)];
-    }
+    @JvmStatic
+    fun disliked(): String = DISLIKES[ThreadLocalRandom.current().nextInt(DISLIKES.size)]
 
-    static String saved() {
-        return SAVES[ThreadLocalRandom.current().nextInt(SAVES.length)];
-    }
-
-    private PromoFeedbackCopy() {}
+    @JvmStatic
+    fun saved(): String = SAVES[ThreadLocalRandom.current().nextInt(SAVES.size)]
 }

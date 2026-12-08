@@ -30,11 +30,14 @@ Kotlin 2.2.21, AGP 8.13.2 и Gradle 8.13 собираются на JDK 21. UI-с
 ./gradlew :app:assembleStandardRelease :app:assembleDemoPlusRelease :app:assembleDemoLikesRelease
 ./gradlew :app:ktlintCheck
 ./gradlew :app:ktlintFormat
+./gradlew :app:verifyHomeParity :app:verifyCatalogContracts
 ./gradlew -PyapsE2e :app:marathonDebugAndroidTest
 ./gradlew -PyapsE2e :app:marathonDebugAndroidTest -Pmarathon.filtering.allowlist.fully-qualified-class-name=org.vibeorg.yaps.e2e.scenario.DiscoveryScenarios
 ./gradlew -PyapsE2e :app:marathonDebugAndroidTest '-Pmarathon.filtering.allowlist.fully-qualified-test-name=org.vibeorg.yaps.e2e.scenario.DiscoveryScenarios#swipeMix'
 ./gradlew :app:allureReport
 ./gradlew :app:allureServe
 ```
+
+JVM-проверки используют скомпилированные классы приложения и тестовую реализацию JSON. Скрипты `qa/check-home.sh` и `qa/check-catalog.sh` также проверяют ресурсы, которые входят в сборку.
 
 Для трёх последовательных запусков без переустановки сначала собери `./gradlew -PyapsE2e :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest` и установи оба APK. Флаг выбирает раннер и пакет тестов `org.vibeorg.yaps.e2e`. Обычная задача `assembleStandardDebugAndroidTest` выпускает пакет `org.vibeorg.yaps.test` для `LibraryChecks`. Затем выполни `python3 qa/saft/repeat.py --output build/e2e-repeated`. Сводка сохраняется в `summary.json`, сырой Allure — в каждом `run-N/allure.tar`.

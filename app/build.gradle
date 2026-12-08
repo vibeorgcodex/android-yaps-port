@@ -201,3 +201,4 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
 ktlint { version = '1.8.0' }
 
 apply from: rootProject.file('qa/saft/tools.gradle')
+apply from: rootProject.file('qa/saft/host.gradle')

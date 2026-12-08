@@ -1,0 +1,34 @@
+// Run the established JVM checks against the same compiled classes as the Android APK.
+def hostSuites = ['HomeParity', 'CatalogLogicCheck', 'CinemaRequestsCheck',
+                  'SearchResultsCheck', 'PersonalStorefrontCheck']
+def testJson = rootProject.file('qa/lib/android-json-0.0.20131108.vaadin1.jar')
+def jsoup = rootProject.file('app/libs/jsoup-1.18.3.jar')
+def runtimeKotlin = configurations.detachedConfiguration(dependencies.create('org.jetbrains.kotlin:kotlin-stdlib:2.2.21'))
+def appClasses = layout.buildDirectory.file('intermediates/compile_app_classes_jar/standardDebug/bundleStandardDebugClassesToCompileJar/classes.jar')
+def resourceClasses = layout.buildDirectory.file('intermediates/compile_and_runtime_not_namespaced_r_class_jar/standardDebug/processStandardDebugResources/R.jar')
+def hostClasspath = files(testJson, jsoup, runtimeKotlin, appClasses, resourceClasses, { android.bootClasspath })
+def hostJdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+def compileChecks = tasks.register('compileHostTestContracts', JavaCompile) {
+    dependsOn 'bundleStandardDebugClassesToCompileJar'
+    source hostSuites.collect { rootProject.file("qa/${it}.java") }
+    classpath = hostClasspath
+    destinationDirectory.set(layout.buildDirectory.dir('intermediates/host-test-classes'))
+    javaCompiler.set(javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) })
+    options.release.set(17)
+    options.encoding = 'UTF-8'
+}
+
+def checks = hostSuites.collectEntries { suite ->
+    [(suite): tasks.register("verify${suite}", JavaExec) {
+        dependsOn compileChecks
+        javaLauncher.set(hostJdk)
+        classpath = hostClasspath + files(compileChecks.flatMap { it.destinationDirectory })
+        mainClass.set("org.vibeorg.yaps.${suite}")
+        workingDir rootProject.projectDir
+    }]
+}
+
+tasks.register('verifyCatalogContracts') {
+    group = 'verification'
+    dependsOn checks.findAll { key, _ -> key != 'HomeParity' }.values()
+}
