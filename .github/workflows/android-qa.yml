@@ -291,6 +291,11 @@ jobs:
         api: [26, 36]
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/distribution/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
