@@ -50,10 +50,10 @@ def main():
             timeout=900,
         )
         (output / "instrumentation.txt").write_text(run.stdout)
-        last_status = next((line for line in run.stdout.splitlines()[::-1] if line.startswith("INSTRUMENTATION_RESULT: shortMsg=")), "")
+        trailer = " | ".join(line for line in run.stdout.splitlines()[-8:] if line)[:650]
         require(
             run.returncode == 0 and "INSTRUMENTATION_CODE: -1" in run.stdout,
-            f"Run {index}: runner did not complete. {last_status}",
+            f"Run {index}: runner did not complete (adb exit {run.returncode}). {trailer}",
         )
         with (output / "allure.tar").open("wb") as target:
             subprocess.run(
