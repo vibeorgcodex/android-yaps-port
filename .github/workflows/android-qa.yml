@@ -14,7 +14,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: bash scripts/ci-android-sdk.sh
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -211,7 +211,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: bash scripts/ci-android-sdk.sh
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -301,7 +301,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: bash scripts/ci-android-sdk.sh
       - run: python3 qa/saft/check_registry.py
       - run: ./gradlew -PyapsE2e --max-workers=2 :app:ktlintCheck :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest :app:installMarathonCli :app:installAllureCli
       - name: Enable KVM on the hosted runner
