@@ -22,8 +22,8 @@
       "max_alpha_error": 0
     },
     "dex_sha256": {
-      "classes.dex": "eaa23105bfea763de02e3bb12ed15f4b4100deffabebf774d995744eeb03c08f",
-      "classes2.dex": "187107a142dfa114004d08e8430adf074f1429a4c6d723bf7e66a16f815cb44c"
+      "classes.dex": "6f38cb8eeebedfcc911a80cea956d3e8179d987263c40fd36dc4baaadf2aed70",
+      "classes2.dex": "26332740f53dace45f43cf4b63b463e11898930be8fc2c135a4150e71d2f4852"
     },
     "baseline_profiles": [
       "dexopt/baseline.prof",
@@ -31,8 +31,8 @@
     ],
     "packaged_assets_verified": 589,
     "zipaligned": true,
-    "bytes": 91863529,
-    "apk_sha256": "564806900ee2ad003dbd68720b5aca5a507879c49a18d9ea2298161d4b9c4df3"
+    "bytes": 91863573,
+    "apk_sha256": "7fedaccf44ed60316373aaac90b3b12f01322d9d5f2ed49966917e4ac797e952"
   },
   "demoPlus": {
     "package": "org.vibeorg.yaps.demo.plus",
@@ -57,8 +57,8 @@
       "max_alpha_error": 0
     },
     "dex_sha256": {
-      "classes.dex": "eaa23105bfea763de02e3bb12ed15f4b4100deffabebf774d995744eeb03c08f",
-      "classes2.dex": "187107a142dfa114004d08e8430adf074f1429a4c6d723bf7e66a16f815cb44c"
+      "classes.dex": "6f38cb8eeebedfcc911a80cea956d3e8179d987263c40fd36dc4baaadf2aed70",
+      "classes2.dex": "26332740f53dace45f43cf4b63b463e11898930be8fc2c135a4150e71d2f4852"
     },
     "baseline_profiles": [
       "dexopt/baseline.prof",
@@ -66,8 +66,8 @@
     ],
     "packaged_assets_verified": 589,
     "zipaligned": true,
-    "bytes": 91863553,
-    "apk_sha256": "0ecd2ed42ed6f1de4538d41c679384aef1226cbe64eb55613420088577e73ea7"
+    "bytes": 91863597,
+    "apk_sha256": "811e1354f8ad67f8a64518c0292eb6b168c5becfb5975ab3283ecad4767ece0c"
   },
   "demoLikes": {
     "package": "org.vibeorg.yaps.demo.likes",
@@ -92,8 +92,8 @@
       "max_alpha_error": 0
     },
     "dex_sha256": {
-      "classes.dex": "eaa23105bfea763de02e3bb12ed15f4b4100deffabebf774d995744eeb03c08f",
-      "classes2.dex": "187107a142dfa114004d08e8430adf074f1429a4c6d723bf7e66a16f815cb44c"
+      "classes.dex": "6f38cb8eeebedfcc911a80cea956d3e8179d987263c40fd36dc4baaadf2aed70",
+      "classes2.dex": "26332740f53dace45f43cf4b63b463e11898930be8fc2c135a4150e71d2f4852"
     },
     "baseline_profiles": [
       "dexopt/baseline.prof",
@@ -101,7 +101,7 @@
     ],
     "packaged_assets_verified": 589,
     "zipaligned": true,
-    "bytes": 91863557,
-    "apk_sha256": "f667d5a9f61ba4d9c1c7665701d73a30ef762c1aff55b5c9cd4249d20bbc6f42"
+    "bytes": 91863601,
+    "apk_sha256": "7767f73616f51d2796b0e12b8e2d6a260f6d812f782c92d1173a613f90f834e9"
   }
 }

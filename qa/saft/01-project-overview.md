@@ -24,7 +24,7 @@ Kotlin 2.2.21, AGP 8.13.2 и Gradle 8.13 собираются на JDK 21. UI-с
 
 ## Команды
 
-Запуск требует JDK 21, Android SDK 36 и подключённый Android API 26 или новее. Три пользовательских APK собираются текущими задачами Gradle. Для Marathon и Allure Gradle скачивает CLI с фиксированными версиями и проверяет SHA‑256.
+Запуск требует JDK 21, Android SDK 36 и подключённый тестовый эмулятор с Android API 26 или новее. Marathon может переустановить приложение на подключённых устройствах. Три пользовательских APK собираются текущими задачами Gradle. Для Marathon и Allure Gradle скачивает CLI с фиксированными версиями и проверяет SHA‑256.
 
 ```sh
 ./gradlew :app:assembleStandardRelease :app:assembleDemoPlusRelease :app:assembleDemoLikesRelease
