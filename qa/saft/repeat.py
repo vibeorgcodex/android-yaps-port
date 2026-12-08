@@ -26,6 +26,26 @@ def require(condition, message):
         raise SystemExit(1)
 
 
+def record_crash_buffer(adb, output):
+    try:
+        crash = subprocess.run(
+            adb + ["logcat", "-b", "crash", "-d", "-v", "brief", "-t", "100"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except subprocess.TimeoutExpired:
+        report("ADB timed out while reading the device crash buffer.", severity="warning")
+        return
+    (output / "crash.txt").write_text(crash.stdout + crash.stderr)
+    if crash.returncode != 0:
+        report(f"ADB crash buffer unavailable: {crash.stderr.strip()[:400]}", severity="warning")
+        return
+    signatures = re.findall(r"^.*(?:Fatal signal|>>> |FATAL EXCEPTION|Process: |Error: ).*$", crash.stdout, re.MULTILINE)
+    if signatures:
+        report("Android crash buffer: " + " | ".join(signatures[-6:])[:650], severity="warning")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb")
@@ -50,9 +70,12 @@ def main():
             timeout=900,
         )
         (output / "instrumentation.txt").write_text(run.stdout)
+        completed = run.returncode == 0 and "INSTRUMENTATION_CODE: -1" in run.stdout
+        if not completed:
+            record_crash_buffer(prefix, output)
         trailer = " | ".join(line for line in run.stdout.splitlines()[-8:] if line)[:650]
         require(
-            run.returncode == 0 and "INSTRUMENTATION_CODE: -1" in run.stdout,
+            completed,
             f"Run {index}: runner did not complete (adb exit {run.returncode}). {trailer}",
         )
         with (output / "allure.tar").open("wb") as target:
