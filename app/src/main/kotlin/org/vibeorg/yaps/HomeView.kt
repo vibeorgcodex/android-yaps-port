@@ -1430,13 +1430,12 @@ internal class HomeView private constructor(
             // An additional offscreen slot covers each edge during the swipe.
             val radius: Int = if (neighbours == 0) 0 else neighbours + 1
             // Reserve the exact positions first. Short decks can repeat the same item at both edges.
-            for (offset: Int in -radius..radius) {
-                val slot: PromoSlot? = if (resized) null else takeSlot(previous, area.at(offset), offset + shift, true)
-                visibleCards.add(slot!!)
-            }
-            for (offset: Int in -radius..radius) {
-                val index: Int = offset + radius
-                var slot: PromoSlot? = visibleCards.get(index)
+            val reusableSlots =
+                (-radius..radius).map { offset ->
+                    if (resized) null else takeSlot(previous, area.at(offset), offset + shift, true)
+                }
+            for (offset in -radius..radius) {
+                var slot = reusableSlots[offset + radius]
                 if (slot == null && !resized) slot = takeSlot(previous, area.at(offset), offset + shift, false)
                 if (slot == null) {
                     slot = PromoSlot(area.at(offset)!!, offset)
@@ -1451,7 +1450,7 @@ internal class HomeView private constructor(
                     artLayers.removeView(slot.glow)
                     slot.glow = null
                 }
-                visibleCards.set(index, slot)
+                visibleCards.add(slot)
             }
             for (slot: PromoSlot in previous) {
                 artLayers.removeView(slot.card)
