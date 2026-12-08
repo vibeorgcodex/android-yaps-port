@@ -507,11 +507,11 @@ final class BottomChromeView extends FrameLayout {
         int companionSide;
 
         MusicPill() { super(host); }
-        @Override float pageWidth() { return pages.getWidth(); }
-        @Override boolean canStep(int direction) { return host.chromeNeighbor(direction) != null; }
-        @Override void step(int direction) { host.stepChromeTrack(direction); }
+        @Override protected float pageWidth() { return pages.getWidth(); }
+        @Override protected boolean canStep(int direction) { return host.chromeNeighbor(direction) != null; }
+        @Override protected void step(int direction) { host.stepChromeTrack(direction); }
 
-        @Override void drawOffset(float offset) {
+        @Override protected void drawOffset(float offset) {
             int side = offset < 0 ? 1 : offset > 0 ? -1 : 0;
             if (side != companionSide) {
                 if (companion != null) pages.removeView(companion);

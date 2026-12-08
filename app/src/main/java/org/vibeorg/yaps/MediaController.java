@@ -1148,13 +1148,13 @@ final class MediaController {
 
         private void buildCovers(LinearLayout body) {
             coverStrip = new TrackSwipeView(activity) {
-                @Override float pageWidth() { return Math.min(dp(560), getWidth() - dp(48)); }
-                @Override boolean canStep(int direction) { return neighborTrack(direction) != null; }
-                @Override void drawOffset(float pages) {
+                @Override protected float pageWidth() { return Math.min(dp(560), getWidth() - dp(48)); }
+                @Override protected boolean canStep(int direction) { return neighborTrack(direction) != null; }
+                @Override protected void drawOffset(float pages) {
                     coverOffset = pages;
                     positionCovers(false);
                 }
-                @Override void step(int direction) {
+                @Override protected void step(int direction) {
                     committingPage = direction;
                     try {
                         stepTrack(direction);

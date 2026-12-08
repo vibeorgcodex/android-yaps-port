@@ -194,8 +194,8 @@ internal class MainActivity : ComponentActivity() {
         smartDownloads =
             TrackAutoDownloads(
                 preferences,
-                library,
-                catalog,
+                checkNotNull(library),
+                checkNotNull(catalog),
                 trackDownloads,
                 BooleanSupplier { this.autoDownloadNetworkAvailable() },
                 Runnable {
@@ -655,7 +655,7 @@ internal class MainActivity : ComponentActivity() {
     fun publicBookRows(
         audio: Boolean,
         general: Boolean,
-    ): MutableList<Shelf?> = publicBooks().rows(audio, general)
+    ): MutableList<Shelf> = publicBooks().rows(audio, general)
 
     fun hasPublicBookNavigation(): Boolean = !publicBooks().roots().isEmpty()
 
@@ -696,7 +696,7 @@ internal class MainActivity : ComponentActivity() {
             )
         }
         val general: Boolean = !this.isPersonalMode
-        val rows: MutableList<Shelf?> =
+        val rows: MutableList<Shelf> =
             if (key == null) {
                 (
                     if (links.isEmpty()) {
@@ -705,7 +705,7 @@ internal class MainActivity : ComponentActivity() {
                             general,
                         )
                     } else {
-                        mutableListOf<Shelf?>()
+                        mutableListOf<Shelf>()
                     }
                 )
             } else {
@@ -2403,7 +2403,7 @@ internal class MainActivity : ComponentActivity() {
                         )
                         if (filmPerson) {
                             val ui: IosShelfUi = IosShelfUi(this)
-                            for (movie: Catalog.Item? in entries) {
+                            for (movie in entries) {
                                 CatalogResultRow.append(
                                     this,
                                     ui,
@@ -2657,7 +2657,7 @@ internal class MainActivity : ComponentActivity() {
             View.OnClickListener { v: View? ->
                 val saved: Boolean = toggleSaved(item)
                 button.setSelected(saved)
-                IosAssets.transitionIcon(button.getChildAt(0) as ImageView?, favoriteIcon(item, saved))
+                IosAssets.transitionIcon(button.getChildAt(0) as ImageView, favoriteIcon(item, saved))
                 button.setContentDescription(if (saved) "Убрать из Моего" else (if (visible.isEmpty()) "Сохранить" else visible))
             },
         )

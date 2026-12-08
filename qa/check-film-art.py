@@ -53,8 +53,13 @@ def main():
     assert len(fingerprints) == len(art), 'Two film IDs resolved to identical posters'
     items = json.loads((ASSETS / 'catalog.json').read_text())['items'] + films + discovery['editions']
     items = {item['type'] + ':' + item['id']: item for item in items}
-    overrides = dict(re.findall(r'case "([^"]+)": return "([^"]+)";',
-                                (ROOT / 'app/src/main/java/org/vibeorg/yaps/IosAssets.java').read_text()))
+    artwork_source = (ROOT / 'app/src/main/kotlin/org/vibeorg/yaps/IosAssets.kt').read_text()
+    artwork_keys = artwork_source.split('when (item.id) {', 1)[1]
+    overrides = {
+        identifier: key
+        for labels, key in re.findall(r'((?:"[^"\n]+"\s*,\s*)*"[^"\n]+")\s*->\s*\{\s*return "([^"]+)"', artwork_keys)
+        for identifier in re.findall(r'"([^"]+)"', labels)
+    }
     image_paths = {key: VISUALS / path for table in VISUALS.glob('*.tsv')
                    for key, path, _ in csv.reader(table.read_text().splitlines(), delimiter='\t')}
     sections = [row for row in discovery['shelves'] if row['tab'] == 2]
