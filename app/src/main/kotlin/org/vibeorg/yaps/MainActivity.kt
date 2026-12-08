@@ -103,8 +103,8 @@ internal class MainActivity : ComponentActivity() {
             TabState(),
         )
     private var backStack: ArrayDeque<View> = destinations[0].stack
-    private val feeds: MutableMap<Int?, MutableList<Catalog.Item>?> =
-        LinkedHashMap<Int?, MutableList<Catalog.Item>?>()
+    private val feeds: MutableMap<Int, MutableList<Catalog.Item>> =
+        LinkedHashMap<Int, MutableList<Catalog.Item>>()
     private var releaseArtwork: MutableMap<String?, Catalog.Item?>? = null
     private var indexedMusicFeed: MutableList<Catalog.Item>? = null
     private val requestedFeeds = BooleanArray(TABS.size)
@@ -115,25 +115,25 @@ internal class MainActivity : ComponentActivity() {
         LinkedHashMap<String?, MutableList<Catalog.Item>?>()
     private val fetchingStations = HashSet<String?>()
 
-    private var catalog: Catalog? = null
+    private lateinit var catalog: Catalog
     private lateinit var session: AppSession
 
     @JvmField
     var developerDialog: Dialog? = null
     private var switchingMode = false
-    private var library: Library? = null
+    private lateinit var library: Library
     private var kinoImport: KinopoiskImportFlow? = null
     private var kinoShare: KinopoiskShare? = null
-    private var media: MediaController? = null
+    private lateinit var media: MediaController
     private lateinit var preferences: SharedPreferences
-    private var searchRecents: SearchRecents? = null
+    private lateinit var searchRecents: SearchRecents
 
     @JvmField
     var sessionSearchQuery: String? = ""
-    private var screen: BackdropSource? = null
+    private lateinit var screen: BackdropSource
     private var toolbarFade: ChromeFade? = null
-    private var toolbar: LinearLayout? = null
-    private var movieBar: LinearLayout? = null
+    private lateinit var toolbar: LinearLayout
+    private lateinit var movieBar: LinearLayout
     private var movieBarFade: ChromeFade? = null
     private var chrome: BottomChromeView? = null
     private var safeBottom = 0
@@ -188,14 +188,14 @@ internal class MainActivity : ComponentActivity() {
         val fresh: Boolean = !getSharedPreferences(libraryNamespace, MODE_PRIVATE).contains("recent")
         library = Library(this, catalog, libraryNamespace, !this.isDemoMode && !usesPersonalCatalog())
         if (this.isPersonalMode) {
-            library!!.importStorefront(personalStorefront())
+            library.importStorefront(personalStorefront())
             importPersonalPositions()
         }
         smartDownloads =
             TrackAutoDownloads(
                 preferences,
-                checkNotNull(library),
-                checkNotNull(catalog),
+                library,
+                catalog,
                 trackDownloads,
                 BooleanSupplier { this.autoDownloadNetworkAvailable() },
                 Runnable {
@@ -215,14 +215,14 @@ internal class MainActivity : ComponentActivity() {
         kinoImport = KinopoiskImportFlow(this, catalog, library, imports)
         kinoShare = KinopoiskShare(this, catalog, library, network)
         if (!usesPersonalCatalog() && !this.isDemoMode && (fresh || referenceCapture)) {
-            library!!.seedRecents(
+            library.seedRecents(
                 HomeFixture.recent(
                     catalog,
                 ),
             )
         }
         media = MediaController(this, catalog, Runnable { this.onPlaybackChanged() })
-        media!!.setPresentation(
+        media.setPresentation(
             artwork,
             Predicate(::isSaved),
             Consumer { item: Catalog.Item? -> this.toggleSaved(item) },
@@ -302,10 +302,10 @@ internal class MainActivity : ComponentActivity() {
         )
 
         toolbar = row()
-        toolbar!!.setGravity(Gravity.CENTER_VERTICAL)
-        toolbar!!.setPadding(dp(16f), 0, dp(16f), 0)
+        toolbar.setGravity(Gravity.CENTER_VERTICAL)
+        toolbar.setPadding(dp(16f), 0, dp(16f), 0)
         screen = BackdropSource(this)
-        screen!!.setId(R.id.main_content)
+        screen.setId(R.id.main_content)
         content.addView(screen, LinearLayout.LayoutParams(-1, 0, 1f))
         chrome =
             BottomChromeView(
@@ -313,13 +313,13 @@ internal class MainActivity : ComponentActivity() {
                 screen,
                 IntConsumer { index: Int -> this.showTab(index) },
                 DoubleSupplier {
-                    if (media!!.durationMs() > 0) media!!.positionMs().toDouble() / media!!.durationMs() else 0.0
+                    if (media.durationMs() > 0) media.positionMs().toDouble() / media.durationMs() else 0.0
                 },
             )
         root.addView(chrome, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         movieBar = row()
-        movieBar!!.setGravity(Gravity.CENTER_VERTICAL)
-        movieBar!!.setVisibility(View.GONE)
+        movieBar.setGravity(Gravity.CENTER_VERTICAL)
+        movieBar.setVisibility(View.GONE)
         movieBarFade = ChromeFade(this, false)
         movieBarFade!!.setVisibility(View.GONE)
         root.addView(movieBarFade, FrameLayout.LayoutParams(-1, dp(180f), Gravity.BOTTOM))
@@ -506,7 +506,7 @@ internal class MainActivity : ComponentActivity() {
             )
             discoveryConnectivity = null
         }
-        if (media != null) media!!.pause()
+        if (::media.isInitialized) media.pause()
     }
 
     override fun onDestroy() {
@@ -515,7 +515,7 @@ internal class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) updateBackCallback(false)
         if (developerDialog != null) developerDialog!!.dismiss()
         if (readerDialog != null) readerDialog!!.dismiss()
-        if (media != null) media!!.close()
+        if (::media.isInitialized) media.close()
         network.shutdownNow()
         searchNetwork.shutdownNow()
         trackDownloads.shutdownNow()
@@ -542,20 +542,20 @@ internal class MainActivity : ComponentActivity() {
         if (session.identity() == savedState.getString("session", "")) super.onRestoreInstanceState(savedState)
     }
 
-    fun usesPersonalCatalog(): Boolean = catalog != null && catalog!!.personal != null
+    fun usesPersonalCatalog(): Boolean = ::catalog.isInitialized && catalog.personal != null
 
     val isPersonalMode: Boolean
-        get() = catalog?.personal?.enabled == true
+        get() = ::catalog.isInitialized && catalog.personal?.enabled == true
 
-    fun personalStorefront(): PersonalStorefront = catalog!!.personal!!.storefront
+    fun personalStorefront(): PersonalStorefront = catalog.personal!!.storefront
 
-    fun personalSaved(): MutableList<Catalog.Item> = library!!.saved()
+    fun personalSaved(): MutableList<Catalog.Item> = library.saved()
 
     fun personalMixEntry(item: Catalog.Item?): JSONObject? = if (this.isPersonalMode) personalStorefront().mixEntry(item) else null
 
     fun personalMixArtist(item: Catalog.Item?): Catalog.Item? {
         val ref: JSONObject? = personalMixEntry(item)
-        return if (ref == null) null else catalog!!.personal!!.index().get("artist:" + ref.optString("referenceArtistId"))
+        return if (ref == null) null else catalog.personal!!.index().get("artist:" + ref.optString("referenceArtistId"))
     }
 
     private fun importPersonalPositions() {
@@ -565,7 +565,7 @@ internal class MainActivity : ComponentActivity() {
         val media: SharedPreferences = sessionPreferences("media_positions")
         val readerChanges: SharedPreferences.Editor = reader.edit()
         val mediaChanges: SharedPreferences.Editor = media.edit()
-        for (item: Catalog.Item in catalog!!.local()) {
+        for (item: Catalog.Item in catalog.local()) {
             val progress: PersonalStorefront.Progress? = storefront.progress(item)
             if (progress == null) continue
             val key: String = item.key()
@@ -592,20 +592,19 @@ internal class MainActivity : ComponentActivity() {
         preferences.edit().putBoolean("storefront.positions.v1", true).apply()
     }
 
-    fun personalName(): String =
-        if (this.isPersonalMode && !catalog!!.personal!!.name.isEmpty()) catalog!!.personal!!.name else "Пользователь"
+    fun personalName(): String = if (this.isPersonalMode && !catalog.personal!!.name.isEmpty()) catalog.personal!!.name else "Пользователь"
 
-    fun personalStations(): MutableList<Catalog.Item>? =
-        if (this.isPersonalMode) catalog!!.personal!!.stations() else mutableListOf<Catalog.Item>()
+    fun personalStations(): MutableList<Catalog.Item> =
+        if (this.isPersonalMode) catalog.personal!!.stations() else mutableListOf<Catalog.Item>()
 
     fun personalWaveContext(station: Catalog.Item?): JSONObject =
-        if (this.isPersonalMode) catalog!!.personal!!.waveContext(station) else JSONObject()
+        if (this.isPersonalMode) catalog.personal!!.waveContext(station) else JSONObject()
 
     fun personalNestedStations(station: Catalog.Item?): MutableList<Catalog.Item>? =
-        if (this.isPersonalMode) catalog!!.personal!!.nestedStations(station) else mutableListOf<Catalog.Item>()
+        if (this.isPersonalMode) catalog.personal!!.nestedStations(station) else mutableListOf<Catalog.Item>()
 
     fun personalStationTracks(station: Catalog.Item?): MutableList<Catalog.Item>? =
-        if (this.isPersonalMode && station != null) catalog!!.personal!!.children(station) else mutableListOf<Catalog.Item>()
+        if (this.isPersonalMode && station != null) catalog.personal!!.children(station) else mutableListOf<Catalog.Item>()
 
     fun referenceState(): Boolean = referenceCapture && !usesPersonalCatalog() && !this.isDemoMode
 
@@ -624,7 +623,7 @@ internal class MainActivity : ComponentActivity() {
             recreate()
         }
 
-    fun cinemaFeed(): CinemaFeed? = catalog!!.cinemaFeed()
+    fun cinemaFeed(): CinemaFeed = checkNotNull(catalog.cinemaFeed())
 
     private var publicFallback: Catalog? = null
 
@@ -643,14 +642,14 @@ internal class MainActivity : ComponentActivity() {
         if (narration) publicFallback().audiobookRows().orEmpty().filterNotNull() else publicFallback().discoveryRows(3)
 
     fun hasOwnerWave(): Boolean {
-        for (item: Catalog.Item? in personalStations()!!) if (personalWaveContext(item).length() > 0) return true
+        for (item: Catalog.Item? in personalStations()) if (personalWaveContext(item).length() > 0) return true
         return false
     }
 
     fun topBooks(): MutableList<Catalog.Item> =
-        ServiceView.rankedBooks(catalog!!.local(), feeds.getOrDefault(3, mutableListOf<Catalog.Item>()))
+        ServiceView.rankedBooks(catalog.local(), feeds.getOrDefault(3, mutableListOf<Catalog.Item>()))
 
-    fun discoveryShelf(service: Int): Shelf? = catalog!!.discoveryShelf(service)
+    fun discoveryShelf(service: Int): Shelf = checkNotNull(catalog.discoveryShelf(service))
 
     fun publicBookRows(
         audio: Boolean,
@@ -715,11 +714,11 @@ internal class MainActivity : ComponentActivity() {
         push(page)
     }
 
-    fun publicBooks(): PublicBookShowcase = checkNotNull(catalog?.publicBooks)
+    fun publicBooks(): PublicBookShowcase = checkNotNull(catalog.publicBooks)
 
-    fun discoveryRows(service: Int): List<Shelf> = catalog!!.discoveryRows(service)
+    fun discoveryRows(service: Int): List<Shelf> = catalog.discoveryRows(service)
 
-    fun audiobookRows(): List<Shelf> = catalog!!.audiobookRows().orEmpty().filterNotNull()
+    fun audiobookRows(): List<Shelf> = catalog.audiobookRows().orEmpty().filterNotNull()
 
     fun sessionPreferences(name: String): SharedPreferences = session.preferences(name)
 
@@ -727,8 +726,8 @@ internal class MainActivity : ComponentActivity() {
 
     fun setSmartDownloads(enabled: Boolean) {
         smartDownloads!!.setEnabled(enabled)
-        if (enabled && playingContainer != null && "station" == playingContainer!!.type && media!!.isPlaying()) {
-            smartDownloads!!.enqueue(media!!.current(), false)
+        if (enabled && playingContainer != null && "station" == playingContainer!!.type && media.isPlaying()) {
+            smartDownloads!!.enqueue(media.current(), false)
         }
     }
 
@@ -771,19 +770,19 @@ internal class MainActivity : ComponentActivity() {
                 )
         }
         if (selected != null && ("track" == selected.type || "audiobook" == selected.type)) {
-            media!!.restorePaused(
+            media.restorePaused(
                 selected,
             )
         }
     }
 
     fun chromeMusic(): Catalog.Item? {
-        val item: Catalog.Item? = media!!.current()
-        if (item != null && "audiobook" == item.type) return media!!.audiobookEdition()
+        val item: Catalog.Item? = media.current()
+        if (item != null && "audiobook" == item.type) return media.audiobookEdition()
         return if (item != null && "track" == item.type) item else null
     }
 
-    fun chromeMusicPlaying(): Boolean = chromeMusic() != null && media!!.isPlaying()
+    fun chromeMusicPlaying(): Boolean = chromeMusic() != null && media.isPlaying()
 
     private fun portraitPhone(): Boolean {
         val configuration: Configuration = getResources().getConfiguration()
@@ -810,12 +809,12 @@ internal class MainActivity : ComponentActivity() {
         if (currentView is ProfileView) (currentView as ProfileView).setTopInset(top)
         toolbarFade!!.height(top + dp(56f))
         chrome!!.setSafeBottom(bottom)
-        val toolbarFrame: FrameLayout.LayoutParams = toolbar!!.getLayoutParams() as FrameLayout.LayoutParams
+        val toolbarFrame: FrameLayout.LayoutParams = toolbar.getLayoutParams() as FrameLayout.LayoutParams
         if (toolbarFrame.topMargin != top) {
             toolbarFrame.topMargin = top
-            toolbar!!.setLayoutParams(toolbarFrame)
+            toolbar.setLayoutParams(toolbarFrame)
         }
-        movieBar!!.setPadding(dp(24f), dp(12f), dp(24f), max(dp(24f), bottom))
+        movieBar.setPadding(dp(24f), dp(12f), dp(24f), max(dp(24f), bottom))
         val fade: ViewGroup.LayoutParams = movieBarFade!!.getLayoutParams()
         val height: Int = dp((52 + 12 + ChromeFade.BOTTOM_TAIL_DP).toFloat()) + max(dp(24f), bottom)
         if (fade.height != height) {
@@ -930,13 +929,13 @@ internal class MainActivity : ComponentActivity() {
             message("Аудиозапись недоступна")
             return
         }
-        for (i: Int in queue.indices) queue.set(i, library!!.playable(queue.get(i)))
+        for (i: Int in queue.indices) queue.set(i, library.playable(queue.get(i)))
         artistPlayRequest++
         lastRecordedPlayback = ""
         playingContainer = display
-        media!!.playBookQueue(queue, display, print, selected)
+        media.playBookQueue(queue, display, print, selected)
         chrome!!.setMusicExpanded(true)
-        media!!.showPlayer()
+        media.showPlayer()
     }
 
     fun readBookTool(
@@ -962,7 +961,7 @@ internal class MainActivity : ComponentActivity() {
         if (!reader.contains(position) && bookFraction(item) > 0) {
             reader.edit().putInt(position, Math.round(bookFraction(item) * 1000).toInt()).apply()
         }
-        library!!.record(item)
+        library.record(item)
         refreshHome()
         readerItem = item
         readerDialog =
@@ -978,10 +977,10 @@ internal class MainActivity : ComponentActivity() {
             )
     }
 
-    fun downloadedBookText(book: Catalog.Item): String = library!!.downloadedBookText(book)
+    fun downloadedBookText(book: Catalog.Item): String = library.downloadedBookText(book)
 
     fun showKinopoiskRatings() {
-        push(KinopoiskRatingsView(this, library!!, network))
+        push(KinopoiskRatingsView(this, library, network))
     }
 
     fun chooseKinopoiskProfile(configure: Runnable?) {
@@ -992,7 +991,7 @@ internal class MainActivity : ComponentActivity() {
         kinoImport!!.choose()
     }
 
-    fun importedRating(item: Catalog.Item?): Int = library!!.importedRating(item)
+    fun importedRating(item: Catalog.Item?): Int = if (item == null) 0 else library.importedRating(item)
 
     override fun onActivityResult(
         request: Int,
@@ -1003,10 +1002,11 @@ internal class MainActivity : ComponentActivity() {
         if (request == KinopoiskImportFlow.PICK) kinoImport!!.result(result, data)
     }
 
-    fun isSaved(item: Catalog.Item?): Boolean = library!!.isSaved(item)
+    fun isSaved(item: Catalog.Item?): Boolean = item != null && library.isSaved(item)
 
     fun toggleSaved(item: Catalog.Item?): Boolean {
-        val saved: Boolean = library!!.toggleSaved(item)
+        if (item == null) return false
+        val saved: Boolean = library.toggleSaved(item)
         if (this.isPersonalMode && currentView is HomeView) (currentView as HomeView).updatePersonalFavorites()
         if (saved) smartDownloads!!.enqueue(item, true)
         collectionDirty = true
@@ -1098,7 +1098,7 @@ internal class MainActivity : ComponentActivity() {
             indexedMusicFeed = live
             releaseArtwork = HashMap<String?, Catalog.Item?>()
             for (source: MutableList<Catalog.Item>? in Arrays.asList<MutableList<Catalog.Item>?>(
-                catalog!!.local(),
+                catalog.local(),
                 live,
             )) {
                 if (source == null) continue
@@ -1136,7 +1136,7 @@ internal class MainActivity : ComponentActivity() {
         url: String?,
         image: ImageView?,
     ) {
-        artwork.load(url, image)
+        if (url != null && image != null) artwork.load(url, image)
     }
 
     fun prepareLocalArtwork(work: Runnable?) {
@@ -1275,7 +1275,7 @@ internal class MainActivity : ComponentActivity() {
                         if (artist.isEmpty()) {
                             artwork.load(url, view)
                         } else {
-                            artwork.loadPortrait(url, view, artist, release)
+                            artwork.loadPortrait(url.orEmpty(), view, artist, release.orEmpty())
                         }
                     }
                 } else {
@@ -1296,7 +1296,7 @@ internal class MainActivity : ComponentActivity() {
                     if (artist.isEmpty()) {
                         artwork.load(url, view)
                     } else {
-                        artwork.loadPortrait(url, view, artist, release)
+                        artwork.loadPortrait(url.orEmpty(), view, artist, release.orEmpty())
                     }
                 }
             },
@@ -1316,15 +1316,15 @@ internal class MainActivity : ComponentActivity() {
         tint: Int,
         stroke: Int,
     ) {
-        screen!!.glass(target, radiusDp, tint, stroke)
+        if (target != null) screen.glass(target, radiusDp, tint, stroke)
     }
 
     fun entitySafeTop(): Int = safeTop
 
     private fun extendServiceBackdrop(view: View?) {
         val extend: Boolean = view is ServiceView && view.drawsPromoUnderStatusBar()
-        screen!!.setClipChildren(!extend)
-        val content: ViewGroup = screen!!.getParent() as ViewGroup
+        screen.setClipChildren(!extend)
+        val content: ViewGroup = screen.getParent() as ViewGroup
         content.setClipToPadding(!extend)
         content.setClipChildren(!extend)
         if (!extend) return
@@ -1341,7 +1341,7 @@ internal class MainActivity : ComponentActivity() {
     private fun show(view: View) {
         if (currentView !== view) artistPlayRequest++
         if (currentView !== view && currentView is CollectionView) (currentView as CollectionView).leave()
-        screen!!.removeAllViews()
+        screen.removeAllViews()
         if (view.getParent() is ViewGroup) (view.getParent() as ViewGroup).removeView(view)
         val centered: FrameLayout.LayoutParams =
             FrameLayout.LayoutParams(
@@ -1361,9 +1361,9 @@ internal class MainActivity : ComponentActivity() {
         if (!top && route is String && !search && !settingsPage && !hasCollectionCover(view) && !("Профиль" == route)) {
             centered.topMargin = dp(56f)
         }
-        screen!!.addView(view, centered)
+        screen.addView(view, centered)
         extendServiceBackdrop(view)
-        val content: View = screen!!.getParent() as View
+        val content: View = screen.getParent() as View
         content.setPadding(
             0,
             if (detail == null && !(view is ProfileView) && !(view is SearchView) && !hasCollectionCover(view)) safeTop else 0,
@@ -1376,13 +1376,13 @@ internal class MainActivity : ComponentActivity() {
         currentView = view
         destinations[tab].current = view
         chrome!!.setVisibility(if (search || profile || film) View.GONE else View.VISIBLE)
-        movieBar!!.setVisibility(if (film) View.VISIBLE else View.GONE)
-        movieBarFade!!.setVisibility(movieBar!!.getVisibility())
+        movieBar.setVisibility(if (film) View.VISIBLE else View.GONE)
+        movieBarFade!!.setVisibility(movieBar.getVisibility())
         movieBarFade!!.bind(if (film) view else null)
-        if (!film) movieBar!!.removeAllViews()
+        if (!film) movieBar.removeAllViews()
         if (film) {
             renderMovieBar(detail!!)
-            screen!!.bindGlassIn(movieBar)
+            screen.bindGlassIn(movieBar)
         }
         chrome!!.setTab(tab)
         renderToolbar(top || search || settingsPage || "Профиль" == route)
@@ -1452,18 +1452,18 @@ internal class MainActivity : ComponentActivity() {
     }
 
     private fun renderToolbar(hidden: Boolean) {
-        toolbar!!.removeAllViews()
-        toolbar!!.setVisibility(if (hidden) View.GONE else View.VISIBLE)
+        toolbar.removeAllViews()
+        toolbar.setVisibility(if (hidden) View.GONE else View.VISIBLE)
         toolbarFade!!.setVisibility(if (hidden) View.GONE else View.VISIBLE)
         if (hidden) return
-        toolbar!!.setGravity(Gravity.CENTER_VERTICAL)
+        toolbar.setGravity(Gravity.CENTER_VERTICAL)
         val entity: Boolean = detailAtPhysicalTop(currentView)
-        toolbar!!.setBackgroundColor(Color.TRANSPARENT)
-        val frame: FrameLayout.LayoutParams = toolbar!!.getLayoutParams() as FrameLayout.LayoutParams
+        toolbar.setBackgroundColor(Color.TRANSPARENT)
+        val frame: FrameLayout.LayoutParams = toolbar.getLayoutParams() as FrameLayout.LayoutParams
         frame.height = dp(56f)
         frame.width = min(getResources().getDisplayMetrics().widthPixels, dp(CONTENT_LIMIT_DP.toFloat()))
         frame.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        toolbar!!.setLayoutParams(frame)
+        toolbar.setLayoutParams(frame)
         if (entity) {
             val item: Catalog.Item =
                 (
@@ -1476,16 +1476,16 @@ internal class MainActivity : ComponentActivity() {
             EntityHeaderView.bindToolbar(
                 this,
                 toolbar,
-                currentView as ScrollView?,
+                currentView as ScrollView,
                 item,
                 detailButton("", "iconDropleft", "Назад", 40, false, Runnable { this.goBack() }),
                 detailButton("", "iconShare", "Поделиться", 40, false, Runnable { share(item) }),
                 detailButton("", "iconCross", "Закрыть", 40, false, Runnable { this.goBack() }),
             )
             if (currentView is BookDetailView) {
-                addDetailControl(toolbar!!, favoriteControl(item, "", 40), 40, 4)
+                addDetailControl(toolbar, favoriteControl(item, "", 40), 40, 4)
                 addDetailControl(
-                    toolbar!!,
+                    toolbar,
                     detailButton(
                         "",
                         "iconShare",
@@ -1498,7 +1498,7 @@ internal class MainActivity : ComponentActivity() {
                     4,
                 )
                 addDetailControl(
-                    toolbar!!,
+                    toolbar,
                     detailButton(
                         "",
                         "iconMore",
@@ -1511,19 +1511,19 @@ internal class MainActivity : ComponentActivity() {
                     4,
                 )
             }
-            screen!!.bindGlassIn(toolbar)
+            screen.bindGlassIn(toolbar)
             return
         }
         val back: FrameLayout = IosShelfUi(this).backButton(Runnable { this.goBack() })
-        toolbar!!.addView(back, LinearLayout.LayoutParams(dp(40f), dp(40f)))
-        screen!!.bindGlassIn(toolbar)
+        toolbar.addView(back, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+        screen.bindGlassIn(toolbar)
         if (currentView!!.getTag() is String && !("Профиль" == currentView!!.getTag())) {
             val heading: TextView = label(currentView!!.getTag() as String?, 18f, INK, true)
             heading.setSingleLine(true)
             heading.setEllipsize(TextUtils.TruncateAt.END)
             val fill: LinearLayout.LayoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             fill.leftMargin = dp(12f)
-            toolbar!!.addView(heading, fill)
+            toolbar.addView(heading, fill)
             if (hasCollectionCover(currentView)) {
                 val sheet: ScrollView = currentView as ScrollView
                 val updateTitle: Runnable =
@@ -1555,11 +1555,11 @@ internal class MainActivity : ComponentActivity() {
     }
 
     private fun tabView(): View {
-        val mixed: MutableList<Catalog.Item>? = mergedItems(catalog!!.local(), feeds.get(tab))
+        val mixed = mergedItems(catalog.local(), feeds.get(tab))
         when (tab) {
             0 -> {
                 homeDirty = false
-                return HomeView.create(this, mixed, library!!.recent())
+                return HomeView.create(this, mixed, library.recent())
             }
 
             4 -> {
@@ -1572,12 +1572,12 @@ internal class MainActivity : ComponentActivity() {
                         this,
                         tab,
                         mixed,
-                        library!!.recent(),
+                        library.recent(),
                         Consumer { item: Catalog.Item? -> this.openRecent(item!!) },
                         Runnable { this.showHomeProfile() },
                     )
                 service.updateOnline(feeds.getOrDefault(tab, mutableListOf<Catalog.Item>()))
-                service.updatePlayback(media!!.current(), media!!.isPlaying())
+                service.updatePlayback(media.current(), media.isPlaying())
                 return service
             }
         }
@@ -1595,13 +1595,13 @@ internal class MainActivity : ComponentActivity() {
             return
         }
         if (referenceCapture || index == 4 || requestedFeeds[index]) return
-        val keys: Keys = checkNotNull(catalog?.keys)
+        val keys: Keys = checkNotNull(catalog.keys)
         if (index != 1 && keys.kinopoisk.isEmpty() && keys.kinopoiskUnofficial.isEmpty() && keys.googleBooks.isEmpty()) return
         if (getSystemService<ConnectivityManager?>(ConnectivityManager::class.java).getActiveNetwork() == null) return
         requestedFeeds[index] = true
         network.submit(
             Runnable {
-                val online: MutableList<Catalog.Item> = catalog!!.liveFeed(index)
+                val online: MutableList<Catalog.Item> = catalog.liveFeed(index)
                 runOnUiThread(
                     Runnable {
                         if (isDestroyed() || online.isEmpty()) return@Runnable
@@ -1630,7 +1630,7 @@ internal class MainActivity : ComponentActivity() {
         val generation: Int = feedGeneration
         network.execute(
             Runnable {
-                val updated = catalog!!.refreshDiscovery(service) ?: mutableListOf()
+                val updated = catalog.refreshDiscovery(service) ?: mutableListOf()
                 runOnUiThread(
                     Runnable {
                         if (isDestroyed() || isFinishing() || switchingMode || generation != feedGeneration) return@Runnable
@@ -1657,7 +1657,7 @@ internal class MainActivity : ComponentActivity() {
         val started: MutableList<Catalog.Item> = ArrayList<Catalog.Item>()
         if (collectionShelf == 0) {
             val reader: SharedPreferences = sessionPreferences("reader")
-            for (book: Catalog.Item in library!!.startedItems(true)) {
+            for (book: Catalog.Item in library.startedItems(true)) {
                 if (isBookFinished(book)) continue
                 if (reader.contains("position:" + book.key())) {
                     started.add(book)
@@ -1665,7 +1665,7 @@ internal class MainActivity : ComponentActivity() {
                     items.add(book)
                 }
             }
-            for (film: Catalog.Item in library!!.startedItems(false)) {
+            for (film: Catalog.Item in library.startedItems(false)) {
                 if (movieFraction(film) < 1) started.add(film)
             }
             // A finished book can be the only entry in a user's book collection.
@@ -1676,11 +1676,11 @@ internal class MainActivity : ComponentActivity() {
                     CollectionView.Section.BOOKS == CollectionView.Section.forItem(item)
                 }
             ) {
-                started.addAll(library!!.finishedBooks(!this.isDemoMode))
-                for (book: Catalog.Item in library!!.startedItems(true)) if (finishedWholeText(book)) started.add(book)
+                started.addAll(library.finishedBooks(!this.isDemoMode))
+                for (book: Catalog.Item in library.startedItems(true)) if (finishedWholeText(book)) started.add(book)
             }
         }
-        if (collectionShelf == 0) items = library!!.collectionFavorites(started, items)
+        if (collectionShelf == 0) items = library.collectionFavorites(started, items)
         return CollectionView(
             this,
             collectionShelf,
@@ -1714,7 +1714,7 @@ internal class MainActivity : ComponentActivity() {
                 }
 
                 override fun downloaded(item: Catalog.Item): Boolean =
-                    library!!.isDownloaded(item) || (
+                    library.isDownloaded(item) || (
                         referenceState() && IosReferenceData.isDownload(item) &&
                             !collectionUi.hiddenDemoDownloads.contains(item.key())
                     )
@@ -1724,10 +1724,10 @@ internal class MainActivity : ComponentActivity() {
 
     private fun collectionShelfItems(shelf: Int): MutableList<Catalog.Item> {
         if (shelf == 1) {
-            val downloads: MutableList<Catalog.Item> = library!!.downloaded()
+            val downloads: MutableList<Catalog.Item> = library.downloaded()
             return if (referenceState()) {
                 IosReferenceData.downloads(
-                    catalog!!.local(),
+                    catalog.local(),
                     downloads,
                     collectionUi.hiddenDemoDownloads,
                 )
@@ -1735,13 +1735,13 @@ internal class MainActivity : ComponentActivity() {
                 downloads
             }
         }
-        val favorites: MutableList<Catalog.Item> = library!!.saved()
-        return if (referenceState()) IosReferenceData.favorites(catalog!!.local(), favorites) else favorites
+        val favorites: MutableList<Catalog.Item> = library.saved()
+        return if (referenceState()) IosReferenceData.favorites(catalog.local(), favorites) else favorites
     }
 
     private fun ownPlaylists(): MutableList<Catalog.Item> {
         val own: MutableList<Catalog.Item> = ArrayList<Catalog.Item>()
-        for (item: Catalog.Item in if (this.isDemoMode) mutableListOf<Catalog.Item>() else catalog!!.local()) {
+        for (item: Catalog.Item in if (this.isDemoMode) mutableListOf<Catalog.Item>() else catalog.local()) {
             if ("playlist" == item.type && item.id.startsWith("own-")) own.add(item)
         }
         return own
@@ -1771,7 +1771,7 @@ internal class MainActivity : ComponentActivity() {
         val book: Boolean = CollectionView.Section.forItem(item) == CollectionView.Section.BOOKS
         val resume: Boolean = if (book) !isBookFinished(item) else isVideo(item) && movieFraction(item) < 1
         if (resume) {
-            for (started: Catalog.Item in library!!.startedItems(book)) {
+            for (started: Catalog.Item in library.startedItems(book)) {
                 if (started.key() == item.key()) {
                     if ("audiobook" == item.type) {
                         playBookAudio(item, BookVersions.availableAudio(catalog, item, item))
@@ -1807,7 +1807,7 @@ internal class MainActivity : ComponentActivity() {
 
     fun isBookFinished(book: Catalog.Item): Boolean {
         if (finishedWholeText(book)) return true
-        for (entry: Catalog.Item in library!!.finishedBooks(!this.isDemoMode)) {
+        for (entry: Catalog.Item in library.finishedBooks(!this.isDemoMode)) {
             if (entry.key() == book.key()) return true
         }
         return false
@@ -1817,7 +1817,7 @@ internal class MainActivity : ComponentActivity() {
         book: Catalog.Item,
         done: Boolean,
     ) {
-        library!!.setBookFinished(book, done, !this.isDemoMode)
+        library.setBookFinished(book, done, !this.isDemoMode)
         if (!done && bookFraction(book) >= 1) {
             sessionPreferences("reader").edit().putInt("position:" + book.key(), 0).apply()
         }
@@ -1838,7 +1838,7 @@ internal class MainActivity : ComponentActivity() {
 
     fun downloadCollectionTracks(tracks: MutableList<Catalog.Item>) {
         if (tracks.isEmpty()) return
-        val remove: Boolean = tracks.all { library!!.isDownloaded(it) }
+        val remove: Boolean = tracks.all { library.isDownloaded(it) }
         network.execute(
             Runnable {
                 var count: Int = 0
@@ -1846,12 +1846,12 @@ internal class MainActivity : ComponentActivity() {
                     if (isDestroyed() || switchingMode) return@Runnable
                     try {
                         if (remove) {
-                            library!!.removeDownload(track)
-                        } else if (!library!!.isDownloaded(track)) {
+                            library.removeDownload(track)
+                        } else if (!library.isDownloaded(track)) {
                             val source: Catalog.Item? =
-                                if (library!!.canDownload(track)) track else track.withMedia(catalog!!.preview(track))
-                            if (!library!!.canDownload(source)) continue
-                            library!!.download(source)
+                                if (library.canDownload(track)) track else track.withMedia(catalog.preview(track))
+                            if (source == null || !library.canDownload(source)) continue
+                            library.download(source)
                         }
                         count++
                     } catch (ignored: IOException) {
@@ -1908,7 +1908,7 @@ internal class MainActivity : ComponentActivity() {
         refresh: Runnable,
     ): ActionSheet {
         val sheet: ActionSheet = ActionSheet(this)
-        val downloaded: Boolean = library!!.isDownloaded(item)
+        val downloaded: Boolean = library.isDownloaded(item)
         val seeded: Boolean =
             shelf == 1 && referenceState() && IosReferenceData.isDownload(item) &&
                 !collectionUi.hiddenDemoDownloads.contains(item.key())
@@ -1944,7 +1944,7 @@ internal class MainActivity : ComponentActivity() {
                     if (seeded && !downloaded) {
                         collectionUi.hiddenDemoDownloads.add(item.key())
                         refresh.run()
-                    } else if (downloaded || library!!.canDownload(item)) {
+                    } else if (downloaded || library.canDownload(item)) {
                         download(item, null, refresh)
                     } else {
                         message("Файл для загрузки недоступен")
@@ -1986,18 +1986,18 @@ internal class MainActivity : ComponentActivity() {
                     "Играть следующим",
                     Runnable {
                         if ("track" == item.type) {
-                            media!!.enqueueNext(item)
+                            media.enqueueNext(item)
                         } else {
                             network.execute(
                                 Runnable {
-                                    val tracks: MutableList<Catalog.Item> = playableItems(catalog!!.children(item).orEmpty())
+                                    val tracks: MutableList<Catalog.Item> = playableItems(catalog.children(item).orEmpty())
                                     runOnUiThread(
                                         Runnable {
                                             if (isDestroyed() || switchingMode) return@Runnable
                                             if (tracks.isEmpty()) {
                                                 message("У подборки нет доступных записей")
                                             } else {
-                                                media!!.enqueueNext(tracks)
+                                                media.enqueueNext(tracks)
                                             }
                                         },
                                     )
@@ -2019,7 +2019,7 @@ internal class MainActivity : ComponentActivity() {
             if ("track" == item.type) {
                 var artist: Catalog.Item? = null
                 var album: Catalog.Item? = null
-                for (entry: Catalog.Item in catalog!!.local()) {
+                for (entry: Catalog.Item in catalog.local()) {
                     if ("artist" == entry.type && entry.title.equals(item.subtitle, ignoreCase = true)) artist = entry
                     if ("album" == entry.type && !item.relatedId.isEmpty() &&
                         (entry.id == item.relatedId || entry.id == "dz-" + item.relatedId)
@@ -2096,7 +2096,7 @@ internal class MainActivity : ComponentActivity() {
     }
 
     private fun openFromSheet(item: Catalog.Item) {
-        media!!.dismissPlayer()
+        media.dismissPlayer()
         if (readerDialog != null && readerDialog!!.isShowing()) readerDialog!!.dismiss()
         if (currentView!!.getTag() is Catalog.Item && (currentView!!.getTag() as Catalog.Item).key() == item.key()) return
         open(item)
@@ -2111,7 +2111,7 @@ internal class MainActivity : ComponentActivity() {
                     playlist.title,
                     Runnable {
                         message(
-                            if (catalog!!.addPlaylistTrack(
+                            if (catalog.addPlaylistTrack(
                                     playlist,
                                     track,
                                 )
@@ -2152,7 +2152,7 @@ internal class MainActivity : ComponentActivity() {
                                         "",
                                         "",
                                     )
-                                catalog!!.addPlaylistTrack(made, track)
+                                catalog.addPlaylistTrack(made, track)
                                 toggleSaved(made)
                             },
                         ).show()
@@ -2164,7 +2164,7 @@ internal class MainActivity : ComponentActivity() {
 
     fun searchArtists(): MutableList<Catalog.Item> {
         val musicians: MutableList<Catalog.Item> = ArrayList<Catalog.Item>()
-        for (item: Catalog.Item in mergedItems(catalog!!.local(), feeds.get(1))!!) {
+        for (item: Catalog.Item in mergedItems(catalog.local(), feeds.get(1))!!) {
             if ("artist" == item.type) musicians.add(item)
             if (musicians.size >= SearchRecents.PREVIEW_LIMIT) break
         }
@@ -2193,9 +2193,9 @@ internal class MainActivity : ComponentActivity() {
         results: List<Catalog.Item>,
     ) {
         hideKeyboard()
-        val current: Catalog.Item? = media!!.current()
+        val current: Catalog.Item? = media.current()
         if ("track" == item.type && current != null && current.key() == item.key()) {
-            media!!.toggle()
+            media.toggle()
             return
         }
         if (!isPlayable(item)) {
@@ -2222,7 +2222,7 @@ internal class MainActivity : ComponentActivity() {
         results: MutableList<Catalog.Item>,
     ) {
         hideKeyboard()
-        val album: Catalog.Item? = catalog!!.albumForTrack(track)
+        val album: Catalog.Item? = catalog.albumForTrack(track)
         if (album != null) {
             showDetail(album, null, AlbumTrackFocus(track))
             return
@@ -2233,8 +2233,8 @@ internal class MainActivity : ComponentActivity() {
             val request: Int = ++artistPlayRequest
             network.submit(
                 Runnable {
-                    val full: Catalog.Item = catalog!!.details(track)
-                    val release: Catalog.Item? = catalog!!.albumForTrack(full)
+                    val full: Catalog.Item = catalog.details(track)
+                    val release: Catalog.Item? = catalog.albumForTrack(full)
                     runOnUiThread(
                         Runnable {
                             if (isDestroyed() || request != artistPlayRequest || currentView !== origin) return@Runnable
@@ -2269,11 +2269,11 @@ internal class MainActivity : ComponentActivity() {
         focus: AlbumTrackFocus?,
     ) {
         if (publicBooks().contains(item) && !("book" == item.type) && !("audiobook" == item.type)) {
-            push(PublicBookDetail.create(this, item, publicBooks().edition(item)))
+            push(PublicBookDetail.create(this, item, publicBooks().edition(item) ?: JSONObject()))
             return
         }
         if ("book" == item.type || "audiobook" == item.type) {
-            push(BookDetailView.create(this, catalog, network, library!!.playable(item)))
+            push(BookDetailView.create(this, catalog, network, library.playable(item)))
             return
         }
         if (isVideo(item) && (!item.isOtt || "ott-title" == item.type)) {
@@ -2286,16 +2286,16 @@ internal class MainActivity : ComponentActivity() {
         view.setVerticalScrollBarEnabled(false)
         view.setTag(item)
         if (usesPersonalCatalog()) {
-            val members: MutableList<Catalog.Item> = (catalog!!.bundledChildren(item) ?: mutableListOf())
+            val members: MutableList<Catalog.Item> = (catalog.bundledChildren(item) ?: mutableListOf())
             renderDetail(page, item, if (focus == null) members else focus.includeTrack(members), focus)
             push(view)
             return
         }
-        val downloaded: MutableList<Catalog.Item> = library!!.downloadedMembers(item)
+        val downloaded: MutableList<Catalog.Item> = library.downloadedMembers(item)
         val cachedTracks: MutableList<Catalog.Item>? =
-            if (downloaded.isEmpty()) catalog!!.cachedDetailList(item, true) else downloaded
+            if (downloaded.isEmpty()) catalog.cachedDetailList(item, true) else downloaded
         val bundled: MutableList<Catalog.Item> =
-            if (cachedTracks != null && !cachedTracks.isEmpty()) cachedTracks else (catalog!!.bundledChildren(item) ?: mutableListOf())
+            if (cachedTracks != null && !cachedTracks.isEmpty()) cachedTracks else (catalog.bundledChildren(item) ?: mutableListOf())
         val trackList: Boolean = "album" == item.type || "artist" == item.type || "playlist" == item.type
         val online: Boolean =
             getSystemService<ConnectivityManager?>(ConnectivityManager::class.java).getActiveNetwork() != null
@@ -2325,7 +2325,7 @@ internal class MainActivity : ComponentActivity() {
         val filmPerson: Boolean = creditedFilm != null || EntityHeaderView.isFilmPerson(item)
         if (!filmPerson) relatedArea.setPadding(dp(16f), 0, dp(16f), 0)
         val relatedSlot: DetailLoadSlot = DetailLoadSlot(this, DetailLoadSlot.Shape.SHELF, "Загрузка подборки")
-        val cachedRelated: MutableList<Catalog.Item>? = catalog!!.cachedDetailList(item, false)
+        val cachedRelated: MutableList<Catalog.Item>? = catalog.cachedDetailList(item, false)
         val fetchRelated: Boolean = cachedRelated == null && (person || "album" == item.type || "artist" == item.type)
         if (cachedRelated != null) {
             DetailSections(this).related(relatedArea, item, cachedRelated)
@@ -2336,10 +2336,10 @@ internal class MainActivity : ComponentActivity() {
 
         network.submit(
             Runnable {
-                val full: Catalog.Item = if (online) catalog!!.details(item) else item
+                val full: Catalog.Item = if (online) catalog.details(item) else item
                 val result: DetailLoadSlot.Result =
                     if (fetchTracks) {
-                        fetch(DetailLoadSlot.Fetch { catalog!!.loadChildren(full, bundled) ?: bundled }, bundled)
+                        fetch(DetailLoadSlot.Fetch { catalog.loadChildren(full, bundled) ?: bundled }, bundled)
                     } else {
                         DetailLoadSlot.Result(bundled, !online && cachedTracks == null && Catalog.requestsTracks(item))
                     }
@@ -2376,13 +2376,13 @@ internal class MainActivity : ComponentActivity() {
                 if (!fetchRelated) return@Runnable
                 val related: DetailLoadSlot.Result =
                     if (online) {
-                        fetch(DetailLoadSlot.Fetch { catalog!!.loadRelated(full) }, mutableListOf<Catalog.Item>())
+                        fetch(DetailLoadSlot.Fetch { catalog.loadRelated(full) }, mutableListOf<Catalog.Item>())
                     } else {
                         DetailLoadSlot.Result(mutableListOf<Catalog.Item>(), true)
                     }
                 val entries: MutableList<Catalog.Item> = ArrayList<Catalog.Item>(related.items)
                 if (filmPerson) {
-                    for (movie: Catalog.Item in FilmFacts.filmography(this, full, creditedFilm, catalog!!.local())) {
+                    for (movie: Catalog.Item in FilmFacts.filmography(this, full, creditedFilm, catalog.local())) {
                         if (entries
                                 .stream()
                                 .noneMatch { entry: Catalog.Item? -> entry!!.key() == movie.key() }
@@ -2465,7 +2465,7 @@ internal class MainActivity : ComponentActivity() {
             }
             actions.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
             addDetailControl(actions, favoriteControl(item, "", 40), 40, 0)
-            if (library!!.canDownload(item) || library!!.isDownloaded(item)) {
+            if (library.canDownload(item) || library.isDownloaded(item)) {
                 addDetailControl(
                     actions,
                     downloadControl(item, 40),
@@ -2496,7 +2496,7 @@ internal class MainActivity : ComponentActivity() {
             }
             controls.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
             addDetailControl(controls, favoriteControl(item, "", 40), 40, 0)
-            if (library!!.canDownload(item) || library!!.isDownloaded(item)) {
+            if (library.canDownload(item) || library.isDownloaded(item)) {
                 addDetailControl(controls, downloadControl(item, 40), 40, 6)
             }
             addDetailControl(
@@ -2686,7 +2686,7 @@ internal class MainActivity : ComponentActivity() {
                 false,
                 Runnable {},
             ) as LinearLayout
-        (button.getChildAt(0) as ImageView).setColorFilter(if (library!!.isDownloaded(item)) ACCENT else INK)
+        (button.getChildAt(0) as ImageView).setColorFilter(if (library.isDownloaded(item)) ACCENT else INK)
         button.setOnClickListener(View.OnClickListener { v: View? -> download(item, button) })
         return button
     }
@@ -2705,7 +2705,7 @@ internal class MainActivity : ComponentActivity() {
     fun lastViewedEpisode(series: Catalog.Item): Catalog.Item? {
         if (!("series" == series.type)) return null
         val episodePrefix: String = series.id + "-s"
-        for (recent: Catalog.Item in library!!.recent()) {
+        for (recent: Catalog.Item in library.recent()) {
             if ("episode" == recent.type && recent.id.startsWith(episodePrefix)) return recent
         }
         return null
@@ -2718,7 +2718,7 @@ internal class MainActivity : ComponentActivity() {
     }
 
     private fun renderMovieBar(item: Catalog.Item) {
-        movieBar!!.removeAllViews()
+        movieBar.removeAllViews()
         val preview: Catalog.Item =
             if (currentView is MovieDetailView) (currentView as MovieDetailView).previewItem() else item
         val action: String = OpenMedia.videoActionLabel(preview)
@@ -2735,29 +2735,29 @@ internal class MainActivity : ComponentActivity() {
             ) as LinearLayout
         watch.setId(R.id.movie_preview)
         var later: View = favoriteControl(item, "Позже", 52)
-        val downloadable: Boolean = library!!.canDownload(preview) || library!!.isDownloaded(preview)
+        val downloadable: Boolean = library.canDownload(preview) || library.isDownloaded(preview)
         val unbounded: Int = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         watch.measure(unbounded, unbounded)
         later.measure(unbounded, unbounded)
         val available: Int =
             (
-                if (movieBar!!.getWidth() == 0) {
+                if (movieBar.getWidth() == 0) {
                     getResources().getDisplayMetrics().widthPixels
                 } else {
-                    movieBar!!.getWidth()
+                    movieBar.getWidth()
                 }
-            ) - movieBar!!.getPaddingLeft() - movieBar!!.getPaddingRight()
+            ) - movieBar.getPaddingLeft() - movieBar.getPaddingRight()
         val needed: Int = (
             watch.getMeasuredWidth() + later.getMeasuredWidth() + dp(8f) +
                 (if (downloadable) dp(60f) else 0)
         )
         val compact: Boolean = needed > available
         if (compact) later = favoriteControl(item, "", 52)
-        movieBar!!.addView(watch, LinearLayout.LayoutParams(0, dp(52f), 1f))
+        movieBar.addView(watch, LinearLayout.LayoutParams(0, dp(52f), 1f))
         val laterFrame: LinearLayout.LayoutParams = LinearLayout.LayoutParams(if (compact) dp(52f) else -2, dp(52f))
         laterFrame.leftMargin = dp(8f)
-        movieBar!!.addView(later, laterFrame)
-        if (downloadable) addDetailControl(movieBar!!, downloadControl(preview, 52), 52, 8)
+        movieBar.addView(later, laterFrame)
+        if (downloadable) addDetailControl(movieBar, downloadControl(preview, 52), 52, 8)
     }
 
     fun addRating(
@@ -2843,7 +2843,7 @@ internal class MainActivity : ComponentActivity() {
     ): Boolean = before.toJson().toString() == after.toJson().toString()
 
     private fun downloadLabel(item: Catalog.Item): String {
-        if (library!!.isDownloaded(item)) return "Удалить загрузку"
+        if (library.isDownloaded(item)) return "Удалить загрузку"
         return if (isVideo(item)) "Скачать фрагмент" else "Скачать"
     }
 
@@ -2852,7 +2852,7 @@ internal class MainActivity : ComponentActivity() {
         target: View?,
         refresh: Runnable? = null,
     ) {
-        val removing: Boolean = library!!.isDownloaded(item)
+        val removing: Boolean = library.isDownloaded(item)
         if (target != null) {
             target.setEnabled(false)
             target.setContentDescription(if (removing) "Удаляем…" else "Скачиваем…")
@@ -2862,9 +2862,9 @@ internal class MainActivity : ComponentActivity() {
                 var result: String?
                 try {
                     if (removing) {
-                        library!!.removeDownload(item)
+                        library.removeDownload(item)
                     } else {
-                        library!!.download(item)
+                        library.download(item)
                     }
                     result = if (removing) "Загрузка удалена" else "Готово. Доступно офлайн."
                 } catch (failure: IOException) {
@@ -2884,7 +2884,7 @@ internal class MainActivity : ComponentActivity() {
                             target.setContentDescription(downloadLabel(item))
                             if (target is LinearLayout) {
                                 val glyph: ImageView = target.getChildAt(0) as ImageView
-                                glyph.setColorFilter(if (library!!.isDownloaded(item)) ACCENT else INK)
+                                glyph.setColorFilter(if (library.isDownloaded(item)) ACCENT else INK)
                             }
                             target.setEnabled(true)
                         } else if (refresh != null) {
@@ -2902,7 +2902,7 @@ internal class MainActivity : ComponentActivity() {
     private fun playableItems(children: List<Catalog.Item>): MutableList<Catalog.Item> {
         val queue: MutableList<Catalog.Item> = ArrayList<Catalog.Item>()
         for (item: Catalog.Item in children) {
-            if (isPlayable(item)) queue.add(library!!.playable(item))
+            if (isPlayable(item)) queue.add(library.playable(item))
         }
         return queue
     }
@@ -2910,10 +2910,10 @@ internal class MainActivity : ComponentActivity() {
     fun isVideo(item: Catalog.Item): Boolean = item.isCinema
 
     fun isPlayable(item: Catalog.Item?): Boolean {
-        if (item == null || catalog!!.publicBooks?.contains(item) == true) return false
-        if (usesPersonalCatalog() && !OpenMedia.bundledVideoPreview(item)) return item.media.isNotEmpty() || library!!.isDownloaded(item)
+        if (item == null || catalog.publicBooks?.contains(item) == true) return false
+        if (usesPersonalCatalog() && !OpenMedia.bundledVideoPreview(item)) return item.media.isNotEmpty() || library.isDownloaded(item)
         if (Library.isTrackGroup(item)) return false
-        return isVideo(item) || !item.media.isEmpty() || library!!.isDownloaded(item) ||
+        return isVideo(item) || !item.media.isEmpty() || library.isDownloaded(item) ||
             ("track" == item.type && (item.id.startsWith("recording-") || item.id.matches("(track-|my-vibe-t)[0-9]+".toRegex())))
     }
 
@@ -2928,12 +2928,12 @@ internal class MainActivity : ComponentActivity() {
         artistPlayRequest++
         if (isPlayable(item)) {
             if ("track" == item.type) chrome!!.setMusicExpanded(true)
-            val playable: Catalog.Item = library!!.playable(item)
+            val playable: Catalog.Item = library.playable(item)
             if (toggleActiveAudio(playable)) return
             lastRecordedPlayback = ""
             playingContainer = null
-            media!!.play(playable)
-            if (isVideo(playable)) media!!.showPlayer()
+            media.play(playable)
+            if (isVideo(playable)) media.showPlayer()
         } else {
             val queue: MutableList<Catalog.Item> = playableItems(children)
             if (queue.isEmpty()) return
@@ -2941,7 +2941,7 @@ internal class MainActivity : ComponentActivity() {
         }
     }
 
-    fun listeningHistory(): MutableList<Catalog.Item> = library!!.heard()
+    fun listeningHistory(): MutableList<Catalog.Item> = library.heard()
 
     fun loadRelatedMusicians(
         artist: Catalog.Item,
@@ -2950,7 +2950,7 @@ internal class MainActivity : ComponentActivity() {
         if (referenceCapture || getSystemService<ConnectivityManager?>(ConnectivityManager::class.java).getActiveNetwork() == null) return
         network.execute(
             Runnable {
-                val entries: MutableList<Catalog.Item> = catalog!!.relatedMusicians(artist)
+                val entries: MutableList<Catalog.Item> = catalog.relatedMusicians(artist)
                 if (entries.size >= 4) {
                     runOnUiThread(
                         Runnable {
@@ -2963,27 +2963,27 @@ internal class MainActivity : ComponentActivity() {
     }
 
     fun playArtistMix(artist: Catalog.Item) {
-        if (playingContainer != null && playingContainer!!.key() == artist.key() && media!!.current() != null) {
+        if (playingContainer != null && playingContainer!!.key() == artist.key() && media.current() != null) {
             chrome!!.setMusicExpanded(true)
-            media!!.toggle()
+            media.toggle()
             return
         }
         val request: Int = ++artistPlayRequest
         val origin: View? = currentView
         val offline: MutableList<Catalog.Item> = ArrayList<Catalog.Item>()
-        val artistTracks: MutableList<Catalog.Item> = ArrayList<Catalog.Item>(catalog!!.bundledChildren(artist))
-        for (item: Catalog.Item in catalog!!.local()) {
+        val artistTracks: MutableList<Catalog.Item> = ArrayList<Catalog.Item>(catalog.bundledChildren(artist))
+        for (item: Catalog.Item in catalog.local()) {
             if (item.type == "track" && artist.title.equals(item.subtitle, ignoreCase = true)) artistTracks.add(item)
         }
         for (track: Catalog.Item in artistTracks) {
-            val source: Catalog.Item = library!!.playable(track)
+            val source: Catalog.Item = library.playable(track)
             if (source.media.startsWith("asset:///") || source.media.startsWith("file:")) offline.add(source)
         }
         if (!offline.isEmpty()) {
             playQueue(artist, offline, 0)
             return
         }
-        for (track: Catalog.Item in catalog!!.local()) {
+        for (track: Catalog.Item in catalog.local()) {
             if (track.type == "track" && track.media.startsWith("asset:///media/open/")) offline.add(track)
         }
         if (!offline.isEmpty()) Collections.rotate(offline, Math.floorMod(artist.id.hashCode(), offline.size))
@@ -3016,8 +3016,8 @@ internal class MainActivity : ComponentActivity() {
         network.execute(
             Runnable {
                 val queue: MutableList<Catalog.Item> = ArrayList<Catalog.Item>()
-                for (track: Catalog.Item in catalog!!.children(artist).orEmpty()) {
-                    val source: Catalog.Item = library!!.playable(track)
+                for (track: Catalog.Item in catalog.children(artist).orEmpty()) {
+                    val source: Catalog.Item = library.playable(track)
                     if (!source.media.isEmpty()) queue.add(source)
                 }
                 runOnUiThread(
@@ -3057,7 +3057,7 @@ internal class MainActivity : ComponentActivity() {
         artistPlayRequest++
         val item: Catalog.Item = queue.get(index)
         if ("track" == item.type) chrome!!.setMusicExpanded(true)
-        if (media!!.matchesQueue(
+        if (media.matchesQueue(
                 queue,
                 index,
             ) && (
@@ -3073,18 +3073,18 @@ internal class MainActivity : ComponentActivity() {
         }
         lastRecordedPlayback = ""
         playingContainer = parent
-        media!!.playQueue(queue, index)
-        if (isVideo(item)) media!!.showPlayer()
+        media.playQueue(queue, index)
+        if (isVideo(item)) media.showPlayer()
     }
 
     private fun toggleActiveAudio(item: Catalog.Item): Boolean {
-        val current: Catalog.Item? = media!!.current()
+        val current: Catalog.Item? = media.current()
         if (current == null || isVideo(item) || !(current.key() == item.key()) ||
             findViewById<View?>(R.id.mini_player) == null
         ) {
             return false
         }
-        media!!.toggle()
+        media.toggle()
         return true
     }
 
@@ -3092,19 +3092,19 @@ internal class MainActivity : ComponentActivity() {
     fun playStation(station: Catalog.Item?) {
         if (station == null) return
         chrome!!.setMusicExpanded(true)
-        if (playingContainer != null && playingContainer!!.key() == station.key() && media!!.current() != null) {
-            media!!.toggle()
+        if (playingContainer != null && playingContainer!!.key() == station.key() && media.current() != null) {
+            media.toggle()
             return
         }
         val tracks: MutableList<Catalog.Item> = ArrayList<Catalog.Item>()
-        var members: MutableList<Catalog.Item> = (catalog!!.bundledChildren(station) ?: mutableListOf())
+        var members: MutableList<Catalog.Item> = (catalog.bundledChildren(station) ?: mutableListOf())
         val genreStation: Boolean = WaveStation.isDefault(station)
         if (members.isEmpty() && genreStation && usesPersonalCatalog()) {
             members =
                 (publicFallback().bundledChildren(station) ?: mutableListOf())
         }
         for (member: Catalog.Item in members) {
-            val source: Catalog.Item = library!!.playable(member)
+            val source: Catalog.Item = library.playable(member)
             if ("track" == source.type && (
                     source.media.startsWith("asset:") || source.media.startsWith("file:") ||
                         (this.isPersonalMode && source.media.startsWith("https://"))
@@ -3115,7 +3115,7 @@ internal class MainActivity : ComponentActivity() {
         }
         if (tracks.isEmpty() && (!usesPersonalCatalog() || genreStation)) {
             val fallback: MutableList<Catalog.Item> =
-                if (usesPersonalCatalog()) publicFallback().local() else catalog!!.local()
+                if (usesPersonalCatalog()) publicFallback().local() else catalog.local()
             for (member: Catalog.Item in fallback) {
                 if ("track" == member.type && member.media.startsWith("asset:///media/open/")) tracks.add(member)
             }
@@ -3130,7 +3130,7 @@ internal class MainActivity : ComponentActivity() {
         if (live != null) tracks.addAll(0, live)
         playingContainer = station
         lastRecordedPlayback = ""
-        media!!.playStationQueue(tracks)
+        media.playStationQueue(tracks)
         warmStation(station)
     }
 
@@ -3151,7 +3151,7 @@ internal class MainActivity : ComponentActivity() {
         network.execute(
             Runnable {
                 val previews: MutableList<Catalog.Item> = ArrayList<Catalog.Item>()
-                for (entry: Catalog.Item in catalog!!.children(playlist).orEmpty()) {
+                for (entry: Catalog.Item in catalog.children(playlist).orEmpty()) {
                     if ("track" == entry.type && entry.media.startsWith("https:")) previews.add(entry)
                 }
                 runOnUiThread(
@@ -3159,7 +3159,7 @@ internal class MainActivity : ComponentActivity() {
                         fetchingStations.remove(key)
                         if (isDestroyed() || switchingMode || previews.isEmpty()) return@Runnable
                         stationTracks.put(key, previews)
-                        if (playingContainer != null && key == playingContainer!!.key()) media!!.addStationPreviews(previews)
+                        if (playingContainer != null && key == playingContainer!!.key()) media.addStationPreviews(previews)
                     },
                 )
             },
@@ -3168,21 +3168,21 @@ internal class MainActivity : ComponentActivity() {
 
     fun openPersonalArtist(track: Catalog.Item?) {
         if (!this.isPersonalMode || track == null) return
-        val artist: Catalog.Item? = catalog!!.personal!!.index().get("artist:" + track.artistId)
+        val artist: Catalog.Item? = catalog.personal!!.index().get("artist:" + track.artistId)
         if (artist != null) open(artist)
     }
 
     fun isCurrentStation(item: Catalog.Item?): Boolean =
-        item != null && playingContainer != null && playingContainer!!.key() == item.key() && media!!.current() != null
+        item != null && playingContainer != null && playingContainer!!.key() == item.key() && media.current() != null
 
     fun isStationPlaying(item: Catalog.Item): Boolean =
-        playingContainer != null && playingContainer!!.key() == item.key() && media!!.isPlaying()
+        playingContainer != null && playingContainer!!.key() == item.key() && media.isPlaying()
 
     fun toggleChromeSaved(displayed: Catalog.Item) {
-        if (media!!.current() != null && "audiobook" == media!!.current().type &&
-            media!!.audiobookEdition().key() == displayed.key()
+        if ("audiobook" == media.current()?.type &&
+            media.audiobookEdition().key() == displayed.key()
         ) {
-            toggleSaved(media!!.audiobookSelection())
+            toggleSaved(media.audiobookSelection())
         } else {
             toggleSaved(displayed)
         }
@@ -3191,7 +3191,7 @@ internal class MainActivity : ComponentActivity() {
     fun prepareChromeMusic() {
         if (chromeMusic() == null && chrome!!.musicItem() != null) {
             playingContainer = lastMusicContainer
-            media!!.restoreMini(chrome!!.musicItem())
+            chrome!!.musicItem()?.let(media::restoreMini)
         }
     }
 
@@ -3199,7 +3199,7 @@ internal class MainActivity : ComponentActivity() {
         prepareChromeMusic()
         if (chromeMusic() == null) return null
         chrome!!.setMusicExpanded(true)
-        return media!!.showPlayer()
+        return media.showPlayer()
     }
 
     fun showChromeSearch() {
@@ -3210,16 +3210,16 @@ internal class MainActivity : ComponentActivity() {
         prepareChromeMusic()
         if (chromeMusic() != null) {
             chrome!!.setMusicExpanded(true)
-            media!!.toggle()
+            media.toggle()
         }
     }
 
     fun replaceDemoRecent(populate: Boolean) {
         if (!this.isDemoMode || switchingMode) return
-        library!!.replaceDemoRecent(if (populate) HomeFixture.recent(catalog) else mutableListOf<Catalog.Item>())
+        library.replaceDemoRecent(if (populate) HomeFixture.recent(catalog) else mutableListOf<Catalog.Item>())
         val cinema: TabState = destinations[2]
         val cinemaRoot: View? = if (cinema.stack.isEmpty()) cinema.current else cinema.stack.peekLast()
-        if (cinemaRoot is ServiceView) cinemaRoot.updateRecents(library!!.recent())
+        if (cinemaRoot is ServiceView) cinemaRoot.updateRecents(library.recent())
         if (populate) HomeView.setRecentMode(this, "standard")
         refreshHome()
     }
@@ -3237,7 +3237,7 @@ internal class MainActivity : ComponentActivity() {
                 // A download or a rotated Activity may still be finishing a previous request.
                 synchronized(Library.DOWNLOAD_LOCK) {
                     if (!(request == preferences.getString(DEMO_COLLECTION_REQUEST, ""))) return@Runnable
-                    library!!.replaceDemoCollection(request.startsWith("fill:"))
+                    library.replaceDemoCollection(request.startsWith("fill:"))
                 }
                 runOnUiThread(
                     Runnable {
@@ -3259,8 +3259,8 @@ internal class MainActivity : ComponentActivity() {
         developerDialog =
             DeveloperMenuView.show(
                 this,
-                Runnable { library!!.clearRecent() },
-                Runnable { library!!.seedRecents(HomeFixture.recent(catalog)) },
+                Runnable { library.clearRecent() },
+                Runnable { library.seedRecents(HomeFixture.recent(catalog)) },
                 Runnable { this.refreshHome() },
             )
     }
@@ -3268,7 +3268,7 @@ internal class MainActivity : ComponentActivity() {
     fun personalFilms(): Shelf? {
         if (filmSuggestions != null) return filmSuggestions
         filmSuggestions = KinopoiskFilms.EMPTY
-        if (library!!.hasKinopoiskData()) {
+        if (library.hasKinopoiskData()) {
             val generation: Int = suggestionsGeneration
             network.execute(
                 Runnable {
@@ -3305,12 +3305,12 @@ internal class MainActivity : ComponentActivity() {
     }
 
     fun musicVolumeChanged() {
-        media!!.refreshVolume()
+        media.refreshVolume()
     }
 
-    fun chromeNeighbor(direction: Int): Catalog.Item? = media!!.neighborTrack(direction)
+    fun chromeNeighbor(direction: Int): Catalog.Item? = media.neighborTrack(direction)
 
-    fun stepChromeTrack(direction: Int): Boolean = media!!.stepTrack(direction)
+    fun stepChromeTrack(direction: Int): Boolean = media.stepTrack(direction)
 
     fun showHomeProfile() {
         push(ProfileView.create(this, Runnable { this.goBack() }, Runnable { this.showSettings() }))
@@ -3318,9 +3318,9 @@ internal class MainActivity : ComponentActivity() {
 
     private fun onPlaybackChanged() {
         if (currentView is CollectionPage) (currentView as CollectionPage).refreshTrackActions()
-        if (chrome == null || media == null || isDestroyed()) return
-        val item: Catalog.Item? = media!!.current()
-        val playing: Boolean = media!!.isPlaying()
+        if (chrome == null || !::media.isInitialized || isDestroyed()) return
+        val item: Catalog.Item? = media.current()
+        val playing: Boolean = media.isPlaying()
         if (currentView is SearchView) (currentView as SearchView).refreshTrackPlayback(item, playing)
         val music: Boolean = item != null && "track" == item.type
         if (music) lastMusicContainer = playingContainer
@@ -3351,7 +3351,7 @@ internal class MainActivity : ComponentActivity() {
         }
         val track: Catalog.Item? =
             if (book) {
-                media!!.audiobookEdition()
+                media.audiobookEdition()
             } else if (music) {
                 item
             } else {
@@ -3361,7 +3361,7 @@ internal class MainActivity : ComponentActivity() {
         chrome!!.setPlayback(
             track,
             (music || book) && playing,
-            track != null && isSaved(if (book) media!!.audiobookSelection() else track),
+            track != null && isSaved(if (book) media.audiobookSelection() else track),
         )
         val home: TabState = destinations[0]
         val homeRoot: View? = if (home.stack.isEmpty()) home.current else home.stack.peekLast()
@@ -3371,7 +3371,7 @@ internal class MainActivity : ComponentActivity() {
         var heardChanged: Boolean = false
         if (playing && item != null && "track" == item.type && !(item.key() == lastHeard)) {
             lastHeard = item.key()
-            heardChanged = library!!.recordHeard(item)
+            heardChanged = library.recordHeard(item)
             if (playingContainer != null && "station" == playingContainer!!.type) smartDownloads!!.enqueue(item, false)
         }
         if (musicRoot is ServiceView) {
@@ -3379,22 +3379,22 @@ internal class MainActivity : ComponentActivity() {
             musicScreen.updatePlayback(item, playing)
             if (heardChanged) musicScreen.refreshListeningHistory()
         }
-        if (item != null && playing && !media!!.isQueueStep() && !(item.key() == lastRecordedPlayback)) {
+        if (item != null && playing && !media.isQueueStep() && !(item.key() == lastRecordedPlayback)) {
             lastRecordedPlayback = item.key()
             if (isVideo(item)) collectionDirty = true
             if (playingContainer != null && "station" == playingContainer!!.type) {
-                library!!.record(playingContainer)
+                playingContainer?.let(library::record)
             } else if (book) {
-                library!!.record(media!!.audiobookEdition())
+                library.record(media.audiobookEdition())
             } else {
-                library!!.record(item, playingContainer)
+                library.record(item, playingContainer)
             }
             refreshHome()
         }
     }
 
     fun share(item: Catalog.Item?) {
-        ShareCardDialog.show(this, item, getWindow())
+        if (item != null) ShareCardDialog.show(this, item, window)
     }
 
     fun openSource(address: String?) {
@@ -3433,7 +3433,7 @@ internal class MainActivity : ComponentActivity() {
             (
                 "Кино ищется через poiskkino.dev. " +
                     (
-                        if (catalog!!.hasCinemaSearchDemo()) {
+                        if (catalog.hasCinemaSearchDemo()) {
                             "Для поиска доступен демотокен. Личные ключи имеют приоритет. "
                         } else {
                             "Для онлайн-поиска кино добавьте ключ poiskkino.dev. "
@@ -3441,7 +3441,7 @@ internal class MainActivity : ComponentActivity() {
                     ) +
                     "Поиск книг использует Google Books. " +
                     (
-                        if (catalog!!.hasBundledBooksKey()) {
+                        if (catalog.hasBundledBooksKey()) {
                             "Ключ Google Books настроен в сборке. Личный ключ имеет приоритет."
                         } else {
                             "Ключ Google Books можно добавить для собственной квоты."
@@ -3449,7 +3449,7 @@ internal class MainActivity : ComponentActivity() {
                     )
             ),
         )
-        val keys: Keys = checkNotNull(catalog?.keys)
+        val keys: Keys = checkNotNull(catalog.keys)
         val kino: EditText = keyInput(content, "Ключи poiskkino.dev", keys.kinopoisk)
         val alt: EditText = keyInput(content, "Ключи Kinopoisk Unofficial", keys.kinopoiskUnofficial)
         val books: EditText = keyInput(content, "Ключ Google Books", keys.googleBooks)
@@ -3459,7 +3459,7 @@ internal class MainActivity : ComponentActivity() {
                 ACCENT,
                 BG,
                 Runnable {
-                    catalog!!.keys =
+                    catalog.keys =
                         Keys(
                             kino.text.toString().trim { it <= ' ' },
                             alt.text.toString().trim { it <= ' ' },
@@ -3491,10 +3491,10 @@ internal class MainActivity : ComponentActivity() {
                         .setPositiveButton(
                             "Очистить",
                             DialogInterface.OnClickListener { dialog: DialogInterface?, which: Int ->
-                                library!!.clearRecent()
+                                library.clearRecent()
                                 lastHeard = ""
                                 homeDirty = true
-                                searchRecents!!.clear()
+                                searchRecents.clear()
                                 message("История очищена")
                             },
                         ).show()
@@ -3605,7 +3605,7 @@ internal class MainActivity : ComponentActivity() {
     private fun mergedItems(
         local: MutableList<Catalog.Item>,
         live: MutableList<Catalog.Item>?,
-    ): MutableList<Catalog.Item>? {
+    ): MutableList<Catalog.Item> {
         if (live == null || live.isEmpty()) return local
         val all = LinkedHashMap<String, Catalog.Item>()
         for (item: Catalog.Item in live) all.put(item.key(), item)

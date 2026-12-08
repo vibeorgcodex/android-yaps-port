@@ -655,7 +655,7 @@ internal class Catalog
             try {
                 if (tab == 2 || tab == 3) {
                     try {
-                        val official: MutableList<Shelf?> = PublicStorefront.fetch(tab)
+                        val official: MutableList<Shelf> = PublicStorefront.fetch(tab)
                         if (!official.isEmpty()) return discovery.saveRows(tab, official)
                     } catch (unavailable: IOException) {
                         // Public homepages can be offline, blocked, or client-rendered. Try the existing providers.
@@ -802,7 +802,7 @@ internal class Catalog
 
         fun initialCollection(): MutableList<Item>? = collection
 
-        fun initialRecents(): MutableList<Item>? = recents
+        fun initialRecents(): MutableList<Item> = recents ?: mutableListOf()
 
         fun searchLocal(query: String?): MutableList<Item> {
             val needle = SearchResults.normalizeTitle(query)
