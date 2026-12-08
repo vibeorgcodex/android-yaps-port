@@ -76,7 +76,7 @@ def main():
                     "status": result["status"],
                     "ms": milliseconds,
                     "steps": len(result.get("steps", [])),
-                    "message": result.get("statusDetails", {}).get("message", "")[:300],
+                    "message": ((result.get("statusDetails") or {}).get("message") or "")[:300],
                 }
                 measurements[case_id] = measured
         reports.append(measurements)
