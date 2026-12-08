@@ -1,0 +1,86 @@
+{
+  "suites": [
+    "mix-art"
+  ],
+  "profiles": [
+    "reference",
+    "compact",
+    "tablet"
+  ],
+  "settings_backdrop": false,
+  "repeat_demo": false,
+  "tests": [
+    {
+      "name": "reference-mix-art",
+      "transcript": "reference-mix-art.txt",
+      "viewport_dp": [
+        402,
+        874
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 62466,
+        "elapsed_ms": 79314,
+        "cpu_percent_of_one_core": 78.8,
+        "pss_start_kib": 84738,
+        "pss_end_kib": 153624
+      },
+      "pass": true,
+      "elapsed_s": 134.03
+    },
+    {
+      "name": "compact-mix-art",
+      "transcript": "compact-mix-art.txt",
+      "viewport_dp": [
+        320,
+        640
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 56701,
+        "elapsed_ms": 71617,
+        "cpu_percent_of_one_core": 79.2,
+        "pss_start_kib": 81389,
+        "pss_end_kib": 130969
+      },
+      "pass": true,
+      "elapsed_s": 109.46
+    },
+    {
+      "name": "tablet-mix-art",
+      "transcript": "tablet-mix-art.txt",
+      "viewport_dp": [
+        800,
+        1100
+      ],
+      "checks": 2,
+      "instrumented_process": {
+        "cpu_ms": 91635,
+        "elapsed_ms": 107702,
+        "cpu_percent_of_one_core": 85.1,
+        "pss_start_kib": 88314,
+        "pss_end_kib": 178343
+      },
+      "pass": true,
+      "elapsed_s": 160.28
+    }
+  ],
+  "status": "passed",
+  "device": {
+    "model": "Android SDK built for x86_64",
+    "sdk": "26",
+    "abi": "x86_64"
+  },
+  "artifacts": [
+    {
+      "package": "org.vibeorg.yaps",
+      "installed_sha256": "85f750f8e64dd28c2066b60d6ae8aea38536526cb3f1458fc9465e7b1a134b0d",
+      "compared_with": "build/qa-saft/qa-installed-debug.apk"
+    },
+    {
+      "package": "org.vibeorg.yaps.test",
+      "installed_sha256": "f1f19d2a6a2275d16a15115a2bf490446916db0afb4bcada0d4d3bb96609884f",
+      "compared_with": "build/qa-saft/legacy.apk"
+    }
+  ]
+}

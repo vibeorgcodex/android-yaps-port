@@ -1,0 +1,107 @@
+{
+  "standard": {
+    "package": "org.vibeorg.yaps",
+    "version_name": "1.5.13",
+    "version_code": 23,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "stock_artwork": {
+      "logical_rasters": 513,
+      "physical_rasters": 509,
+      "logical_original_bytes": 58720549,
+      "packed_raster_bytes": 45702118,
+      "alias_count": 143,
+      "encodings": {
+        "lossless-webp": 129,
+        "lossy-webp": 5,
+        "original": 379
+      },
+      "min_ssim": 0.99641507,
+      "max_alpha_error": 0
+    },
+    "dex_sha256": {
+      "classes.dex": "eaa23105bfea763de02e3bb12ed15f4b4100deffabebf774d995744eeb03c08f",
+      "classes2.dex": "187107a142dfa114004d08e8430adf074f1429a4c6d723bf7e66a16f815cb44c"
+    },
+    "baseline_profiles": [
+      "dexopt/baseline.prof",
+      "dexopt/baseline.profm"
+    ],
+    "packaged_assets_verified": 589,
+    "zipaligned": true,
+    "bytes": 91863529,
+    "apk_sha256": "564806900ee2ad003dbd68720b5aca5a507879c49a18d9ea2298161d4b9c4df3"
+  },
+  "demoPlus": {
+    "package": "org.vibeorg.yaps.demo.plus",
+    "version_name": "1.5.13",
+    "version_code": 23,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "stock_artwork": {
+      "logical_rasters": 513,
+      "physical_rasters": 509,
+      "logical_original_bytes": 58720549,
+      "packed_raster_bytes": 45702118,
+      "alias_count": 143,
+      "encodings": {
+        "lossless-webp": 129,
+        "lossy-webp": 5,
+        "original": 379
+      },
+      "min_ssim": 0.99641507,
+      "max_alpha_error": 0
+    },
+    "dex_sha256": {
+      "classes.dex": "eaa23105bfea763de02e3bb12ed15f4b4100deffabebf774d995744eeb03c08f",
+      "classes2.dex": "187107a142dfa114004d08e8430adf074f1429a4c6d723bf7e66a16f815cb44c"
+    },
+    "baseline_profiles": [
+      "dexopt/baseline.prof",
+      "dexopt/baseline.profm"
+    ],
+    "packaged_assets_verified": 589,
+    "zipaligned": true,
+    "bytes": 91863553,
+    "apk_sha256": "0ecd2ed42ed6f1de4538d41c679384aef1226cbe64eb55613420088577e73ea7"
+  },
+  "demoLikes": {
+    "package": "org.vibeorg.yaps.demo.likes",
+    "version_name": "1.5.13",
+    "version_code": 23,
+    "min_api": 26,
+    "target_api": 36,
+    "signer_sha256": "6e33dfc01335b9c93e74d457c9d90d3bec87a93d91602d013b1c43c2ad599628",
+    "signature_v2": true,
+    "stock_artwork": {
+      "logical_rasters": 513,
+      "physical_rasters": 509,
+      "logical_original_bytes": 58720549,
+      "packed_raster_bytes": 45702118,
+      "alias_count": 143,
+      "encodings": {
+        "lossless-webp": 129,
+        "lossy-webp": 5,
+        "original": 379
+      },
+      "min_ssim": 0.99641507,
+      "max_alpha_error": 0
+    },
+    "dex_sha256": {
+      "classes.dex": "eaa23105bfea763de02e3bb12ed15f4b4100deffabebf774d995744eeb03c08f",
+      "classes2.dex": "187107a142dfa114004d08e8430adf074f1429a4c6d723bf7e66a16f815cb44c"
+    },
+    "baseline_profiles": [
+      "dexopt/baseline.prof",
+      "dexopt/baseline.profm"
+    ],
+    "packaged_assets_verified": 589,
+    "zipaligned": true,
+    "bytes": 91863557,
+    "apk_sha256": "f667d5a9f61ba4d9c1c7665701d73a30ef762c1aff55b5c9cd4249d20bbc6f42"
+  }
+}
