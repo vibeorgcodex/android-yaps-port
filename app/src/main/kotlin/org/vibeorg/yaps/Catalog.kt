@@ -817,7 +817,7 @@ internal class Catalog
                     matches.add(item)
                 }
             }
-            matches.sortWith(Comparator.comparingInt<Item?>(ToIntFunction { item: Item? -> SearchResults.tier(item, needle) }))
+            matches.sortBy { SearchResults.tier(it, needle) }
             return matches
         }
 
