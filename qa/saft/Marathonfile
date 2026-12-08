@@ -4,6 +4,7 @@ deviceInitializationTimeoutMillis: 180000
 testOutputTimeoutMillis: 120000
 testBatchTimeoutMillis: 900000
 uncompletedTestRetryQuota: 0
+testClassRegexes: [".*Scenarios"]
 batchingStrategy:
   type: "fixed-size"
   size: 7
@@ -15,8 +16,6 @@ vendorConfiguration:
   type: "Android"
   applicationApk: "../../app/build/outputs/apk/standard/debug/app-standard-debug.apk"
   testApplicationApk: "../../app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk"
-  testParserConfiguration:
-    type: "remote"
   timeoutConfiguration:
     pushFile: "PT3M"
     install: "PT3M"
