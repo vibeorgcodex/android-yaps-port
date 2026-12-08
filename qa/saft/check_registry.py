@@ -26,11 +26,12 @@ def main():
     assert len(actual) >= 6
     kotlin = "\n".join(path.read_text() for path in E2E.rglob("*.kt"))
     assert not re.search(r"\b(?:Thread|SystemClock)\.sleep\(", kotlin)
+    assert not re.search(r"onView\(withText\(|By\.text\(", kotlin)
     screens = list((E2E / "screen").glob("*Screen.kt"))
     elements = list((E2E / "screen/element").glob("*.kt"))
     assert len(screens) - 1 >= 4
     assert len(elements) >= 2
-    print(f"{len(actual)} E2E cases with unique IDs, {len(screens) - 1} Screen Objects, {len(elements)} Element Objects, 0 sleeps")
+    print(f"{len(actual)} E2E cases with unique IDs, {len(screens) - 1} Screen Objects, {len(elements)} Element Objects, 0 sleeps and 0 text selectors")
 
 
 if __name__ == "__main__":
