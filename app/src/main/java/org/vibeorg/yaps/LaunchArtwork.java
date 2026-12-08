@@ -22,6 +22,7 @@ final class LaunchArtwork extends View {
 
     LaunchArtwork(Context context) {
         super(context);
+        setId(R.id.launch_artwork);
         mark.setColor(Color.WHITE);
         setClickable(true);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

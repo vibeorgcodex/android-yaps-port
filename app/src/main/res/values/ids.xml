@@ -3,6 +3,7 @@
     <item name="collection_route" type="id"/>
     <item name="minimum_cover_pixels" type="id"/>
     <item name="main_content" type="id"/>
+    <item name="launch_artwork" type="id"/>
     <item name="tab_home" type="id"/>
     <item name="tab_music" type="id"/>
     <item name="tab_cinema" type="id"/>

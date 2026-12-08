@@ -2,6 +2,9 @@ package org.vibeorg.yaps.e2e
 
 import android.content.Intent
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
+import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kaspersky.components.alluresupport.interceptors.step.AllureMapperStepInterceptor
 import com.kaspersky.kaspresso.kaspresso.Kaspresso
@@ -11,6 +14,8 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import org.junit.Rule
 import org.junit.rules.TestName
 import org.vibeorg.yaps.MainActivity
+import org.vibeorg.yaps.R
+import org.vibeorg.yaps.e2e.framework.wrapped.expect
 import org.vibeorg.yaps.e2e.kit.apiService.TestApiService
 import org.vibeorg.yaps.e2e.kit.models.TestProfile
 import javax.inject.Inject
@@ -43,7 +48,12 @@ internal abstract class BaseScenario :
             val target = InstrumentationRegistry.getInstrumentation().targetContext
             val intent = Intent(target, MainActivity::class.java).putExtra("qa_session", "regression")
             ActivityScenario.launch<MainActivity>(intent).use {
-                run(testName.methodName, steps)
+                run(testName.methodName) {
+                    expect("Заставка освободила экран") {
+                        onView(withId(R.id.launch_artwork)).check(doesNotExist())
+                    }
+                    steps()
+                }
             }
         } finally {
             testApiService.clear()
