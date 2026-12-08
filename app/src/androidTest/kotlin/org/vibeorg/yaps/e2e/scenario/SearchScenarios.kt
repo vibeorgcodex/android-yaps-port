@@ -1,9 +1,7 @@
 package org.vibeorg.yaps.e2e.scenario
 
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.vibeorg.yaps.e2e.BaseScenario
@@ -17,9 +15,6 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
 internal class SearchScenarios : BaseScenario() {
-    @get:Rule(order = 2)
-    val compose = createEmptyComposeRule()
-
     @Test
     @EndToEnd(id = 1006, title = "Поиск / Фильм и книга из внешних каталогов")
     fun findFilmAndBook() {
@@ -46,6 +41,6 @@ internal class SearchScenarios : BaseScenario() {
         scenario(arrange = { catalog() }) {
             step("Открыть поиск") { SearchScreen.open() }
             step("Ввести запрос без совпадений") { SearchScreen.type(Assets.NO_MATCH) }
-            expect("Показано пустое состояние в Compose") { SearchScreen.expectEmpty(compose) }
+            expect("Показано пустое состояние в Compose") { SearchScreen.expectEmpty(baseRule.compose) }
         }
 }

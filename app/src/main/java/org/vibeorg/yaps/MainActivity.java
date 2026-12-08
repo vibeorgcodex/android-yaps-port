@@ -50,6 +50,7 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
+@dagger.hilt.android.AndroidEntryPoint
 public final class MainActivity extends androidx.activity.ComponentActivity {
     static final int BG = Color.BLACK;
     static final int PANEL = 0xff1f1f1f;
@@ -69,7 +70,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private TrackAutoDownloads smartDownloads;
     // A user-selected document must open even when every catalogue fetch is waiting on a provider.
     private final ExecutorService imports = Executors.newSingleThreadExecutor();
-    private final Artwork artwork = new Artwork();
+    @javax.inject.Inject Artwork artwork;
+    @javax.inject.Inject CatalogFactory catalogFactory;
     private static final class TabState {
         final ArrayDeque<View> stack = new ArrayDeque<>();
         View current;
@@ -141,7 +143,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         network.execute(session::pruneRetired);
         preferences = sessionPreferences("interface");
         searchRecents = new SearchRecents(preferences);
-        catalog = new Catalog(this, sessionPreferences("catalog_providers"));
+        catalog = catalogFactory.create(sessionPreferences("catalog_providers"), true);
         String libraryNamespace = session.name("library");
         boolean fresh = !getSharedPreferences(libraryNamespace, MODE_PRIVATE).contains("recent");
         library = new Library(this, catalog, libraryNamespace, !isDemoMode() && !usesPersonalCatalog());
@@ -218,7 +220,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         root.addView(movieBar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         toolbarFade = ChromeFade.header(root, screen, dp(56));
         root.addView(toolbar, new FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP));
-        setContentView(root);
+        setContentView(new AppContent(this, root));
         kinoImport.restore(savedState);
         restoreChromeItem();
         show(tabView());
@@ -453,7 +455,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
     private Catalog publicFallback;
     private Catalog publicFallback() {
-        if (publicFallback == null) publicFallback = new Catalog(this,
+        if (publicFallback == null) publicFallback = catalogFactory.create(
                 getSharedPreferences("catalog_providers", MODE_PRIVATE), false);
         return publicFallback;
     }

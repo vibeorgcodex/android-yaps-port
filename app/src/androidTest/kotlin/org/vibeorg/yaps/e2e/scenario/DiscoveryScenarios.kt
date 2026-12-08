@@ -75,6 +75,6 @@ internal class DiscoveryScenarios : BaseScenario() {
         scenario(TestProfile.CLEAN_DEMO) {
             expect("В истории ещё нет карточек") { HomeScreen.expectEmptyHistory() }
             step("Перейти в Моё") { NavigationBar.openCollection() }
-            expect("Избранное показывает пустое состояние") { CollectionScreen.expectEmpty() }
+            expect("Избранное показывает пустое состояние") { CollectionScreen.expectEmpty(baseRule.compose) }
         }
 }

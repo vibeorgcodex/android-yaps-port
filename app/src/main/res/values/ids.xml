@@ -28,6 +28,7 @@
     <item name="collection_second_track_cover" type="id"/>
 
     <item name="collection_empty" type="id"/>
+    <item name="search_status" type="id"/>
     <item name="book_read_action" type="id"/>
     <item name="book_reader" type="id"/>
     <item name="video_player_surface" type="id"/>

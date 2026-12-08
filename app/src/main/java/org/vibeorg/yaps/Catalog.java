@@ -61,6 +61,7 @@ public final class Catalog {
     private static final RequestWindow BOOKS_LIMIT = new RequestWindow(1, 1000);
 
     private final SharedPreferences preferences;
+    private final Transport transport;
     private final String demoSearchToken, bundledBooksKey;
     private final CinemaRequests cinemaRequests;
     private final DiscoveryCatalog discovery;
@@ -92,7 +93,12 @@ public final class Catalog {
     }
 
     Catalog(Context context, SharedPreferences providers, boolean allowPersonal) {
+        this(context, providers, allowPersonal, Catalog::fetchWithURLConnection);
+    }
+
+    Catalog(Context context, SharedPreferences providers, boolean allowPersonal, Transport transport) {
         preferences = providers;
+        this.transport = transport;
         demoSearchToken = context.getString(R.string.poiskkino_search_token);
         bundledBooksKey = context.getString(R.string.google_books_build_key);
         cinemaRequests = CinemaRequests.shared(context.getCacheDir().toPath(), context.getFilesDir().toPath());
@@ -1171,25 +1177,35 @@ public final class Catalog {
         }
         for (RequestWindow limit : limits) limit.beforeRequest();
         if (endpoint.startsWith(KINO + "/") || endpoint.startsWith(KINO_FALLBACK + "/")) cinemaRequests.reserve();
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Accept", "application/json");
+        headers.put("Accept-Language", endpoint.startsWith(DEEZER) ? "en" : "ru");
+        headers.put("User-Agent", "YapsAndroid/1.0 (vibeorgcodex/android-yaps-port)");
+        if (!headerKey.isEmpty()) headers.put(
+                endpoint.startsWith(BOOKS + "/") ? "X-Goog-Api-Key" : "X-API-KEY", headerKey);
+        String body = transport.fetch(endpoint, headers);
+        JSONObject parsed = new JSONObject(body);
+        if (endpoint.startsWith(KINO_SEARCH + "?")) parsed.getJSONArray("docs");
+        if (!fresh && !parsed.has("error")) cache.put(cacheKey, new CachedResponse(body, now));
+        return parsed;
+    }
+
+    public interface Transport {
+        String fetch(String endpoint, Map<String, String> headers) throws IOException;
+    }
+
+    private static String fetchWithURLConnection(String endpoint, Map<String, String> headers) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
             connection.setConnectTimeout(4000);
             connection.setReadTimeout(4500);
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("Accept-Language", endpoint.startsWith(DEEZER) ? "en" : "ru");
-            connection.setRequestProperty("User-Agent", "YapsAndroid/1.0 (vibeorgcodex/android-yaps-port)");
-            if (!headerKey.isEmpty()) connection.setRequestProperty(
-                    endpoint.startsWith(BOOKS + "/") ? "X-Goog-Api-Key" : "X-API-KEY", headerKey);
+            headers.forEach(connection::setRequestProperty);
             int status = connection.getResponseCode();
             if (status / 100 != 2) throw new StatusFailure(status);
             try (InputStream stream = connection.getInputStream()) {
-                String body = readAll(stream);
-                JSONObject parsed = new JSONObject(body);
-                if (endpoint.startsWith(KINO_SEARCH + "?")) parsed.getJSONArray("docs");
-                if (!fresh && !parsed.has("error")) cache.put(cacheKey, new CachedResponse(body, now));
-                return parsed;
+                return readAll(stream);
             }
         } finally {
             connection.disconnect();
@@ -1521,7 +1537,7 @@ public final class Catalog {
         return ONE_LETTER.matcher(raw).replaceAll("$1\u00a0");
     }
 
-    private static String readAll(InputStream stream) throws IOException {
+    public static String readAll(InputStream stream) throws IOException {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         byte[] chunk = new byte[8192];
         int count;
@@ -1557,10 +1573,10 @@ public final class Catalog {
         }
     }
 
-    private static final class StatusFailure extends IOException {
+    public static final class StatusFailure extends IOException {
         final int status;
 
-        StatusFailure(int status) {
+        public StatusFailure(int status) {
             super("Catalog HTTP " + status);
             this.status = status;
         }

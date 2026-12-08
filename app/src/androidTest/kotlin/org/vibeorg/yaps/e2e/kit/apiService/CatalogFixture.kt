@@ -1,6 +1,11 @@
 package org.vibeorg.yaps.e2e.kit.apiService
 
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.components.SingletonComponent
+import dagger.hilt.testing.TestInstallIn
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.mockwebserver.Dispatcher
@@ -11,13 +16,14 @@ import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.vibeorg.yaps.Catalog
+import org.vibeorg.yaps.CatalogTransportModule
 import org.vibeorg.yaps.e2e.kit.data.Assets
-import java.net.URL
-import java.net.URLStreamHandler
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantReadWriteLock
-import javax.net.ssl.HttpsURLConnection
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.concurrent.read
 import kotlin.concurrent.write
 
@@ -81,12 +87,12 @@ internal class CatalogFixture(
         }
 
     fun request(
-        url: URL,
+        url: HttpUrl,
         headers: Map<String, String>,
-    ): Pair<Int, ByteArray> =
+    ): String =
         lifecycle.read {
-            if (closed) return@read 503 to ByteArray(0)
-            val endpoint: HttpUrl = server.url(url.file)
+            if (closed) throw Catalog.StatusFailure(503)
+            val endpoint = server.url(url.encodedPath + (url.encodedQuery?.let { "?$it" } ?: ""))
             val request =
                 okhttp3.Request
                     .Builder()
@@ -94,7 +100,8 @@ internal class CatalogFixture(
                     .header("X-Fixture-Host", url.host)
             headers.forEach { (name, value) -> request.header(name, value) }
             client.newCall(request.build()).execute().use { reply ->
-                reply.code to checkNotNull(reply.body).bytes()
+                if (!reply.isSuccessful) throw Catalog.StatusFailure(reply.code)
+                Catalog.readAll(checkNotNull(reply.body).byteStream())
             }
         }
 
@@ -133,50 +140,25 @@ internal class CatalogFixture(
         }
 }
 
-/** Installed only in the E2E process. No production verifier, URL or TLS policy is changed. */
-internal object CatalogTransport {
-    @Volatile
-    var fixture: CatalogFixture? = null
+@Singleton
+internal class FixtureCatalogTransport
+    @Inject
+    constructor() : Catalog.Transport {
+        @Volatile
+        var fixture: CatalogFixture? = null
 
-    fun install() {
-        URL.setURLStreamHandlerFactory { protocol ->
-            if (protocol != "https") return@setURLStreamHandlerFactory null
-            object : URLStreamHandler() {
-                override fun openConnection(url: URL): HttpsURLConnection {
-                    val active = fixture
-                    return object : HttpsURLConnection(url) {
-                        private val headers = mutableMapOf<String, String>()
-                        private val response by lazy {
-                            if (active == null) 503 to ByteArray(0) else active.request(url, headers)
-                        }
-
-                        override fun setRequestProperty(
-                            key: String,
-                            value: String,
-                        ) {
-                            headers[key] = value
-                        }
-
-                        override fun getResponseCode() = response.first
-
-                        override fun getInputStream() = response.second.inputStream()
-
-                        override fun getErrorStream() = response.second.inputStream()
-
-                        override fun connect() = Unit
-
-                        override fun disconnect() = Unit
-
-                        override fun getCipherSuite() = "fixture"
-
-                        override fun getLocalCertificates(): Array<java.security.cert.Certificate>? = null
-
-                        override fun getServerCertificates(): Array<java.security.cert.Certificate> = emptyArray()
-
-                        override fun usingProxy() = false
-                    }
-                }
-            }
+        override fun fetch(
+            endpoint: String,
+            headers: Map<String, String>,
+        ): String {
+            val active = fixture ?: throw Catalog.StatusFailure(503)
+            return active.request(endpoint.toHttpUrl(), headers)
         }
     }
+
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [CatalogTransportModule::class])
+internal interface FixtureCatalogModule {
+    @Binds
+    fun transport(implementation: FixtureCatalogTransport): Catalog.Transport
 }

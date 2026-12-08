@@ -1,10 +1,13 @@
 package org.vibeorg.yaps.e2e.screen
 
-import io.github.kakaocup.kakao.common.views.KView
-import org.vibeorg.yaps.R
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import org.vibeorg.yaps.e2e.framework.wrapped.WComposeViewRef
+import org.vibeorg.yaps.e2e.kit.data.LanguageText
 
 internal object CollectionScreen : TScreen<CollectionScreen>() {
-    private val empty = KView { withId(R.id.collection_empty) }
+    private val emptyTitle = WComposeViewRef("collection_empty_title")
 
-    fun expectEmpty() = empty.isDisplayed()
+    fun expectEmpty(rule: ComposeTestRule) {
+        emptyTitle.expectText(rule, LanguageText.COLLECTION_EMPTY)
+    }
 }

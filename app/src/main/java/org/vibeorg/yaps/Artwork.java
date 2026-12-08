@@ -68,7 +68,7 @@ final class Artwork {
         catch (RejectedExecutionException closed) { /* The activity was destroyed. */ }
     }
 
-    Artwork() {
+    @javax.inject.Inject Artwork() {
         worker.allowCoreThreadTimeOut(true);
     }
 

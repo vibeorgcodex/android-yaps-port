@@ -463,11 +463,11 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
                     && text(activeRoot(), "Всё").isSelected());
             tapSearchControl("Книги");
             await("a successful provider with zero matches shows the empty service", () ->
-                    text(activeRoot(), "Книги").isSelected() && shown(text(activeRoot(), "Ничего такого не нашлось")));
+                    text(activeRoot(), "Книги").isSelected() && searchStatusIs("Ничего такого не нашлось"));
             android.net.ConnectivityManager network = host.getSystemService(android.net.ConnectivityManager.class);
             if (network.getActiveNetwork() == null) {
                 onMain(() -> ((android.widget.EditText) byId(R.id.search_query)).setText("x8qy70wz1-absent"));
-                await("without connectivity an unavailable search offers retry", () -> shown(text(activeRoot(), "Нет подключения к интернету"))
+                await("without connectivity an unavailable search offers retry", () -> searchStatusIs("Нет подключения к интернету")
                         && shown(text(activeRoot(), "Попробовать снова")));
                 tapSearchControl("Попробовать снова");
                 await("offline retry keeps the query", () -> "x8qy70wz1-absent".contentEquals(
@@ -1187,6 +1187,11 @@ final class UiRegressionChecks implements Application.ActivityLifecycleCallbacks
 
     private View activityRoot() { return host.getWindow().getDecorView(); }
     private View byId(int id) { return activityRoot().findViewById(id); }
+
+    private boolean searchStatusIs(String expected) {
+        View status = byId(R.id.search_status);
+        return shown(status) && expected.equals(status.getTag());
+    }
 
     private Object route() {
         ViewGroup screen = host.findViewById(R.id.main_content);

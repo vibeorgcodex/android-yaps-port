@@ -250,22 +250,8 @@ final class CollectionView extends LinearLayout {
             AutoDownloadCard.addTo(content, host, this::drawShelf);
         }
         if (order.isEmpty()) {
-            LinearLayout empty = ui.column();
-            empty.setId(R.id.collection_empty);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(ui.dp(32), 0, ui.dp(32), 0);
-            String message = selectedShelf == 0 ? "Здесь будет любимое" : "Скачанного пока нет";
-            TextView title = ui.headline(message, 24, Color.WHITE);
-            title.setGravity(Gravity.CENTER);
-            empty.addView(title);
-            String hint = selectedShelf == 0
-                    ? "Отмечайте «Нравится» у музыки и книг и «Позже» у фильмов — всё соберётся здесь"
-                    : "Скачайте фильм, книгу, альбом или трек — они появятся здесь";
-            TextView caption = ui.text(hint, 15, IosShelfUi.SUBTITLE, false);
-            caption.setGravity(Gravity.CENTER);
-            caption.setPadding(0, ui.dp(8), 0, 0);
-            empty.addView(caption);
-            content.addView(empty, new LayoutParams(-1, LayoutParams.WRAP_CONTENT, 1));
+            View empty = EmptyState.collection(host, selectedShelf == 1);
+            content.addView(empty, new LayoutParams(-1, 0, 1));
             return;
         }
         for (Section section : order) {

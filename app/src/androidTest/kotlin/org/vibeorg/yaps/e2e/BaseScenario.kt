@@ -13,9 +13,7 @@ import com.kaspersky.kaspresso.kaspresso.Kaspresso
 import com.kaspersky.kaspresso.testcases.api.testcase.TestCase
 import com.kaspersky.kaspresso.testcases.core.testcontext.TestContext
 import com.kaspersky.kaspresso.testcases.models.info.StepInfo
-import dagger.hilt.android.testing.HiltAndroidRule
 import org.junit.Rule
-import org.junit.rules.TestName
 import org.vibeorg.yaps.MainActivity
 import org.vibeorg.yaps.R
 import org.vibeorg.yaps.e2e.framework.wrapped.expect
@@ -41,10 +39,7 @@ internal abstract class BaseScenario :
             },
     ) {
     @get:Rule(order = 0)
-    val hilt = HiltAndroidRule(this)
-
-    @get:Rule(order = 1)
-    val testName = TestName()
+    val baseRule = BaseRule(this)
 
     @Inject
     lateinit var testApiService: TestApiService
@@ -54,14 +49,14 @@ internal abstract class BaseScenario :
         arrange: TestApiService.() -> Unit = {},
         steps: TestContext<Unit>.() -> Unit,
     ) {
-        hilt.inject()
+        baseRule.inject()
         testApiService.createUserByType(profile)
         try {
             testApiService.arrange()
             val target = InstrumentationRegistry.getInstrumentation().targetContext
             val intent = Intent(target, MainActivity::class.java).putExtra("qa_session", "regression")
             ActivityScenario.launch<MainActivity>(intent).use {
-                run(testName.methodName) {
+                run(baseRule.methodName) {
                     expect("Заставка освободила экран") {
                         onView(withId(R.id.launch_artwork)).check(doesNotExist())
                     }

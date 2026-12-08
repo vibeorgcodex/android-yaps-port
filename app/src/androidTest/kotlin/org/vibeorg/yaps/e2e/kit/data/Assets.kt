@@ -12,6 +12,7 @@ internal object Assets {
 }
 
 internal object LanguageText {
+    const val COLLECTION_EMPTY = "Здесь будет любимое"
     const val SEARCH_EMPTY = "Ничего такого не нашлось"
     const val PLAYING = "Пауза"
     const val WAVE_IDLE = "Слушать Мою волну"

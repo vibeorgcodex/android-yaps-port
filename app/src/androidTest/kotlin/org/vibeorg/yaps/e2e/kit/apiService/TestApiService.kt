@@ -8,7 +8,9 @@ import javax.inject.Inject
 
 internal class TestApiService
     @Inject
-    constructor() {
+    constructor(
+        private val transport: FixtureCatalogTransport,
+    ) {
         private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
         fun createUserByType(profile: TestProfile) {
@@ -31,12 +33,12 @@ internal class TestApiService
                     .putString("kinopoisk", Assets.KINO_KEY)
                     .putString("googleBooks", Assets.BOOKS_KEY)
                     .commit()
-                CatalogTransport.fixture = it
+                transport.fixture = it
             }
 
         fun clear() {
-            val fixture = CatalogTransport.fixture
-            CatalogTransport.fixture = null
+            val fixture = transport.fixture
+            transport.fixture = null
             fixture?.close()
             for (base in listOf(
                 "app_mode",
