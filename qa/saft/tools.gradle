@@ -69,7 +69,7 @@ tasks.register('marathonDebugAndroidTest', Exec) {
 }
 
 def results = providers.gradleProperty('allureResults').map { rootProject.file(it) }
-        .orElse(layout.buildDirectory.dir('reports/marathon/allure-results').map { it.asFile })
+        .orElse(layout.buildDirectory.dir('reports/marathon/device-files/allure-results').map { it.asFile })
 def report = layout.buildDirectory.dir('reports/allure')
 tasks.register('allureReport', Exec) {
     group = 'verification'

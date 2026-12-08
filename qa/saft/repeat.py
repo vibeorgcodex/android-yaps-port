@@ -4,6 +4,7 @@
 import argparse
 import csv
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -12,6 +13,17 @@ import tarfile
 PACKAGE = "org.vibeorg.yaps"
 RUNNER = PACKAGE + ".e2e/" + PACKAGE + ".e2e.framework.E2eRunner"
 CASE_FILE = Path(__file__).with_name("cases.tsv")
+
+
+def report(message, severity="notice"):
+    prefix = f"::{severity} title=Kotlin E2E::" if os.environ.get("GITHUB_ACTIONS") == "true" else ""
+    print(prefix + message.replace("\r", " ").replace("\n", " "), flush=True)
+
+
+def require(condition, message):
+    if not condition:
+        report(message, severity="error")
+        raise SystemExit(1)
 
 
 def main():
@@ -38,7 +50,11 @@ def main():
             timeout=900,
         )
         (output / "instrumentation.txt").write_text(run.stdout)
-        assert run.returncode == 0 and "INSTRUMENTATION_CODE: -1" in run.stdout, output
+        last_status = next((line for line in run.stdout.splitlines()[::-1] if line.startswith("INSTRUMENTATION_RESULT: shortMsg=")), "")
+        require(
+            run.returncode == 0 and "INSTRUMENTATION_CODE: -1" in run.stdout,
+            f"Run {index}: runner did not complete. {last_status}",
+        )
         with (output / "allure.tar").open("wb") as target:
             subprocess.run(
                 prefix + ["exec-out", "run-as", PACKAGE, "tar", "-c", "-C", "files", "allure-results"],
@@ -53,7 +69,7 @@ def main():
                     continue
                 result = json.load(archive.extractfile(file))
                 case_id = int(re.fullmatch(r"Локальный тест-кейс (\d+)", result["description"])[1])
-                assert case_id not in measurements, f"Repeated case {case_id}"
+                require(case_id not in measurements, f"Run {index}: repeated case {case_id}")
                 milliseconds = result["stop"] - result["start"]
                 measured = {
                     "title": result["name"],
@@ -65,13 +81,16 @@ def main():
         reports.append(measurements)
         (args.output / "summary.json").write_text(json.dumps(reports, ensure_ascii=False, indent=2))
         text = f"OK ({len(expected)} tests)"
-        assert run.returncode == 0 and text in run.stdout, output
-        assert measurements.keys() == expected.keys(), output
+        require(measurements.keys() == expected.keys(), f"Run {index}: unexpected case IDs {sorted(measurements)}")
         for case_id, row in measurements.items():
-            assert row["title"] == expected[case_id], row
-            assert row["status"] == "passed" and row["steps"] >= 2, row
-            assert 0 < row["ms"] <= 120_000, row
-        print(f"Run {index}: {len(measurements)} cases passed, longest {max(r['ms'] for r in measurements.values())} ms", flush=True)
+            require(row["title"] == expected[case_id], f"Run {index}: wrong title on case {case_id}")
+            require(
+                row["status"] == "passed" and row["steps"] >= 2,
+                f"Run {index}: case {case_id} = {row['status']}, {row['steps']} steps",
+            )
+            require(0 < row["ms"] <= 120_000, f"Run {index}: case {case_id} took {row['ms']} ms")
+        require(text in run.stdout, f"Run {index}: JUnit did not confirm {len(expected)} passed tests")
+        report(f"Run {index}: {len(measurements)} cases passed, longest {max(r['ms'] for r in measurements.values())} ms")
 
 
 if __name__ == "__main__":
