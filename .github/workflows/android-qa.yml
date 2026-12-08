@@ -303,7 +303,17 @@ jobs:
           cache: gradle
       - run: bash scripts/ci-android-sdk.sh
       - run: python3 qa/saft/check_registry.py
-      - run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PyapsE2e --max-workers=2 :app:ktlintCheck :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest :app:installMarathonCli :app:installAllureCli
+      - name: Build Kotlin instrumentation and install report tools
+        shell: bash
+        run: |
+          mkdir -p evidence/saft-build
+          if ! ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PyapsE2e --max-workers=2 \
+            :app:ktlintCheck :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest \
+            :app:installMarathonCli :app:installAllureCli 2>&1 | tee evidence/saft-build/gradle.txt; then
+            rg -m 5 '^e: |^> Task .* FAILED$|^> .*timed out|Gradle build daemon disappeared' evidence/saft-build/gradle.txt \
+              | sed 's/^/::error title=Kotlin instrumentation build::/' || true
+            exit 1
+          fi
       - name: Enable KVM on the hosted runner
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -334,6 +344,7 @@ jobs:
         with:
           name: Kotlin-E2E-API-${{ matrix.api }}
           path: |
+            evidence/saft-build
             evidence/saft
             app/build/reports/marathon
             app/build/reports/allure

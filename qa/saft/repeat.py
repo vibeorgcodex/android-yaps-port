@@ -62,18 +62,23 @@ def main():
         output = args.output / f"run-{index}"
         output.mkdir()
         subprocess.run(prefix + ["shell", "run-as", PACKAGE, "rm", "-rf", "files/allure-results"], check=True)
-        run = subprocess.run(
-            prefix + ["shell", "am", "instrument", "-w", "-r", "-e", "qa_trace", "true", RUNNER],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            timeout=900,
-        )
-        (output / "instrumentation.txt").write_text(run.stdout)
-        completed = run.returncode == 0 and "INSTRUMENTATION_CODE: -1" in run.stdout
+        transcript = output / "instrumentation.txt"
+        try:
+            with transcript.open("w", encoding="utf-8") as log:
+                run = subprocess.run(
+                    prefix + ["shell", "am", "instrument", "-w", "-r", "-e", "qa_trace", "true", RUNNER],
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    timeout=900,
+                )
+        except subprocess.TimeoutExpired:
+            record_crash_buffer(prefix, output)
+            require(False, f"Run {index}: instrumentation exceeded 900 seconds. See {transcript.name}.")
+        stdout = transcript.read_text(encoding="utf-8", errors="replace")
+        completed = run.returncode == 0 and "INSTRUMENTATION_CODE: -1" in stdout
         if not completed:
             record_crash_buffer(prefix, output)
-        trailer = " | ".join(line for line in run.stdout.splitlines()[-8:] if line)[:650]
+        trailer = " | ".join(line for line in stdout.splitlines()[-8:] if line)[:650]
         require(
             completed,
             f"Run {index}: runner did not complete (adb exit {run.returncode}). {trailer}",
@@ -113,7 +118,7 @@ def main():
                 f"Run {index}: case {case_id} = {row['status']}, {row['steps']} steps. {row['message']}",
             )
             require(0 < row["ms"] <= 120_000, f"Run {index}: case {case_id} took {row['ms']} ms")
-        require(text in run.stdout, f"Run {index}: JUnit did not confirm {len(expected)} passed tests")
+        require(text in stdout, f"Run {index}: JUnit did not confirm {len(expected)} passed tests")
         report(f"Run {index}: {len(measurements)} cases passed, longest {max(r['ms'] for r in measurements.values())} ms")
 
 
