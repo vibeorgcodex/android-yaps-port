@@ -561,12 +561,8 @@ internal class DiscoveryCatalog(
         private fun readItems(rows: JSONArray): MutableList<Catalog.Item> {
             val items: MutableList<Catalog.Item> =
                 ArrayList<Catalog.Item>()
-            for (
-            i: Int in 0..<kotlin.math.min(
-                PublicStorefront.CARDS,
-                rows.length(),
-            )
-            ) {
+            val count = minOf(PublicStorefront.CARDS, rows.length())
+            for (i in 0 until count) {
                 items.add(Catalog.Item.fromJson(rows.getJSONObject(i)))
             }
             return items

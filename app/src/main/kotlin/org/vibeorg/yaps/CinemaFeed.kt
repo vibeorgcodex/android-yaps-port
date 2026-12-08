@@ -111,12 +111,8 @@ internal class CinemaFeed private constructor(
                 val items: JSONArray = data.getJSONArray("films")
                 val movies: MutableList<Catalog.Item> =
                     ArrayList<Catalog.Item>()
-                for (
-                i: Int in 0..<kotlin.math.min(
-                    30,
-                    items.length(),
-                )
-                ) {
+                val count = minOf(30, items.length())
+                for (i in 0 until count) {
                     movies.add(Catalog.Item.fromJson(items.getJSONObject(i)))
                 }
                 if (!movies.isEmpty()) result.put(key, movies)
