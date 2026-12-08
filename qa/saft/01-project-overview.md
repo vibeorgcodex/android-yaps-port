@@ -12,6 +12,8 @@
 | Запуск и отчёт | Gradle, Marathon, Allure и ktlint. Локальный реестр связывает `@EndToEnd` с проверяемыми сценариями. |
 | Численные проверки | Существующие host-проверки и `LibraryChecks` измеряют геометрию, кадры, загрузку, импорт, медиаданные и поведение релизных APK. |
 
+Kotlin 2.2.21, AGP 8.13.2 и Gradle 8.13 собираются на JDK 21. UI-стек включает Kaspresso 1.6.1, Kakao 3.7.0, UI Automator 2.3.0 и Compose 1.9.4. Для фикстур используются OkHttp 4.12.0 и Hilt 2.57.2. Отчёт строят Allure Kotlin 2.4.0 и Allure CLI 2.35.1. Запуск планирует Marathon 0.7.6. Форматирование проверяет ktlint 1.8.0.
+
 ## Границы прототипа
 
 Здесь используется пакет `org.vibeorg.yaps` и модуль `:app`. Эталон SAFT описывает архитектуру автотестов. Нативные экраны остаются тестируемыми через ресурсные ID, Compose-экран через `testTag`. Основной язык интерфейса — русский. Локализованные ожидания хранятся отдельно от селекторов.
@@ -35,4 +37,4 @@
 ./gradlew :app:allureServe
 ```
 
-Для трёх последовательных запусков без переустановки сначала собери `./gradlew -PyapsE2e :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest` и установи оба APK. Затем выполни `python3 qa/saft/repeat.py --output build/e2e-repeated`. Сводка сохраняется в `summary.json`, сырой Allure — в каждом `run-N/allure.tar`.
+Для трёх последовательных запусков без переустановки сначала собери `./gradlew -PyapsE2e :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest` и установи оба APK. Флаг выбирает раннер и пакет тестов `org.vibeorg.yaps.e2e`. Обычная задача `assembleStandardDebugAndroidTest` выпускает пакет `org.vibeorg.yaps.test` для `LibraryChecks`. Затем выполни `python3 qa/saft/repeat.py --output build/e2e-repeated`. Сводка сохраняется в `summary.json`, сырой Allure — в каждом `run-N/allure.tar`.

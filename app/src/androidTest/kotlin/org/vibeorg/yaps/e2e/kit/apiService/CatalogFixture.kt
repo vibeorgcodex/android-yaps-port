@@ -2,6 +2,7 @@ package org.vibeorg.yaps.e2e.kit.apiService
 
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -15,9 +16,14 @@ import java.net.URL
 import java.net.URLStreamHandler
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantReadWriteLock
 import javax.net.ssl.HttpsURLConnection
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 
 internal class CatalogFixture : AutoCloseable {
+    private val lifecycle = ReentrantReadWriteLock()
+    private var closed = false
     private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
     private val serverCertificates = HandshakeCertificates.Builder().heldCertificate(certificate).build()
     private val clientCertificates = HandshakeCertificates.Builder().addTrustedCertificate(certificate.certificate).build()
@@ -25,6 +31,9 @@ internal class CatalogFixture : AutoCloseable {
         OkHttpClient
             .Builder()
             .sslSocketFactory(clientCertificates.sslSocketFactory(), clientCertificates.trustManager)
+            // The catalogs use request/response semantics. HTTP/1.1 avoids the Android 8
+            // Conscrypt race between an HTTP/2 reader and SSL shutdown during fixture teardown.
+            .protocols(listOf(Protocol.HTTP_1_1))
             .callTimeout(5, TimeUnit.SECONDS)
             .build()
 
@@ -32,6 +41,7 @@ internal class CatalogFixture : AutoCloseable {
 
     val server =
         MockWebServer().apply {
+            protocolNegotiationEnabled = false
             useHttps(serverCertificates.sslSocketFactory(), false)
             dispatcher =
                 object : Dispatcher() {
@@ -71,18 +81,20 @@ internal class CatalogFixture : AutoCloseable {
     fun request(
         url: URL,
         headers: Map<String, String>,
-    ): Pair<Int, ByteArray> {
-        val endpoint: HttpUrl = server.url(url.file)
-        val request =
-            okhttp3.Request
-                .Builder()
-                .url(endpoint)
-                .header("X-Fixture-Host", url.host)
-        headers.forEach { (name, value) -> request.header(name, value) }
-        return client.newCall(request.build()).execute().use { reply ->
-            reply.code to checkNotNull(reply.body).bytes()
+    ): Pair<Int, ByteArray> =
+        lifecycle.read {
+            if (closed) return@read 503 to ByteArray(0)
+            val endpoint: HttpUrl = server.url(url.file)
+            val request =
+                okhttp3.Request
+                    .Builder()
+                    .url(endpoint)
+                    .header("X-Fixture-Host", url.host)
+            headers.forEach { (name, value) -> request.header(name, value) }
+            client.newCall(request.build()).execute().use { reply ->
+                reply.code to checkNotNull(reply.body).bytes()
+            }
         }
-    }
 
     fun expectSearchRequests(term: String) {
         val books =
@@ -102,11 +114,14 @@ internal class CatalogFixture : AutoCloseable {
         assertEquals("1", films.requestUrl?.queryParameter("page"))
     }
 
-    override fun close() {
-        client.connectionPool.evictAll()
-        server.close()
-        client.dispatcher.executorService.shutdown()
-    }
+    override fun close() =
+        lifecycle.write {
+            if (closed) return@write
+            closed = true
+            client.connectionPool.evictAll()
+            server.close()
+            client.dispatcher.executorService.shutdown()
+        }
 }
 
 /** Installed only in the E2E process. No production verifier, URL or TLS policy is changed. */
@@ -118,11 +133,11 @@ internal object CatalogTransport {
         URL.setURLStreamHandlerFactory { protocol ->
             if (protocol != "https") return@setURLStreamHandlerFactory null
             object : URLStreamHandler() {
-                override fun openConnection(url: URL): HttpsURLConnection =
-                    object : HttpsURLConnection(url) {
+                override fun openConnection(url: URL): HttpsURLConnection {
+                    val active = fixture
+                    return object : HttpsURLConnection(url) {
                         private val headers = mutableMapOf<String, String>()
                         private val response by lazy {
-                            val active = fixture
                             if (active == null) 503 to ByteArray(0) else active.request(url, headers)
                         }
 
@@ -151,6 +166,7 @@ internal object CatalogTransport {
 
                         override fun usingProxy() = false
                     }
+                }
             }
         }
     }
