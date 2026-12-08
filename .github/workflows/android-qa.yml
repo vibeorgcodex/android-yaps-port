@@ -303,7 +303,7 @@ jobs:
           cache: gradle
       - run: bash scripts/ci-android-sdk.sh
       - run: python3 qa/saft/check_registry.py
-      - run: ./gradlew -PyapsE2e --max-workers=2 :app:ktlintCheck :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest :app:installMarathonCli :app:installAllureCli
+      - run: ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PyapsE2e --max-workers=2 :app:ktlintCheck :app:assembleStandardDebug :app:assembleStandardDebugAndroidTest :app:installMarathonCli :app:installAllureCli
       - name: Enable KVM on the hosted runner
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -320,10 +320,8 @@ jobs:
             adb shell wm size 402x874
             adb install -r app/build/outputs/apk/standard/debug/app-standard-debug.apk
             adb install -r app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk
-            adb shell svc wifi disable
-            adb shell svc data disable
             python3 qa/saft/repeat.py --runs 3 --output evidence/saft
-            ./gradlew -PyapsE2e --max-workers=2 :app:marathonDebugAndroidTest
+            ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process -PyapsE2e --max-workers=2 :app:marathonDebugAndroidTest
       - name: Generate the Allure report
         if: always()
         run: |
