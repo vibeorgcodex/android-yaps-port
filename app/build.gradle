@@ -169,7 +169,8 @@ androidComponents {
 }
 
 dependencies {
-    implementation files('libs/jsoup-1.18.3.jar')
+    implementation 'org.jsoup:jsoup:1.18.3'
+    androidTestImplementation 'org.jsoup:jsoup:1.18.3'
     implementation 'androidx.compose.foundation:foundation:1.9.4'
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4:1.9.4'
     androidTestImplementation 'com.kaspersky.android-components:kaspresso:1.6.1'

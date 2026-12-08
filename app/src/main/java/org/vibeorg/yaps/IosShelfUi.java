@@ -142,22 +142,8 @@ final class IosShelfUi {
     }
 
     void menuRow(LinearLayout island, String iconName, String title, String subtitle, Runnable action) {
-        LinearLayout row = row();
-        row.setMinimumHeight(dp(52));
-        row.setPadding(dp(16), dp(6), dp(16), dp(6));
-        if (iconName != null) row.addView(icon(iconName, null, 24, 24, Color.WHITE, null));
-        LinearLayout copy = column();
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1);
-        if (iconName != null) copyParams.leftMargin = dp(12);
-        row.addView(copy, copyParams);
-        copy.addView(text(title, 16, Color.WHITE, false));
-        if (!subtitle.isEmpty()) copy.addView(text(subtitle, 13, SUBTITLE, false));
-        row.addView(icon("iconChevronRight", null, 16, 16, 0x66ffffff, null));
-        if (action != null) {
-            row.setContentDescription(title);
-            row.setOnClickListener(v -> action.run());
-        }
-        island.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        island.addView(MenuEntry.create(host, iconName, title, subtitle, action),
+                new LinearLayout.LayoutParams(-1, -2));
     }
 
     void divider(LinearLayout island, int left, int right) {

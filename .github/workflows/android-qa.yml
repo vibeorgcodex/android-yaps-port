@@ -320,6 +320,8 @@ jobs:
             adb shell wm size 402x874
             adb install -r app/build/outputs/apk/standard/debug/app-standard-debug.apk
             adb install -r app/build/outputs/apk/androidTest/standard/debug/app-standard-debug-androidTest.apk
+            adb shell svc wifi disable
+            adb shell svc data disable
             python3 qa/saft/repeat.py --runs 3 --output evidence/saft
             ./gradlew -PyapsE2e --max-workers=2 :app:marathonDebugAndroidTest
       - name: Generate the Allure report
