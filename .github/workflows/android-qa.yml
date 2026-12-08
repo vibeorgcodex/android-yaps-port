@@ -312,7 +312,7 @@ jobs:
           java-version: '21'
           cache: gradle
       - run: bash scripts/ci-android-sdk.sh
-      - run: python3 qa/saft/check_registry.py
+      - run: python3 qa/saft/check_registry.py --require-kotlin-app
       - name: Build Kotlin instrumentation and install report tools
         shell: bash
         run: |

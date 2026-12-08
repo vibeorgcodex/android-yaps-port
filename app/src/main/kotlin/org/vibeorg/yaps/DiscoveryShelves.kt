@@ -93,7 +93,7 @@ internal object DiscoveryShelves {
     ): Shelf = Shelf(shelf.title, shelf.source, shelf.url, shelf.ranked, items)
 
     @JvmStatic fun cinemaRows(
-        shelves: MutableList<Shelf>,
+        shelves: List<Shelf>,
         featured: MutableList<Catalog.Item>,
     ): MutableList<Shelf> {
         val shown: MutableSet<String?> = HashSet<String?>()

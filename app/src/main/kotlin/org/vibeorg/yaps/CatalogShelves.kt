@@ -28,7 +28,7 @@ internal class CatalogShelves(
 
     fun personal(
         feed: LinearLayout,
-        rows: MutableList<Shelf>,
+        rows: List<Shelf>,
         service: Int,
     ) {
         if (rows.isEmpty()) {
@@ -108,7 +108,7 @@ internal class CatalogShelves(
 
     /** Keep scroll space for every exported row but create expensive card trees only as they approach the viewport.  */
     private inner class PersonalRows(
-        private val shelves: MutableList<Shelf>,
+        private val shelves: List<Shelf>,
         private val service: Int,
     ) : LinearLayout(host),
         OnScrollChangedListener {
@@ -203,12 +203,12 @@ internal class CatalogShelves(
     fun media(
         feed: LinearLayout,
         title: String?,
-        items: MutableList<Catalog.Item>,
+        items: List<Catalog.Item>,
         service: Int,
         ranked: Boolean,
     ) {
         if (items.isEmpty()) return
-        val shown: MutableList<Catalog.Item> =
+        val shown: List<Catalog.Item> =
             if (ranked && !host.usesPersonalCatalog()) items.subList(0, kotlin.math.min(10, items.size)) else items
         heading(
             feed,
@@ -262,7 +262,7 @@ internal class CatalogShelves(
 
     private fun card(
         item: Catalog.Item,
-        items: MutableList<Catalog.Item>?,
+        items: List<Catalog.Item>?,
         width: Float,
         service: Int,
         rank: Int,
@@ -302,7 +302,7 @@ internal class CatalogShelves(
     /** The same items and card actions as the rail, in a vertical, viewport-sized collection.  */
     fun open(
         title: String?,
-        items: MutableList<Catalog.Item>,
+        items: List<Catalog.Item>,
         service: Int,
     ) {
         val page: ScrollView = ScrollView(host)

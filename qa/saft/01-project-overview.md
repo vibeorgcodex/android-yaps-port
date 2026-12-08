@@ -16,7 +16,7 @@ Kotlin 2.2.21, AGP 8.13.2 и Gradle 8.13 собираются на JDK 21. UI-с
 
 ## Границы прототипа
 
-Здесь используется пакет `org.vibeorg.yaps` и модуль `:app`. Корневая композиция подключает навигационную поверхность Android через interop. Заставка и пустые состояния поиска и коллекции рисуются в Compose. В тестах View проверяются через ресурсные ID, Compose-узлы — через `testTag`. Русский текст проверяется через `LanguageText`.
+Код приложения находится в `app/src/main/kotlin/org/vibeorg/yaps`. Модуль сборки — `:app`. Корневая композиция `AppContent` отображает активный маршрут. Заставка, пункты меню и пустые состояния поиска и коллекции используют общие компоненты Compose. Поверхности с собственными жестами, размытием и видео подключаются через Android View interop. В тестах View проверяются через ресурсные ID, Compose-узлы — через `testTag`. Русский текст проверяется через `LanguageText`.
 
 В приложении Hilt предоставляет OkHttp для каталогов. Профили прототипа и локальные HTTPS-фикстуры заменяют сервисное создание подписки и вызовы закрытого бэкенда в E2E. TestPalm заменён локальным реестром ID. Реальные Passport WebView, подписки, SAFT GraphQL, Remote Config, игры и арабский RTL отсутствуют в прототипе. UI Automator проверяет системные действия, доступные в текущем приложении.
 
@@ -31,6 +31,7 @@ Kotlin 2.2.21, AGP 8.13.2 и Gradle 8.13 собираются на JDK 21. UI-с
 ./gradlew :app:ktlintCheck
 ./gradlew :app:ktlintFormat
 ./gradlew :app:verifyHomeParity :app:verifyCatalogContracts
+python3 qa/saft/check_registry.py --require-kotlin-app
 ./gradlew -PyapsE2e :app:marathonDebugAndroidTest
 ./gradlew -PyapsE2e :app:marathonDebugAndroidTest -Pmarathon.filtering.allowlist.fully-qualified-class-name=org.vibeorg.yaps.e2e.scenario.DiscoveryScenarios
 ./gradlew -PyapsE2e :app:marathonDebugAndroidTest '-Pmarathon.filtering.allowlist.fully-qualified-test-name=org.vibeorg.yaps.e2e.scenario.DiscoveryScenarios#swipeMix'

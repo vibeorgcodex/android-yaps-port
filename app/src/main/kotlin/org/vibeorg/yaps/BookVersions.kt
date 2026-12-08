@@ -426,7 +426,7 @@ internal object BookVersions {
         item: Catalog.Item,
         info: JSONObject,
     ) {
-        @JvmField val item: Catalog.Item?
+        @JvmField val item: Catalog.Item
 
         @JvmField val publisher: String
 

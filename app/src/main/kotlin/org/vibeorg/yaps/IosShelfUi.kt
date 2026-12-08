@@ -246,7 +246,7 @@ internal class IosShelfUi(
     }
 
     fun tabs(
-        titles: Array<String?>,
+        titles: Array<out String?>,
         active: Int,
         secondary: Boolean,
         onSelect: IntConsumer,

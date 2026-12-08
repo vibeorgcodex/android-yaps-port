@@ -287,15 +287,10 @@ internal class ActionSheet(
                     },
                 )
             }
-            val row: LinearLayout = ui.row()
-            row.setPadding(ui.dp(16f), 0, ui.dp(16f), 0)
-            row.addView(ui.icon(entry.icon, null, 24f, 24f, entry.tint, null))
-            val title: TextView = ui.text(entry.title, 16f, android.graphics.Color.WHITE, false)
-            ui.lines(title, 1)
-            title.setPadding(ui.dp(12f), 0, 0, 0)
-            row.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-            row.setContentDescription(entry.title)
-            row.setFocusable(true)
+            val row =
+                MenuEntry.action(host, entry.icon, entry.title.orEmpty(), entry.tint) {
+                    close(entry.action)
+                }
             row.setBackground(
                 RippleDrawable(
                     ColorStateList.valueOf(0x22ffffff),
@@ -303,7 +298,6 @@ internal class ActionSheet(
                     ColorDrawable(android.graphics.Color.WHITE),
                 ),
             )
-            row.setOnClickListener(View.OnClickListener { v: View? -> close(entry.action) })
             island.addView(row, LinearLayout.LayoutParams(-1, ui.dp(48f)))
         }
         if (island.getChildCount() > 0) addBlock(island, -2, 8)

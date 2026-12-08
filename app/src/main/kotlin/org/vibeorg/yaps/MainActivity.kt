@@ -131,6 +131,7 @@ internal class MainActivity : ComponentActivity() {
     @JvmField
     var sessionSearchQuery: String? = ""
     private lateinit var screen: BackdropSource
+    private lateinit var appContent: AppContent
     private var toolbarFade: ChromeFade? = null
     private lateinit var toolbar: LinearLayout
     private lateinit var movieBar: LinearLayout
@@ -326,7 +327,8 @@ internal class MainActivity : ComponentActivity() {
         root.addView(movieBar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         toolbarFade = ChromeFade.header(root, screen, dp(56f))
         root.addView(toolbar, FrameLayout.LayoutParams(-1, dp(56f), Gravity.TOP))
-        setContentView(AppContent(this, root))
+        appContent = AppContent(this, root, screen)
+        setContentView(appContent)
         kinoImport!!.restore(savedState)
         restoreChromeItem()
         show(tabView())
@@ -726,7 +728,7 @@ internal class MainActivity : ComponentActivity() {
 
     fun setSmartDownloads(enabled: Boolean) {
         smartDownloads!!.setEnabled(enabled)
-        if (enabled && playingContainer != null && "station" == playingContainer!!.type && media.isPlaying()) {
+        if (enabled && playingContainer != null && "station" == playingContainer!!.type && media.isPlaying) {
             smartDownloads!!.enqueue(media.current(), false)
         }
     }
@@ -782,7 +784,7 @@ internal class MainActivity : ComponentActivity() {
         return if (item != null && "track" == item.type) item else null
     }
 
-    fun chromeMusicPlaying(): Boolean = chromeMusic() != null && media.isPlaying()
+    fun chromeMusicPlaying(): Boolean = chromeMusic() != null && media.isPlaying
 
     private fun portraitPhone(): Boolean {
         val configuration: Configuration = getResources().getConfiguration()
@@ -1341,8 +1343,6 @@ internal class MainActivity : ComponentActivity() {
     private fun show(view: View) {
         if (currentView !== view) artistPlayRequest++
         if (currentView !== view && currentView is CollectionView) (currentView as CollectionView).leave()
-        screen.removeAllViews()
-        if (view.getParent() is ViewGroup) (view.getParent() as ViewGroup).removeView(view)
         val centered: FrameLayout.LayoutParams =
             FrameLayout.LayoutParams(
                 min(dp(CONTENT_LIMIT_DP.toFloat()), getResources().getDisplayMetrics().widthPixels),
@@ -1361,7 +1361,7 @@ internal class MainActivity : ComponentActivity() {
         if (!top && route is String && !search && !settingsPage && !hasCollectionCover(view) && !("Профиль" == route)) {
             centered.topMargin = dp(56f)
         }
-        screen.addView(view, centered)
+        appContent.navigate(view, centered)
         extendServiceBackdrop(view)
         val content: View = screen.getParent() as View
         content.setPadding(
@@ -1577,7 +1577,7 @@ internal class MainActivity : ComponentActivity() {
                         Runnable { this.showHomeProfile() },
                     )
                 service.updateOnline(feeds.getOrDefault(tab, mutableListOf<Catalog.Item>()))
-                service.updatePlayback(media.current(), media.isPlaying())
+                service.updatePlayback(media.current(), media.isPlaying)
                 return service
             }
         }
@@ -1704,7 +1704,7 @@ internal class MainActivity : ComponentActivity() {
 
                 override fun play(
                     item: Catalog.Item,
-                    queue: MutableList<Catalog.Item>,
+                    queue: List<Catalog.Item>,
                 ) {
                     playSearchResult(item, queue)
                 }
@@ -2182,7 +2182,7 @@ internal class MainActivity : ComponentActivity() {
                 currentView,
                 if (tab == 1) 1 else 0,
                 Runnable { this.goBack() },
-                BiConsumer { item, results -> playSearchResult(item, results) },
+                BiConsumer { item, results -> if (item != null) playSearchResult(item, results.orEmpty()) },
             )
         push(page)
         page.focusQuery()
@@ -2219,7 +2219,7 @@ internal class MainActivity : ComponentActivity() {
 
     fun openSearchTrack(
         track: Catalog.Item,
-        results: MutableList<Catalog.Item>,
+        results: List<Catalog.Item>,
     ) {
         hideKeyboard()
         val album: Catalog.Item? = catalog.albumForTrack(track)
@@ -3176,7 +3176,7 @@ internal class MainActivity : ComponentActivity() {
         item != null && playingContainer != null && playingContainer!!.key() == item.key() && media.current() != null
 
     fun isStationPlaying(item: Catalog.Item): Boolean =
-        playingContainer != null && playingContainer!!.key() == item.key() && media.isPlaying()
+        playingContainer != null && playingContainer!!.key() == item.key() && media.isPlaying
 
     fun toggleChromeSaved(displayed: Catalog.Item) {
         if ("audiobook" == media.current()?.type &&
@@ -3320,7 +3320,7 @@ internal class MainActivity : ComponentActivity() {
         if (currentView is CollectionPage) (currentView as CollectionPage).refreshTrackActions()
         if (chrome == null || !::media.isInitialized || isDestroyed()) return
         val item: Catalog.Item? = media.current()
-        val playing: Boolean = media.isPlaying()
+        val playing: Boolean = media.isPlaying
         if (currentView is SearchView) (currentView as SearchView).refreshTrackPlayback(item, playing)
         val music: Boolean = item != null && "track" == item.type
         if (music) lastMusicContainer = playingContainer
@@ -3379,7 +3379,7 @@ internal class MainActivity : ComponentActivity() {
             musicScreen.updatePlayback(item, playing)
             if (heardChanged) musicScreen.refreshListeningHistory()
         }
-        if (item != null && playing && !media.isQueueStep() && !(item.key() == lastRecordedPlayback)) {
+        if (item != null && playing && !media.isQueueStep && !(item.key() == lastRecordedPlayback)) {
             lastRecordedPlayback = item.key()
             if (isVideo(item)) collectionDirty = true
             if (playingContainer != null && "station" == playingContainer!!.type) {

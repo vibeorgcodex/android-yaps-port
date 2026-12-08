@@ -30,7 +30,7 @@ internal abstract class TrackSwipeView(
         density = getResources().getDisplayMetrics().density
     }
 
-    protected abstract fun pageWidth(): Float
+    abstract fun pageWidth(): Float
 
     protected abstract fun canStep(direction: Int): Boolean
 

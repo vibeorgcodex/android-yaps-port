@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -41,8 +42,27 @@ internal object MenuEntry {
                 contentDescription = title
                 setOnClickListener { action.run() }
             }
-            setContent { MenuContent(icon, title, subtitle) }
+            setContent { MenuContent(icon, title, subtitle, ActionStyle.Settings) }
         }
+
+    fun action(
+        context: Context,
+        icon: String?,
+        title: String,
+        tint: Int,
+        onClick: () -> Unit,
+    ): View =
+        ComposeView(context).apply {
+            contentDescription = title
+            isFocusable = true
+            setOnClickListener { onClick() }
+            setContent { MenuContent(icon, title, "", ActionStyle.Sheet, tint) }
+        }
+
+    private enum class ActionStyle {
+        Settings,
+        Sheet,
+    }
 
     @Suppress("ktlint:standard:function-naming")
     @Composable
@@ -50,6 +70,8 @@ internal object MenuEntry {
         icon: String?,
         title: String,
         subtitle: String,
+        style: ActionStyle,
+        tint: Int = android.graphics.Color.WHITE,
     ) {
         val context = LocalContext.current
         val letterStyle =
@@ -57,21 +79,32 @@ internal object MenuEntry {
                 fontFamily = FontFamily(IosAssets.text(context, false)),
                 platformStyle = PlatformTextStyle(includeFontPadding = false),
             )
+        val sheet = style == ActionStyle.Sheet
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (sheet) 48.dp else 52.dp)
+                .padding(horizontal = 16.dp, vertical = if (sheet) 0.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                AssetIcon(icon, Modifier.size(24.dp), android.graphics.Color.WHITE)
+                AssetIcon(icon, Modifier.size(24.dp), tint)
                 Spacer(Modifier.width(12.dp))
+            } else if (sheet) {
+                Spacer(Modifier.width(36.dp))
             }
             Column(Modifier.weight(1f)) {
-                BasicText(title, style = letterStyle.copy(color = Color.White, fontSize = 16.sp))
+                BasicText(
+                    title,
+                    style = letterStyle.copy(color = Color.White, fontSize = 16.sp),
+                    maxLines = if (sheet) 1 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (subtitle.isNotEmpty()) {
                     BasicText(subtitle, style = letterStyle.copy(color = Color(IosShelfUi.SUBTITLE), fontSize = 13.sp))
                 }
             }
-            AssetIcon("iconChevronRight", Modifier.size(16.dp), 0x66ffffff)
+            if (!sheet) AssetIcon("iconChevronRight", Modifier.size(16.dp), 0x66ffffff)
         }
     }
 

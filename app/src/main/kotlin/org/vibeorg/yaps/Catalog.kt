@@ -612,7 +612,7 @@ internal class Catalog
             return discovery!!.shelf(tab)
         }
 
-        fun audiobookRows(): MutableList<Shelf?>? = if (personal == null) discovery!!.rows(3, true) else personal.rows(3, true)
+        fun audiobookRows(): MutableList<Shelf> = if (personal == null) discovery!!.rows(3, true) else personal.rows(3, true)
 
         fun discoveryRows(tab: Int): MutableList<Shelf> {
             if (personal != null) return personal.rows(tab, false)
@@ -1333,7 +1333,7 @@ internal class Catalog
             val groups: MutableMap<String?, MutableList<Item>?> = ConcurrentHashMap<String?, MutableList<Item>?>()
             val requests: MutableList<Callable<MutableList<Item>?>?> = ArrayList<Callable<MutableList<Item>?>?>()
             if (!config.kino.values.isEmpty()) {
-                for (section: Array<String?> in CinemaFeed.SECTIONS) {
+                for (section in CinemaFeed.SECTIONS) {
                     val slug: String? = section[0]
                     requests.add(
                         Callable {
@@ -1818,7 +1818,7 @@ internal class Catalog
 
         /** The search response often omits watchability. Fetch just id and platforms in one batch. */
         fun loadMovieAvailability(
-            movies: MutableList<Item>,
+            movies: List<Item>,
             changed: Runnable,
         ) {
             val config: Configuration = configuration!!

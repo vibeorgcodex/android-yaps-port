@@ -56,14 +56,14 @@ internal class SportsTvGuide(
 
         @JvmField val image: String
 
-        @JvmField val programmes: MutableList<Slot?>
+        @JvmField val programmes: MutableList<Slot>
 
         init {
             id = row.getString("id")
             name = row.getString("name")
             image = row.getString("image")
             val entries: JSONArray = row.getJSONArray("programmes")
-            val slots: MutableList<Slot?> = ArrayList<Slot?>(entries.length())
+            val slots: MutableList<Slot> = ArrayList<Slot>(entries.length())
             for (i: Int in 0..<entries.length()) slots.add(Slot(entries.getJSONArray(i)))
             programmes = Collections.unmodifiableList<Slot?>(slots)
         }

@@ -1052,7 +1052,7 @@ internal class Library
                         if (status != 200) {
                             throw IOException("Сервер не предоставил файл (HTTP " + status + ")")
                         }
-                        val contentType: String = connection.getContentType()
+                        val contentType: String? = connection.contentType
                         if (contentType == null || !Library.mediaType(contentType.lowercase())) {
                             throw IOException("Ответ сервера не содержит аудио или видео")
                         }
