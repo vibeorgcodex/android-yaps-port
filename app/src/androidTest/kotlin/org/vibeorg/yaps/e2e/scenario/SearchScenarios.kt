@@ -12,6 +12,7 @@ import org.vibeorg.yaps.e2e.kit.annotation.EndToEnd
 import org.vibeorg.yaps.e2e.kit.apiService.CatalogFixture
 import org.vibeorg.yaps.e2e.kit.data.Assets
 import org.vibeorg.yaps.e2e.screen.SearchScreen
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
@@ -22,17 +23,19 @@ internal class SearchScenarios : BaseScenario() {
     @Test
     @EndToEnd(id = 1006, title = "Поиск / Фильм и книга из внешних каталогов")
     fun findFilmAndBook() {
+        // The film API caches by URL across processes. Each test must make a physical request.
+        val query = "${Assets.QUERY} ${UUID.randomUUID().toString().take(8)}"
         lateinit var fixture: CatalogFixture
-        scenario(arrange = { fixture = catalog() }) {
+        scenario(arrange = { fixture = catalog(query) }) {
             step("Открыть поиск") { SearchScreen.open() }
             expect("Появилось поле запроса") { SearchScreen.expectQuery() }
-            step("Ввести запрос из HTTP-сценария") { SearchScreen.type(Assets.QUERY) }
+            step("Ввести запрос из HTTP-сценария") { SearchScreen.type(query) }
             expect("Пришли карточки фильма и книги") {
                 SearchScreen.expectResult(Assets.BOOK_ID, Assets.BOOK_TITLE)
                 SearchScreen.expectResult(Assets.FILM_ID, Assets.FILM_TITLE)
             }
             expect("Провайдеры получили свои ключи только в заголовках") {
-                fixture.expectSearchRequests(Assets.QUERY)
+                fixture.expectSearchRequests(query)
             }
         }
     }

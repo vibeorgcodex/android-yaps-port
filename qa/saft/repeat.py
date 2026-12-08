@@ -76,6 +76,7 @@ def main():
                     "status": result["status"],
                     "ms": milliseconds,
                     "steps": len(result.get("steps", [])),
+                    "message": result.get("statusDetails", {}).get("message", "")[:300],
                 }
                 measurements[case_id] = measured
         reports.append(measurements)
@@ -86,7 +87,7 @@ def main():
             require(row["title"] == expected[case_id], f"Run {index}: wrong title on case {case_id}")
             require(
                 row["status"] == "passed" and row["steps"] >= 2,
-                f"Run {index}: case {case_id} = {row['status']}, {row['steps']} steps",
+                f"Run {index}: case {case_id} = {row['status']}, {row['steps']} steps. {row['message']}",
             )
             require(0 < row["ms"] <= 120_000, f"Run {index}: case {case_id} took {row['ms']} ms")
         require(text in run.stdout, f"Run {index}: JUnit did not confirm {len(expected)} passed tests")

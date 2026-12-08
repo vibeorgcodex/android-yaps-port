@@ -21,7 +21,9 @@ import javax.net.ssl.HttpsURLConnection
 import kotlin.concurrent.read
 import kotlin.concurrent.write
 
-internal class CatalogFixture : AutoCloseable {
+internal class CatalogFixture(
+    private val searchHitTerm: String?,
+) : AutoCloseable {
     private val lifecycle = ReentrantReadWriteLock()
     private var closed = false
     private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
@@ -49,11 +51,11 @@ internal class CatalogFixture : AutoCloseable {
                         calls.add(request)
                         val url = checkNotNull(request.requestUrl)
                         val host = request.getHeader("X-Fixture-Host")
-                        val term = url.queryParameter("q") ?: url.queryParameter("query")
+                        val term = searchTerm(url)
                         val data =
                             when {
                                 host == "api.poiskkino.dev" && url.encodedPath == "/v1.4/movie/search" -> {
-                                    if (term == Assets.QUERY) {
+                                    if (term != null && term == searchHitTerm) {
                                         """{"docs":[{"id":901876402,"name":"${Assets.FILM_TITLE}"}],"pages":1}"""
                                     } else {
                                         """{"docs":[],"pages":0}"""
@@ -61,7 +63,7 @@ internal class CatalogFixture : AutoCloseable {
                                 }
 
                                 host == "www.googleapis.com" && url.encodedPath == "/books/v1/volumes" -> {
-                                    if (term == Assets.QUERY) {
+                                    if (term != null && term == searchHitTerm) {
                                         """{"items":[{"id":"qaAmberArchive","volumeInfo":{"title":"${Assets.BOOK_TITLE}"}}],"totalItems":1}"""
                                     } else {
                                         """{"items":[],"totalItems":0}"""
@@ -97,14 +99,8 @@ internal class CatalogFixture : AutoCloseable {
         }
 
     fun expectSearchRequests(term: String) {
-        val books =
-            calls.single {
-                it.requestUrl?.encodedPath == "/books/v1/volumes" && it.requestUrl?.queryParameter("q") == term
-            }
-        val films =
-            calls.single {
-                it.requestUrl?.encodedPath == "/v1.4/movie/search" && it.requestUrl?.queryParameter("query") == term
-            }
+        val books = searchRequest("www.googleapis.com", "/books/v1/volumes", term)
+        val films = searchRequest("api.poiskkino.dev", "/v1.4/movie/search", term)
         assertEquals(Assets.BOOKS_KEY, books.getHeader("X-Goog-Api-Key"))
         assertEquals(Assets.KINO_KEY, films.getHeader("X-API-KEY"))
         assertNull(books.getHeader("X-API-KEY"))
@@ -112,6 +108,19 @@ internal class CatalogFixture : AutoCloseable {
         assertNull(books.requestUrl?.queryParameter("key"))
         assertEquals("0", books.requestUrl?.queryParameter("startIndex"))
         assertEquals("1", films.requestUrl?.queryParameter("page"))
+    }
+
+    private fun searchTerm(url: HttpUrl?): String? = url?.queryParameter("q") ?: url?.queryParameter("query")
+
+    private fun searchRequest(
+        host: String,
+        path: String,
+        term: String,
+    ): RecordedRequest {
+        val providerCalls = calls.filter { it.getHeader("X-Fixture-Host") == host && it.requestUrl?.encodedPath == path }
+        val matches = providerCalls.filter { searchTerm(it.requestUrl) == term }
+        assertEquals("Requests for $host$path, observed query terms: ${providerCalls.map { searchTerm(it.requestUrl) }}", 1, matches.size)
+        return matches.single()
     }
 
     override fun close() =

@@ -23,8 +23,8 @@ internal class TestApiService
             }
         }
 
-        fun catalog(): CatalogFixture =
-            CatalogFixture().also {
+        fun catalog(searchHitTerm: String? = null): CatalogFixture =
+            CatalogFixture(searchHitTerm).also {
                 context
                     .getSharedPreferences("regression_catalog_providers", Context.MODE_PRIVATE)
                     .edit()
