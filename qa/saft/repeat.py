@@ -63,7 +63,7 @@ def main():
         output.mkdir()
         subprocess.run(prefix + ["shell", "run-as", PACKAGE, "rm", "-rf", "files/allure-results"], check=True)
         run = subprocess.run(
-            prefix + ["shell", "am", "instrument", "-w", "-r", RUNNER],
+            prefix + ["shell", "am", "instrument", "-w", "-r", "-e", "qa_trace", "true", RUNNER],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

@@ -288,7 +288,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 36]
+        api: [26, 31, 36]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -314,7 +314,7 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -feature -Vulkan
+          emulator-options: ${{ matrix.api == 36 && '-no-window -gpu swangle -noaudio -no-boot-anim -camera-back none -feature -Vulkan -memory 4096' || '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none' }}
           script: |
             adb shell wm density 160
             adb shell wm size 402x874
