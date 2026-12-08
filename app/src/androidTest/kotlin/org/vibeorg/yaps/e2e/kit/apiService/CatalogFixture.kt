@@ -9,11 +9,11 @@ import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.vibeorg.yaps.e2e.kit.data.Assets
-import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLStreamHandler
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.HttpsURLConnection
 
 internal class CatalogFixture : AutoCloseable {
     private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
@@ -98,8 +98,8 @@ internal object CatalogTransport {
         URL.setURLStreamHandlerFactory { protocol ->
             if (protocol != "https") return@setURLStreamHandlerFactory null
             object : URLStreamHandler() {
-                override fun openConnection(url: URL): HttpURLConnection =
-                    object : HttpURLConnection(url) {
+                override fun openConnection(url: URL): HttpsURLConnection =
+                    object : HttpsURLConnection(url) {
                         private val headers = mutableMapOf<String, String>()
                         private val response by lazy {
                             val active = fixture
@@ -122,6 +122,12 @@ internal object CatalogTransport {
                         override fun connect() = Unit
 
                         override fun disconnect() = Unit
+
+                        override fun getCipherSuite() = "fixture"
+
+                        override fun getLocalCertificates(): Array<java.security.cert.Certificate>? = null
+
+                        override fun getServerCertificates(): Array<java.security.cert.Certificate> = emptyArray()
 
                         override fun usingProxy() = false
                     }

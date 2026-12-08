@@ -38,6 +38,7 @@ def main():
             timeout=900,
         )
         (output / "instrumentation.txt").write_text(run.stdout)
+        assert run.returncode == 0 and "INSTRUMENTATION_CODE: -1" in run.stdout, output
         with (output / "allure.tar").open("wb") as target:
             subprocess.run(
                 prefix + ["exec-out", "run-as", PACKAGE, "tar", "-c", "-C", "files", "allure-results"],

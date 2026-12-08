@@ -188,9 +188,12 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-        moduleName.set('yaps')
         freeCompilerArgs.add('-Xcontext-parameters')
     }
+}
+// The three presets use identical Kotlin metadata as well as identical method code.
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    if (!name.endsWith('AndroidTestKotlin')) compilerOptions.moduleName.set('yaps')
 }
 ktlint { version = '1.8.0' }
 
