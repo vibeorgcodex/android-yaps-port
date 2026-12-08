@@ -24,7 +24,8 @@ def main():
     source = (ROOT / "app/src/main/kotlin/org/vibeorg/yaps/PromoFeedbackCopy.kt").read_text()
     vocabulary = set()
     for key, expected in EXPECTED.items():
-        block = re.search(rf"val {key} = arrayOf\((.*?)\n\s*\)", source, flags=re.DOTALL)
+        block = re.search(rf"val\s+{key}\s*=\s*arrayOf\((.*?)\n\s*\)", source, flags=re.DOTALL)
+        assert block is not None, f"Missing Mix receipt group: {key}"
         phrases = re.findall(r'"([^"]+)"', block.group(1))
         assert len(phrases) == 10 and digest("\n".join(phrases).encode()) == expected, key
         vocabulary.update(phrases)
